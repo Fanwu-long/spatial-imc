@@ -1,0 +1,25 @@
+{
+  "id": "E01_colmap_sift_cpu",
+  "date": "2026-12-03",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Deterministic CPU COLMAP SIFT with explicit largest-first multi-model overlap export establishes a clean, reproducible end-to-end LB anchor without hidden-set export crashes.",
+  "single_change": "Baseline anchor: COLMAP SIFT (8192 features, max_image_size=1280) + largest-first overlap export policy.",
+  "invariants": [
+    "Camera model: PER_IMAGE SIMPLE_RADIAL",
+    "min_model_size=3, seed=42",
+    "Zero external pretrained weights"
+  ],
+  "split": "Kaggle IMC25 train/ETs (22 images) + official hidden test submission #59295392",
+  "acceptance_gate": "Valid offline Kaggle submission + deterministic local CV anchor on ETs",
+  "metrics": {
+    "ets_official_imc25_score": 61.3333,
+    "ets_models": [10, 9],
+    "stairs_registered_images": 0,
+    "public_lb_59295392": 10.71503
+  },
+  "artifacts": [
+    "spatial_imc/reconstruction/ablation.py",
+    "benchmarks/gpu_ablation/ETs_lg050_gated/ablation_summary.json"
+  ]
+}

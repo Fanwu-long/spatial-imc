@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-18T07:24:57.686890+00:00",
+  "scene_dir": "data/image-matching-challenge-2025-ongoing/raw/stairs",
+  "output_dir": "reports/gpu_ablation/stairs",
+  "total_images": 51,
+  "config": {
+    "methods": [
+      "colmap_sift",
+      "sift_lightglue"
+    ],
+    "device": "cuda",
+    "max_image_size": 1280,
+    "max_num_features": 8192,
+    "num_threads": 8,
+    "min_score": 0.1,
+    "seed": 42,
+    "lightglue_checkpoint": "data/vendor/lightglue/sift_lightglue.pth"
+  },
+  "methods": {
+    "colmap_sift": {
+      "method": "colmap_sift",
+      "status": "zero_reconstruction",
+      "registered_images": 0,
+      "total_images": 51,
+      "num_points3d": 0,
+      "mean_reprojection_error": null,
+      "elapsed_seconds": 15.407419099996332,
+      "maa_score": null,
+      "model_count": 0,
+      "error": null
+    },
+    "sift_lightglue": {
+      "method": "sift_lightglue",
+      "status": "success",
+      "registered_images": 3,
+      "total_images": 51,
+      "num_points3d": 109,
+      "mean_reprojection_error": 0.7697796125662884,
+      "elapsed_seconds": 37.503023899989785,
+      "maa_score": null,
+      "model_count": 4,
+      "error": null
+    }
+  },
+  "comparison": {
+    "baseline": "colmap_sift",
+    "candidate": "sift_lightglue",
+    "delta_registered_images": 3,
+    "delta_num_points3d": 109,
+    "delta_reprojection_error": null,
+    "delta_elapsed_seconds": 22.095605,
+    "delta_maa_score": null
+  },
+  "scene_name": "stairs"
+}

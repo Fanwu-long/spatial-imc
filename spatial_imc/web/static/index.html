@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spatial-IMC · 3D Reconstruction & Match-Graph Diagnostics Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>Spatial-IMC Studio</h1>
+        <p class="subtitle">COLMAP SIFT · LightGlue (ICCV 2023) · Match-Graph Diagnostics</p>
+      </div>
+    </div>
+    <div id="runtime-badges" class="badges">
+      <span class="badge">Loading runtime…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Narrative Hero -->
+    <section class="hero card">
+      <div class="hero-copy">
+        <span class="eyebrow">3D VISION &amp; STRUCTURE-FROM-MOTION PORTFOLIO</span>
+        <h2>From Fragile SIFT Graphs to Learned Attention Matching</h2>
+        <p>
+          In Kaggle Image Matching Challenge (IMC), classical COLMAP SIFT achieves a verifiable
+          <code>10.71503</code> CPU baseline yet collapses to <code>0/51</code> registered views on
+          repetitive architectural scenes (<code>stairs</code>). Pair-graph topology analysis reveals
+          severe fragmentation (19 bridges, 11 articulation points). This studio pairs strict RootSIFT-to-LightGlue
+          ABI adaptation, GPU ablation benchmarks, interactive 3D point-cloud inspection, and live two-view matching.
+        </p>
+      </div>
+      <div class="hero-kpis" id="hero-kpis">
+        <div class="kpi"><span class="kpi-label">Official IMC25 (ETs)</span><strong class="kpi-val">70.00 (+8.67)</strong></div>
+        <div class="kpi"><span class="kpi-label">Public LB Anchor</span><strong class="kpi-val">10.71503</strong></div>
+        <div class="kpi"><span class="kpi-label">Ablation Scenes</span><strong class="kpi-val" id="kpi-scenes">—</strong></div>
+        <div class="kpi"><span class="kpi-label">Active Accelerator</span><strong class="kpi-val" id="kpi-gpu">—</strong></div>
+      </div>
+    </section>
+
+    <!-- Ablation Comparison -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h3>1. GPU Ablation Benchmarks: COLMAP SIFT vs. SIFT + LightGlue</h3>
+          <p class="muted">Real local measurements loaded from <code>/api/ablation/runs</code></p>
+        </div>
+        <button id="refresh-runs" class="btn secondary">Refresh Data</button>
+      </div>
+      <div id="ablation-grid" class="ablation-grid">
+        <div class="empty-state">Loading ablation summaries…</div>
+      </div>
+    </section>
+
+    <!-- 3D Sparse Reconstruction Viewer + Graph Diagnostics -->
+    <section class="split-grid">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h3>2. Interactive 3D Sparse Point Cloud &amp; Camera Poses</h3>
+            <p class="muted">Drag to orbit · Scroll to zoom · Cyan markers = estimated camera centers</p>
+          </div>
+          <div class="controls-inline">
+            <select id="pc-scene"></select>
+            <select id="pc-method">
+              <option value="sift_lightglue">SIFT + LightGlue</option>
+              <option value="colmap_sift">COLMAP SIFT</option>
+            </select>
+            <button id="load-pc" class="btn">Load 3D</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="pc-canvas" width="720" height="420"></canvas>
+          <div id="pc-meta" class="canvas-overlay">Select a scene &amp; click Load 3D</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h3>3. Match-Graph Topology Diagnostics</h3>
+            <p class="muted">Why classical SIFT collapses before bundle adjustment (<code>spatial_imc/diagnostics/match_graph.py</code>)</p>
+          </div>
+        </div>
+        <div id="graph-diag-body" class="diag-list">
+          <div class="empty-state">Loading topology diagnostics…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Two-View Feature Matcher -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h3>4. Live Two-View Matching Workbench</h3>
+          <p class="muted">Upload any image pair to run real-time SIFT or SIFT + LightGlue inference on the backend</p>
+        </div>
+      </div>
+      <form id="match-form" class="match-controls">
+        <label class="file-box">
+          <span>Image A</span>
+          <input type="file" id="img0" accept="image/*" required />
+        </label>
+        <label class="file-box">
+          <span>Image B</span>
+          <input type="file" id="img1" accept="image/*" required />
+        </label>
+        <label class="field">
+          <span>Matcher</span>
+          <select id="match-method">
+            <option value="sift_lightglue">SIFT + LightGlue (ICCV 2023)</option>
+            <option value="colmap_sift">COLMAP SIFT Exhaustive</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Min Confidence (<span id="score-val">0.50</span>)</span>
+          <input type="range" id="min-score" min="0.0" max="0.95" step="0.05" value="0.50" />
+        </label>
+        <button type="submit" class="btn primary" id="run-match-btn">Run Live Match</button>
+      </form>
+      <div id="match-stats" class="match-stats"></div>
+      <div class="canvas-wrap">
+        <canvas id="match-canvas" width="1100" height="440"></canvas>
+      </div>
+    </section>
+
+    <!-- Paper-to-Code Storyline -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h3>5. Research Lineage &amp; SOTA Paper-to-Code Roadmap</h3>
+          <p class="muted">Connecting academic milestones directly to verified package modules</p>
+        </div>
+      </div>
+      <div id="papers-grid" class="papers-grid"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

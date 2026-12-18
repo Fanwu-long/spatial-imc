@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-18T07:24:03.712929+00:00",
+  "scene_dir": "data/image-matching-challenge-2025-ongoing/raw/ETs_lg010_naive",
+  "output_dir": "reports/gpu_ablation/ETs_lg010_naive",
+  "total_images": 22,
+  "config": {
+    "methods": [
+      "colmap_sift",
+      "sift_lightglue"
+    ],
+    "device": "cuda",
+    "max_image_size": 1280,
+    "max_num_features": 8192,
+    "num_threads": 8,
+    "min_score": 0.1,
+    "seed": 42,
+    "lightglue_checkpoint": "data/vendor/lightglue/sift_lightglue.pth"
+  },
+  "methods": {
+    "colmap_sift": {
+      "method": "colmap_sift",
+      "status": "success",
+      "registered_images": 10,
+      "total_images": 22,
+      "num_points3d": 812,
+      "mean_reprojection_error": 0.4297558562758821,
+      "elapsed_seconds": 5.774057899994659,
+      "maa_score": 61.3333,
+      "model_count": 2,
+      "error": null
+    },
+    "sift_lightglue": {
+      "method": "sift_lightglue",
+      "status": "success",
+      "registered_images": 19,
+      "total_images": 22,
+      "num_points3d": 3717,
+      "mean_reprojection_error": 0.8335004388650531,
+      "elapsed_seconds": 105.14258580000023,
+      "maa_score": 36.5854,
+      "model_count": 1,
+      "error": null
+    }
+  },
+  "comparison": {
+    "baseline": "colmap_sift",
+    "candidate": "sift_lightglue",
+    "delta_registered_images": 9,
+    "delta_num_points3d": 2905,
+    "delta_reprojection_error": 0.403745,
+    "delta_elapsed_seconds": 99.368528,
+    "delta_maa_score": -24.7479
+  },
+  "scene_name": "ETs_lg010_naive"
+}

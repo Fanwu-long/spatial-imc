@@ -1,0 +1,27 @@
+{
+  "id": "E03_sift_lightglue_gated_050",
+  "date": "2026-12-18",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Raising the LightGlue confidence gate from 0.10 to 0.50 eliminates cross-scene over-merging between visually similar ETs sub-scenes while retaining denser 3D triangulation and raising official IMC25 score above 61.33.",
+  "single_change": "LightGlue confidence threshold only: min_score 0.10 -> 0.50.",
+  "invariants": [
+    "Same COLMAP SIFT features & RootSIFT ABI adapter",
+    "Same sift_lightglue.pth weights on RTX 5070 Ti CUDA 12.8",
+    "Same pycolmap verification & incremental mapping (seed=42)"
+  ],
+  "split": "train/ETs (22 images, official metric.py)",
+  "acceptance_gate": "Clean 2-model separation [10, 9], 3/3 outliers rejected, and official IMC25 score > 61.3333",
+  "metrics": {
+    "ets_official_imc25_score": 70.0,
+    "delta_vs_E01": 8.6667,
+    "delta_vs_E02": 33.4146,
+    "ets_models": [10, 9],
+    "ets_points3d": [1481, 1542]
+  },
+  "artifacts": [
+    "spatial_imc/reconstruction/ablation.py",
+    "benchmarks/gpu_ablation/ETs_lg050_gated/ablation_summary.json",
+    "benchmarks/gpu_ablation/ETs_lg050_gated/sift_lightglue/pointcloud_preview.json"
+  ]
+}

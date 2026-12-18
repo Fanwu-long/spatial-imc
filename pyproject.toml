@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spatial-imc"
+version = "1.0.0"
+description = "Confidence-gated SIFT + LightGlue 3D Structure-from-Motion, Match-Graph Topology Diagnostics, and Interactive FastAPI 3D Studio"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Fanwu Long" },
+]
+keywords = ["3d-vision", "sfm", "colmap", "lightglue", "rootsift", "computer-vision"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "numpy",
+    "pillow",
+]
+
+[project.optional-dependencies]
+web = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+]
+vision = [
+    "torch",
+    "pycolmap",
+]
+all = [
+    "spatial-imc[web,vision]",
+]
+
+[project.scripts]
+spatial-imc = "spatial_imc.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["spatial_imc*"]
+
+[tool.setuptools.package-data]
+"spatial_imc.web" = ["static/*"]

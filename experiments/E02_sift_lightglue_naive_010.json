@@ -1,0 +1,27 @@
+{
+  "id": "E02_sift_lightglue_naive_010",
+  "date": "2026-12-18",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Replacing COLMAP exhaustive NN SIFT matching with ICCV 2023 LightGlue (min_score=0.10) on RTX 5070 Ti increases registered views and improves official IMC25 harmonic-mean score.",
+  "single_change": "Matcher only: COLMAP exhaustive SIFT -> SIFT+LightGlue (min_score=0.10) via bit-exact RootSIFT ABI.",
+  "invariants": [
+    "Same COLMAP SIFT keypoints/descriptors (8192 max, max_image_size=1280)",
+    "Same pycolmap two-view verification & incremental mapping options (seed=42)",
+    "Same ETs (22 imgs) & stairs (51 imgs) splits"
+  ],
+  "split": "train/ETs (22 images, official metric.py) + test/stairs (51 images)",
+  "acceptance_gate": "Official IMC25 score on ETs > 61.3333 without breaking multi-scene clustering",
+  "metrics": {
+    "ets_official_imc25_score": 36.5854,
+    "delta_vs_E01": -24.7479,
+    "ets_models": [19],
+    "stairs_models_rescued": 4,
+    "failure_mode": "Cross-scene over-merging of visually similar sculptures (et + another_et collapsed into 1 model)"
+  },
+  "artifacts": [
+    "spatial_imc/matching/lightglue_matcher.py",
+    "benchmarks/gpu_ablation/ETs_lg010_naive/ablation_summary.json",
+    "benchmarks/gpu_ablation/stairs/ablation_summary.json"
+  ]
+}

@@ -1,0 +1,6 @@
+"""Spatial-IMC: Confidence-Gated SIFT + LightGlue 3D SfM & Match-Graph Diagnostics."""
+from __future__ import annotations
+
+__version__ = "1.0.0"
+
+__all__ = ["__version__"]
