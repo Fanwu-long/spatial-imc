@@ -62,7 +62,7 @@
 | Core Component | Module | Engineering Breakthrough |
 |---|---|---|
 | **1. `CGRSB` Spectral Bisection** *(Original 2026 Algorithm)* | [`foundation/cgrsb.py`](spatial_imc/foundation/cgrsb.py) | Discovered that `DA3`'s internal geometric confidence acts as a threshold-free scene-purity detector (`1.01–1.50` mixed vs. `3.05–4.68` pure). Automatically bisects low-confidence clusters via the **Fiedler eigenvector** of $L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$ and accepts splits iff confidence jumps `>= 1.12×`. On `ETs`: **`1.495 → 3.908` (`2.61×` jump)** → **100% pure `[10, 9]` + `3` outliers**, `RRA@15° = 100%`. |
-| **2. Leak-Free Graph Partitioning & Tarjan Cut** | [`foundation/hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py) · [`edge_pruner.py`](spatial_imc/edge_pruner.py) | Combines Leave-One-Dataset-Out (LODO) match-graph edge pruning with **Tarjan weak-bridge cutting** to sever false doppelganger edges before 3D inference—eliminating quadratic cross-scene attention corruption (`6.3×` speedup on `church+theater`). |
+| **2. Leak-Free Graph Partitioning & Tarjan Cut** | [`foundation/hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py) · [`graph_ml/edge_pruner.py`](spatial_imc/graph_ml/edge_pruner.py) | Combines Leave-One-Dataset-Out (LODO) match-graph edge pruning with **Tarjan weak-bridge cutting** to sever false doppelganger edges before 3D inference—eliminating quadratic cross-scene attention corruption (`6.3×` speedup on `church+theater`). |
 | **3. Topology-Routed `DA3` Dense Lift** | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) | Routes **textured clusters** through sub-pixel Bundle Adjustment → **Pose-Conditioned `DA3-BASE` (`504px`)** for `0.29°` precision + `12×–68×` denser RGB 3D in `1–5s`; routes **textureless/collapsed clusters** (`stairs`) to **Unposed Feed-Forward `DA3`** to rescue `0.00` SfM failures. |
 
 ---
@@ -173,9 +173,11 @@ spatial-imc/
 │   │   ├── da3_reconstructor.py    # Depth Anything 3 (ICLR 2026) unposed & pose-conditioned dense lift + .PLY export
 │   │   ├── cgrsb.py                # Original 2026 CGRSB: Confidence-Guided Recursive Spectral Bisection
 │   │   └── hybrid_pipeline.py      # Tarjan weak-bridge graph partitioner & topology-routed hybrid runner
-│   ├── edge_pruner.py              # Leave-One-Dataset-Out (LODO) calibrated match-graph edge pruner
-│   ├── pipeline.py                 # Classical SIFT / ALIKED+LightGlue / pycolmap reconstruction backends
-│   ├── server.py                   # FastAPI v3.0 3D Diagnostics Studio & async job manager
+│   ├── graph_ml/edge_pruner.py     # Leave-One-Dataset-Out (LODO) calibrated match-graph edge pruner
+│   ├── matching/                   # ALIKED & confidence-gated LightGlue geometric matchers
+│   ├── retrieval/dinov2_retriever.py # DINOv2 Top-K visual retrieval
+│   ├── reconstruction/             # Cluster benchmark, ablation runner & binary/ASCII .PLY exporter
+│   ├── web/server.py               # FastAPI v3.0 3D Diagnostics Studio & async job manager
 │   └── cli.py                      # Unified CLI: serve | check-specs | reconstruct
 ├── experiments/                    # Machine-checked Spec-Gate JSON ledgers (E01–E04, incl. honest negative E02)
 ├── benchmarks/foundation_4gen/     # Verified 504px GPU 4-generation JSON logs & cluster summaries
@@ -188,7 +190,7 @@ spatial-imc/
 | **Depth Anything 3** (ByteDance-Seed, ICLR 2026) | Feed-forward multi-view pose & dense depth + pose-conditioned lift | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) |
 | **VGGT** (Wang et al., CVPR 2025 Best Paper) | Visual Geometry Grounded Transformer & `RRA@5°/15°` evaluation protocol | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) |
 | **Normalized Cuts / Spectral Clustering** (Shi & Malik, TPAMI) | Fiedler eigenvector bisection paired with `DA3` geometric confidence (`CGRSB`) | [`foundation/cgrsb.py`](spatial_imc/foundation/cgrsb.py) |
-| **LightGlue & ALIKED** (ICCV 2023 / TCSVT 2023) | Confidence-gated sparse matching & geometric verification | [`pipeline.py`](spatial_imc/pipeline.py) |
-| **COLMAP / Bundle Adjustment** (Schönberger & Frahm, CVPR 2016) | Sub-pixel pose refinement for textured clusters | [`pipeline.py`](spatial_imc/pipeline.py) |
+| **LightGlue & ALIKED** (ICCV 2023 / TCSVT 2023) | Confidence-gated sparse matching & geometric verification | [`matching/aliked_matcher.py`](spatial_imc/matching/aliked_matcher.py) · [`matching/lightglue_matcher.py`](spatial_imc/matching/lightglue_matcher.py) |
+| **COLMAP / Bundle Adjustment** (Schönberger & Frahm, CVPR 2016) | Sub-pixel pose refinement for textured clusters | [`reconstruction/cluster_benchmark.py`](spatial_imc/reconstruction/cluster_benchmark.py) |
 
 </details>
