@@ -50,6 +50,7 @@ class DA3ReconstructionResult:
     registered_images: int
     num_points3d: int
     elapsed_seconds: float
+    raw_valid_points3d: int = 0
     mean_confidence: float | None = None
     peak_vram_gb: float | None = None
     ply_path: str | None = None
@@ -201,7 +202,9 @@ def unproject_depth_to_world_points(
         cols = cols[keep]
 
     if max_points > 0 and len(pts) > max_points:
-        idx = np.linspace(0, len(pts) - 1, max_points, dtype=int)
+        rng = np.random.default_rng(42)
+        idx = rng.choice(len(pts), size=max_points, replace=False)
+        idx.sort()
         pts = pts[idx]
         cols = cols[idx]
 
@@ -215,7 +218,7 @@ def _build_web_pointcloud_payload(
     *,
     max_points: int = 12_000,
 ) -> dict[str, Any]:
-    """Normalize world points and camera centers for the Three.js Web 3D Studio."""
+    """Normalize world points and camera centers for the Web 3D Studio."""
     if len(pts) > 0:
         median = np.median(pts, axis=0)
         dists = np.linalg.norm(pts - median, axis=1)
@@ -224,7 +227,9 @@ def _build_web_pointcloud_payload(
             scale = 1.0
         norm_pts = (pts - median) / scale
         if len(norm_pts) > max_points:
-            idx = np.linspace(0, len(norm_pts) - 1, max_points, dtype=int)
+            rng = np.random.default_rng(42)
+            idx = rng.choice(len(norm_pts), size=max_points, replace=False)
+            idx.sort()
             norm_pts = norm_pts[idx]
             norm_cols = cols[idx]
         else:
@@ -305,15 +310,24 @@ def reconstruct_cluster_da3(
     conf = np.asarray(prediction.conf, dtype=np.float64) if prediction.conf is not None else None
     proc_imgs = prediction.processed_images
 
-    pts, cols = unproject_depth_to_world_points(
+    # Compute pre-cap raw valid 3D point count before uniform random PLY downsampling
+    raw_pts, raw_cols = unproject_depth_to_world_points(
         depths=depths,
         intrinsics=ixts,
         extrinsics_w2c=exts,
         images_rgb=proc_imgs,
         conf=conf,
         conf_thresh_percentile=cfg.conf_thresh_percentile,
-        max_points=cfg.max_points,
+        max_points=0,
     )
+    raw_valid_points3d = int(len(raw_pts))
+    if cfg.max_points > 0 and raw_valid_points3d > cfg.max_points:
+        rng = np.random.default_rng(42)
+        sel = rng.choice(raw_valid_points3d, size=cfg.max_points, replace=False)
+        sel.sort()
+        pts, cols = raw_pts[sel], raw_cols[sel]
+    else:
+        pts, cols = raw_pts, raw_cols
 
     ply_path = out_dir / "model.ply"
     cameras_path = out_dir / "cameras.json"
@@ -342,8 +356,12 @@ def reconstruct_cluster_da3(
     summary = {
         "backend": "depth_anything_3",
         "model_id": cfg.model_id,
+        "pose_conditioned": input_extrinsics is not None,
         "ply_path": str(ply_path),
+        "raw_valid_points3d": raw_valid_points3d,
+        "exported_points3d": n_written,
         "num_points3d": n_written,
+        "export_cap": int(cfg.max_points),
         "num_cameras": len(camera_records),
         "mean_confidence": mean_conf,
         "elapsed_seconds": round(elapsed, 3),
@@ -359,6 +377,7 @@ def reconstruct_cluster_da3(
         num_images=len(paths),
         registered_images=len(poses_w2c),
         num_points3d=n_written,
+        raw_valid_points3d=raw_valid_points3d,
         elapsed_seconds=round(elapsed, 3),
         mean_confidence=mean_conf,
         peak_vram_gb=peak_vram_gb,

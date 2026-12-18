@@ -9,6 +9,7 @@ Serves:
 """
 from __future__ import annotations
 
+import asyncio
 from contextlib import closing
 from io import BytesIO
 import json
@@ -23,7 +24,8 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from spatial_imc.web.job_manager import ReconstructionJobManager
+from spatial_imc import __version__
+from spatial_imc.web.job_manager import MAX_FILE_BYTES, ReconstructionJobManager
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -47,7 +49,7 @@ PAPER_CATALOG: list[dict[str, Any]] = [
         "authors": "Schönberger & Frahm",
         "venue": "CVPR 2016",
         "role": "Classical SfM & SIFT Baseline",
-        "metric_note": "10.71503 Public LB (CPU offline); 0/51 registered on repetitive stairs",
+        "metric_note": "51.55 macro IMC25 across 13 datasets (1,945 images); 0/51 registered on repetitive stairs",
         "modules": ["spatial_imc/reconstruction/ablation.py", "experiments/E01_colmap_sift_cpu.json"],
         "summary": "Incremental SfM pipeline with exhaustive SIFT matching and multi-model overlap protection (`largest-first`).",
     },
@@ -153,28 +155,10 @@ def _load_ablation_runs(runs_dir: Path) -> list[dict[str, Any]]:
 
 
 def _load_graph_diagnostics() -> dict[str, Any]:
-    return {
-        "scenes": {
-            "ETs": {
-                "images": 22,
-                "geometry_graph": {
-                    "edge_count": 63,
-                    "bridge_count": 0,
-                    "articulation_point_count": 0,
-                    "isolated_count": 3,
-                },
-            },
-            "stairs": {
-                "images": 51,
-                "geometry_graph": {
-                    "edge_count": 41,
-                    "bridge_count": 19,
-                    "articulation_point_count": 11,
-                    "isolated_count": 12,
-                },
-            },
-        }
-    }
+    diag_path = ROOT / "benchmarks" / "graph_diagnostics.json"
+    if diag_path.is_file():
+        return json.loads(diag_path.read_text(encoding="utf-8"))
+    return {"schema_version": "1.0", "source": "unavailable", "scenes": {}}
 
 
 def _extract_pointcloud_from_model(model_dir: Path, max_points: int = 3000) -> dict[str, Any]:
@@ -205,7 +189,8 @@ def _extract_pointcloud_from_model(model_dir: Path, max_points: int = 3000) -> d
         pts_arr = (pts_arr[keep] - median) / scale
         col_arr = col_arr[keep]
         if len(pts_arr) > max_points:
-            idx = np.linspace(0, len(pts_arr) - 1, max_points, dtype=int)
+            rng = np.random.default_rng(42)
+            idx = np.sort(rng.choice(len(pts_arr), size=max_points, replace=False))
             pts_arr = pts_arr[idx]
             col_arr = col_arr[idx]
     else:
@@ -473,23 +458,63 @@ def _run_async_reconstruction(
     from spatial_imc.retrieval.dinov2_retriever import VisualRetriever
 
     image_names = sorted(p.name for p in img_dir.iterdir() if p.is_file())
-    if method in ("da3_foundation", "da3_small", "da3_base"):
-        from spatial_imc.foundation.da3_reconstructor import DA3Config, reconstruct_cluster_da3
+    if method in ("routed_hybrid", "graph_da3", "da3_foundation", "da3_small", "da3_base"):
+        from spatial_imc.foundation.da3_reconstructor import DA3Config
+        from spatial_imc.foundation.hybrid_pipeline import (
+            RoutingPolicy,
+            partition_match_graph_to_clusters,
+            run_routed_hybrid_3d,
+        )
+
+        update_stage("building_match_graph")
+        model_id = "depth-anything/DA3-BASE" if method in ("routed_hybrid", "graph_da3", "da3_base") else "depth-anything/DA3-SMALL"
+        edges: list[tuple[str, str]] = []
+        edge_weights: dict[tuple[str, str], float] = {}
+        try:
+            retriever = VisualRetriever(device="auto")
+            embs = retriever.embed_images([img_dir / n for n in image_names])
+            from spatial_imc.retrieval.dinov2_retriever import select_topk_pairs
+
+            cands, _ = select_topk_pairs(embs, image_names, top_k=min(15, max(1, len(image_names) - 1)))
+            for c in cands:
+                key = (c.name0, c.name1) if c.name0 < c.name1 else (c.name1, c.name0)
+                edges.append(key)
+                edge_weights[key] = float(max(0.0, c.similarity))
+        except Exception:
+            for i in range(len(image_names)):
+                for j in range(i + 1, len(image_names)):
+                    edges.append((image_names[i], image_names[j]))
+                    edge_weights[(image_names[i], image_names[j])] = 1.0
+
+        part = partition_match_graph_to_clusters(
+            image_names,
+            edges,
+            [edge_weights[e] for e in edges],
+            score_threshold=min_score,
+            min_cluster_size=min(3, len(image_names)),
+        )
+        if not part.clusters:
+            part.clusters = [list(image_names)]
+            part.outliers = []
 
         update_stage("foundation_3d_inference")
-        model_id = "depth-anything/DA3-BASE" if method == "da3_base" else "depth-anything/DA3-SMALL"
-        res = reconstruct_cluster_da3(
-            [img_dir / n for n in image_names],
+        bench, _ = run_routed_hybrid_3d(
+            "user_upload",
+            img_dir,
+            part,
             out_dir / "foundation",
+            edge_weights=edge_weights,
             cfg=DA3Config(model_id=model_id),
+            policy=RoutingPolicy(use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation"))),
         )
+        primary = bench.cluster_results[0] if bench.cluster_results else {}
         return {
-            "registered_images": res.registered_images,
-            "num_points3d": res.num_points3d,
+            "registered_images": int(sum(bench.cluster_sizes)),
+            "num_points3d": bench.total_points3d,
             "mean_reprojection_error": None,
-            "ply_path": res.ply_path,
-            "cameras_path": res.cameras_path,
-            "pointcloud_path": res.pointcloud_path,
+            "ply_path": primary.get("ply_path"),
+            "cameras_path": str(Path(primary["ply_path"]).with_name("cameras.json")) if primary.get("ply_path") else None,
+            "pointcloud_path": primary.get("pointcloud_path"),
         }
 
     update_stage("matching_and_sfm")
@@ -509,7 +534,7 @@ def _run_async_reconstruction(
         models_dir, _ = run_colmap_sift_scene(img_dir, image_names, out_dir / "sfm")
 
     update_stage("exporting_ply")
-    best_dir = _find_best_model_dir(out_dir, "sfm", "") if False else None
+    best_dir = None
     if models_dir.is_dir():
         cands = sorted(p for p in models_dir.iterdir() if p.is_dir())
         if cands:
@@ -543,7 +568,7 @@ def create_app(
     job_manager = ReconstructionJobManager(jobs_dir or DEFAULT_JOBS_DIR)
     app = FastAPI(
         title="Spatial-IMC 3D Reconstruction & Match-Graph Studio",
-        version="3.0.0",
+        version=__version__,
     )
 
     if STATIC_DIR.is_dir():
@@ -561,13 +586,14 @@ def create_app(
         cluster_summary = active_cluster_dir / "cluster_13scenes_summary.json"
         return {
             "status": "ok",
-            "version": "3.0.0",
+            "version": __version__,
             "runtime": _detect_runtime(),
             "runs_dir": str(active_runs_dir),
             "runs_count": len(_load_ablation_runs(active_runs_dir)),
             "cluster_benchmark_ready": cluster_summary.is_file(),
             "foundation_benchmark_ready": (ROOT / "benchmarks" / "foundation_4gen" / "summary.json").is_file(),
-            "active_jobs": len(job_manager.list_jobs()),
+            "active_jobs": job_manager.active_count(),
+            "total_jobs": len(job_manager.list_jobs()),
         }
 
     @app.get("/api/foundation/summary")
@@ -656,29 +682,41 @@ def create_app(
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_m}")
         if not 0.0 <= min_score <= 1.0:
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
-        b0 = await image0.read()
-        b1 = await image1.read()
+        b0 = await image0.read(MAX_FILE_BYTES + 1)
+        b1 = await image1.read(MAX_FILE_BYTES + 1)
         if not b0 or not b1:
             raise HTTPException(status_code=400, detail="Both image0 and image1 are required")
+        if len(b0) > MAX_FILE_BYTES or len(b1) > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_FILE_BYTES} byte limit")
         try:
-            return _run_live_pair_match(b0, b1, method=method, min_score=min_score)
+            return await asyncio.to_thread(_run_live_pair_match, b0, b1, method=method, min_score=min_score)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     @app.post("/api/reconstruct")
     async def submit_reconstruction(
         files: list[UploadFile] = File(...),
-        method: str = Form("da3_foundation"),
+        method: str = Form("routed_hybrid"),
         min_score: float = Form(0.25),
     ):
-        valid_recon = ("colmap_sift", "aliked_lightglue", "da3_foundation", "da3_small", "da3_base")
+        valid_recon = (
+            "routed_hybrid",
+            "graph_da3",
+            "colmap_sift",
+            "aliked_lightglue",
+            "da3_foundation",
+            "da3_small",
+            "da3_base",
+        )
         if method not in valid_recon:
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
         if len(files) < 3 or len(files) > 50:
             raise HTTPException(status_code=400, detail="Upload between 3 and 50 images")
         payloads = []
         for f in files:
-            data = await f.read()
+            data = await f.read(MAX_FILE_BYTES + 1)
+            if len(data) > MAX_FILE_BYTES:
+                raise HTTPException(status_code=413, detail=f"File '{f.filename}' exceeds {MAX_FILE_BYTES} bytes")
             if data:
                 payloads.append((f.filename or "view.png", data))
         try:
@@ -688,6 +726,8 @@ def create_app(
             return job.to_public_dict()
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
 
     @app.get("/api/jobs")
     def list_jobs():

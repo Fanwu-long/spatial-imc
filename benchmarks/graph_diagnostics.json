@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "source": "spatial_imc.diagnostics.match_graph",
+  "description": "Precomputed COLMAP SIFT two-view geometry match-graph topology diagnostics (Tarjan bridges & articulation hubs).",
+  "scenes": {
+    "ETs": {
+      "images": 22,
+      "geometry_graph": {
+        "edge_count": 63,
+        "bridge_count": 0,
+        "articulation_point_count": 0,
+        "isolated_count": 3
+      }
+    },
+    "stairs": {
+      "images": 51,
+      "geometry_graph": {
+        "edge_count": 41,
+        "bridge_count": 19,
+        "articulation_point_count": 11,
+        "isolated_count": 12
+      }
+    }
+  }
+}

@@ -1,12 +1,33 @@
 services:
-  spatial-imc-studio:
-    build: .
-    image: spatial-imc-studio:latest
-    container_name: spatial-imc-studio
+  spatial-imc-dashboard:
+    build:
+      context: .
+      target: dashboard
+    image: spatial-imc:dashboard
+    container_name: spatial-imc-dashboard
     ports:
       - "8000:8000"
     environment:
       - IMC_RUNS_DIR=/app/benchmarks/gpu_ablation
+      - IMC_CLUSTER_DIR=/app/benchmarks/cluster_13scenes
+      - SPATIAL_IMC_SKIP_CUDA_PROBE=1
+    volumes:
+      - ./benchmarks:/app/benchmarks:ro
+      - imc_jobs:/tmp/spatial_imc_jobs
+    restart: unless-stopped
+
+  spatial-imc-full:
+    profiles: ["full"]
+    build:
+      context: .
+      target: full
+    image: spatial-imc:full
+    container_name: spatial-imc-full
+    ports:
+      - "8001:8000"
+    environment:
+      - IMC_RUNS_DIR=/app/benchmarks/gpu_ablation
+      - IMC_CLUSTER_DIR=/app/benchmarks/cluster_13scenes
     volumes:
       - ./benchmarks:/app/benchmarks:ro
       - imc_jobs:/tmp/spatial_imc_jobs

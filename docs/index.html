@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Spatial-IMC: Multi-scene 3D reconstruction with graph-partitioned Depth Anything 3 (ICLR 2026), CGRSB spectral bisection, 13-dataset (1,945-image) benchmark, and FastAPI .PLY export." />
+  <meta property="og:title" content="Spatial-IMC · Multi-Scene 3D Reconstruction Showcase" />
+  <meta property="og:description" content="Interactive 3D point cloud inspector, 720p comparison videos, real GPU VRAM/latency scaling, and downloadable .PLY sample." />
+  <meta property="og:image" content="https://fanwu-long.github.io/spatial-imc/assets/imc_studio_cover.png" />
   <title>Spatial-IMC · 三维重建工程交互展示台 | Interactive 3D &amp; Video Showcase</title>
   <style>
     :root {
@@ -200,8 +204,8 @@
         <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 救活（传统 SfM 0/51 全灭，旋转误差降 11.8×）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val">40 Tests · 5/5 Gate</div>
-        <div class="kpi-lbl" data-i18n="kpi4">GitHub Actions CI · FastAPI REST · Docker · .PLY 实时导出</div>
+        <div class="kpi-val">45 Tests · 5/5 Gate</div>
+        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · FastAPI REST · 多阶段 Docker · .PLY 导出</div>
       </div>
     </div>
   </section>
@@ -209,15 +213,15 @@
   <!-- Section 1: HD Video Showcase Theater -->
   <section class="section" id="videos">
     <div class="section-head">
-      <h2 data-i18n="vid_title">1. 实测 1080p/720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）</h2>
+      <h2 data-i18n="vid_title">1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）</h2>
       <div class="controls">
         <button class="pill-btn active" id="vbtn-ets" onclick="selectVideo('ets')" data-i18n="vtab_ets">ETs 多场景混合 (22图)</button>
         <button class="pill-btn" id="vbtn-stairs" onclick="selectVideo('stairs')" data-i18n="vtab_stairs">stairs 弱纹理救活 (51图)</button>
-        <button class="pill-btn" id="vbtn-church" onclick="selectVideo('church')" data-i18n="vtab_church">church+theater 提速 6.3× (76图)</button>
+        <button class="pill-btn" id="vbtn-church" onclick="selectVideo('church')" data-i18n="vtab_church">church+theater 多地标 (76图)</button>
       </div>
     </div>
     <div class="video-frame">
-      <video id="demoVideo" controls autoplay loop muted playsinline>
+      <video id="demoVideo" controls autoplay loop muted playsinline poster="assets/video_card_ets.png">
         <source id="demoVideoSrc" src="media/demo_ets_hybrid.mp4" type="video/mp4" />
       </video>
       <div class="video-caption">
@@ -247,7 +251,7 @@
           <span id="beforeLabel">BEFORE</span>
           <span data-i18n="badge_before">现有方案失效</span>
         </div>
-        <canvas id="canvasBefore"></canvas>
+        <canvas id="canvasBefore" aria-label="Before baseline 3D point cloud canvas"></canvas>
         <div class="canvas-metrics" id="metricsBefore"></div>
       </div>
 
@@ -256,7 +260,7 @@
           <span id="afterLabel">AFTER</span>
           <span data-i18n="badge_after">Spatial-IMC 输出</span>
         </div>
-        <canvas id="canvasAfter"></canvas>
+        <canvas id="canvasAfter" aria-label="After Spatial-IMC 3D point cloud canvas"></canvas>
         <div class="canvas-metrics" id="metricsAfter"></div>
       </div>
     </div>
@@ -289,7 +293,7 @@
       </div>
       <div class="mini-card">
         <h3 data-i18n="eng_c3_t">端到端工程保障</h3>
-        <p data-i18n="eng_c3_p">GitHub Actions 自动运行 40+ 项单测与 5/5 Spec Gate，支持 Docker Compose 健康检查与 MeshLab/Blender 标准 .PLY 导出。</p>
+        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（45 项单测 + 5/5 Spec Gate + 链接核验），支持多阶段 Docker（dashboard / full）与标准 .PLY 导出。</p>
       </div>
     </div>
 
@@ -310,6 +314,7 @@ docker compose up --build</code></pre>
   <!-- Portfolio Switcher -->
   <div class="portfolio-bar">
     <a class="pill-btn active" href="https://fanwu-long.github.io/spatial-imc/">Spatial-IMC (3D Engineering)</a>
+    <a class="pill-btn" href="https://fanwu-long.github.io/roboworld-worldnav/">RoboWorld WorldNav (Embodied Nav)</a>
     <a class="pill-btn" href="https://fanwu-long.github.io/name-that-llm/">Name That LLM (Kaggle Forensics)</a>
     <a class="pill-btn" href="https://fanwu-long.github.io/spatial-gga/">Spatial-GGA (20 FPS Agent SDK)</a>
   </div>
@@ -345,9 +350,9 @@ const I18N = {
     kpi1: "全量 13 数据集（1,945 图）宏平均 IMC25（超 COLMAP +9.60，快 4.2×）",
     kpi2: "1.3–4.6 秒 GPU 稠密彩色三维点云（稀疏 SfM 的 12–68 倍）",
     kpi3: "弱纹理 stairs 救活（传统 SfM 0/51 全灭，旋转误差降 11.8×）",
-    kpi4: "GitHub Actions CI · FastAPI REST · Docker · .PLY 实时导出",
+    kpi4: "单测与 Spec Gate · FastAPI REST · 多阶段 Docker · .PLY 导出",
     vid_title: "1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）",
-    vtab_ets: "ETs 多场景混合 (22图)", vtab_stairs: "stairs 弱纹理救活 (51图)", vtab_church: "church+theater 提速 6.3× (76图)",
+    vtab_ets: "ETs 多场景混合 (22图)", vtab_stairs: "stairs 弱纹理救活 (51图)", vtab_church: "church+theater 多地标 (76图)",
     dl_ply: "⬇ 下载真实 .PLY 点云样本",
     viewer_title: "2. 在线交互式真实三维点云检查器（拖拽旋转 · 滚轮缩放）",
     spin_on: "自动旋转: 开", spin_off: "自动旋转: 关", cams_on: "相机点: 开", cams_off: "相机点: 关", reset_view: "重置视角",
@@ -359,7 +364,7 @@ const I18N = {
     eng_c2_t: "CGRSB 自适应置信度切分",
     eng_c2_p: "用 DA3 内部几何置信度作为无监督场景纯度检测器：仅当 Fiedler 谱二分后加权置信度提升 ≥ 1.12× 才接受切分（ETs 跃升 2.61×）。",
     eng_c3_t: "端到端工程保障",
-    eng_c3_p: "GitHub Actions 自动运行 40+ 项单测与 5/5 Spec Gate，支持 Docker Compose 健康检查与 MeshLab/Blender 标准 .PLY 导出。",
+    eng_c3_p: "内置 scripts/run_ci.py（45 项单测 + 5/5 Spec Gate + 链接核验），支持多阶段 Docker（dashboard / full）与标准 .PLY 导出。",
     bench_title: "4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证",
     empty_msg: "0 注册相机 · 0 三维点（传统 SfM 完全崩溃）"
   },
@@ -370,9 +375,9 @@ const I18N = {
     kpi1: "Full 13-dataset (1,945 images) macro IMC25 (+9.60 vs COLMAP, 4.2x faster)",
     kpi2: "Dense RGB 3D point clouds in 1.3–4.6s GPU (12–68x denser than SfM)",
     kpi3: "Rescued textureless stairs (COLMAP 0/51 -> 13.46, 11.8x lower rot err)",
-    kpi4: "GitHub Actions CI · FastAPI REST · Docker · Real .PLY Export",
-    vid_title: "1. HD 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
-    vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater 6.3x Speedup (76)",
+    kpi4: "45 Unit Tests · 5/5 Spec Gate · FastAPI · Multi-Stage Docker",
+    vid_title: "1. 720p 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
+    vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater (76)",
     dl_ply: "⬇ Download Real .PLY Sample",
     viewer_title: "2. Live Interactive 3D Point Cloud Inspector (Drag to Orbit · Scroll to Zoom)",
     spin_on: "Auto-Spin: ON", spin_off: "Auto-Spin: OFF", cams_on: "Cameras: ON", cams_off: "Cameras: OFF", reset_view: "Reset View",
@@ -384,7 +389,7 @@ const I18N = {
     eng_c2_t: "CGRSB Confidence-Guided Bisection",
     eng_c2_p: "Uses DA3 internal geometric confidence as an unsupervised purity check: accepts Fiedler cuts iff confidence rises >= 1.12x (2.61x jump on ETs).",
     eng_c3_t: "Production CI & Packaging",
-    eng_c3_p: "GitHub Actions CI runs 40+ unit/API tests + 5/5 Spec Gate; ships with Docker Compose healthchecks and MeshLab/Blender-ready .PLY export.",
+    eng_c3_p: "Includes scripts/run_ci.py (45 unit/API tests + 5/5 Spec Gate + link check), multi-stage Docker (dashboard / full), and standard .PLY export.",
     bench_title: "4. Full 13-Dataset (1,945-Image) Benchmark & CGRSB Proof",
     empty_msg: "0 Registered Cameras · 0 3D Points (SfM Collapsed)"
   }
@@ -501,6 +506,8 @@ function drawCloud(canvas, cloud) {
   }
 }
 
+let LOAD_STATE = 'loading';
+let pinchDist = null;
 function attachOrbit(el) {
   el.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointerup', () => { dragging = false; });
@@ -511,9 +518,30 @@ function attachOrbit(el) {
     lastX = e.clientX; lastY = e.clientY;
   });
   el.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.55, Math.min(2.6, zoom * (e.deltaY > 0 ? 0.92 : 1.08))); }, { passive: false });
+  el.addEventListener('touchmove', e => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const d = Math.hypot(dx, dy);
+      if (pinchDist !== null && d > 0) zoom = Math.max(0.55, Math.min(2.6, zoom * (d / pinchDist)));
+      pinchDist = d;
+    }
+  }, { passive: false });
+  el.addEventListener('touchend', () => { pinchDist = null; });
 }
 attachOrbit(document.getElementById('canvasBefore'));
 attachOrbit(document.getElementById('canvasAfter'));
+
+function drawStatus(canvas, msg, col) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = col; ctx.font = `bold ${Math.round(14 * dpr)}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.fillText(msg, canvas.width / 2, canvas.height / 2);
+}
 
 function loop() {
   if (autoSpin && !dragging) yaw += 0.008;
@@ -521,11 +549,31 @@ function loop() {
     const sc = DATA.scenes[CURRENT_SCENE];
     drawCloud(document.getElementById('canvasBefore'), sc.before.data);
     drawCloud(document.getElementById('canvasAfter'), sc.after.data);
+  } else if (LOAD_STATE === 'loading') {
+    drawStatus(document.getElementById('canvasBefore'), LANG === 'zh' ? '正在加载真实 3D 点云数据 (1.7 MB)...' : 'Loading real 3D point clouds (1.7 MB)...', '#93a1b5');
+    drawStatus(document.getElementById('canvasAfter'), LANG === 'zh' ? '正在加载真实 3D 点云数据 (1.7 MB)...' : 'Loading real 3D point clouds (1.7 MB)...', '#93a1b5');
+  } else if (LOAD_STATE === 'error') {
+    drawStatus(document.getElementById('canvasBefore'), LANG === 'zh' ? '点云加载失败，请刷新重试' : 'Failed to load showcase_3d.json', '#f87171');
+    drawStatus(document.getElementById('canvasAfter'), LANG === 'zh' ? '点云加载失败，请刷新重试' : 'Failed to load showcase_3d.json', '#f87171');
   }
   requestAnimationFrame(loop);
 }
+loop();
 
-fetch('data/showcase_3d.json').then(r => r.json()).then(d => { DATA = d; selectScene('ETs'); loop(); });
+fetch('data/showcase_3d.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(d => {
+    // Convert coordinate arrays once into Float32Array / Uint8Array for smoother 60fps rendering
+    Object.values(d.scenes).forEach(sc => {
+      [sc.before.data, sc.after.data].forEach(c => {
+        c.points = new Float32Array(c.points || []);
+        c.colors = new Uint8Array(c.colors || []);
+        c.cameras = new Float32Array(c.cameras || []);
+      });
+    });
+    DATA = d; LOAD_STATE = 'ready'; selectScene('ETs');
+  })
+  .catch(err => { console.error('Failed to load showcase_3d.json:', err); LOAD_STATE = 'error'; });
 </script>
 </body>
 </html>

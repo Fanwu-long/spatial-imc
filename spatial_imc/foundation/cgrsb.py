@@ -3,11 +3,15 @@
 Key discovery:
     Feed-forward 3D foundation transformers (Depth Anything 3, VGGT, Pi3) exhibit a
     sharp drop in internal geometric confidence whenever an input cluster mixes
-    multiple distinct scenes or visual doppelgangers (e.g., ETs mixed mean_conf=1.495
-    vs. pure sub-scenes 3.049 & 4.681 — a 2.61x confidence jump).
+    multiple distinct scenes or visual doppelgangers:
+      - DA3-SMALL (504px, ``ETs``): mixed mean_conf=1.495 vs. pure sub-scenes
+        3.049 (``ET``) & 4.681 (``another_ET``), size-weighted 3.908 (2.61x jump).
+      - DA3-BASE (504px, ``ETs``): mixed mean_conf=1.128 vs. pure sub-scenes
+        5.61 & 3.85, size-weighted 4.78 (4.23x jump).
 
 CGRSB turns the foundation model's own uncertainty into an unsupervised,
-threshold-free scene-purity gate:
+reproducible scene-purity gate controlled by four explicit constants
+(``conf_trigger=2.4``, ``min_conf_gain_ratio=1.12``, ``min_side=5``, ``max_depth=2``):
     1. Reconstruct candidate cluster C with DA3 and read mean geometric confidence c_0.
     2. If c_0 < conf_trigger and |C| >= 2 * min_side:
        - Compute the Fiedler eigenvector (2nd smallest eigenvector of normalized

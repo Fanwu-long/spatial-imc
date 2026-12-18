@@ -7,7 +7,7 @@ Multi-scene 3D reconstruction from unordered photo collections using graph-parti
 Given a raw folder of mixed photos—multiple landmarks, near-duplicate distractors, outlier images, and textureless interiors—`spatial-imc` separates scenes automatically and exports dense RGB `.ply` point clouds and calibrated `cameras.json` poses.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-40%20passing-2ea043)
+![Tests](https://img.shields.io/badge/tests-45%20passing-2ea043)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
 
 ![Spatial-IMC Multi-Scene 3D Reconstruction Cover](docs/assets/imc_studio_cover.png)
@@ -45,13 +45,13 @@ Given a raw folder of mixed photos—multiple landmarks, near-duplicate distract
 
 ### 1. Mixed Multi-Scene Photos (`ETs`, 22 photos)
 
-Feeding unordered multi-scene photos directly into `Depth Anything 3` collapses unrelated views into a corrupted point cloud (`IMC25 = 0.00`). Partitioning the match graph first and conditioning `DA3` on Bundle-Adjusted poses reconstructs **120,000 colored 3D points (`67.8×` denser than sparse SfM) at `0.29°` median rotation error in `1.3s`**.
+Feeding unordered multi-scene photos directly into `Depth Anything 3` merges two distinct scenes plus 3 outliers into a single cluster—Sim(3) alignment fails to fit both coordinate frames simultaneously (`IMC25 = 0.00`, `Clusterness = 43.2%`, even though intra-scene `RRA@5° = 51.9%`). Partitioning the match graph first raises unposed `DA3` to `20.69` (`RRA@5° = 100%`, `0.94°` median rot in `1.4s`). Conditioning `DA3` on Gen 2 Bundle-Adjusted poses (`11.4s` BA + `1.3s` `DA3` lift = `12.7s` end-to-end) preserves BA's `0.29°` rotation accuracy (`59.46` IMC25; `70.00` with confidence-gated SIFT+LightGlue) while lifting sparse tracks (`1,769` pts) into dense colored `.ply` geometry (`60,000` exported vertices/cluster, `120,000` across 2 clusters).
 
 ![ETs 3D Turntable: Naive DA3 vs Spatial-IMC](docs/assets/ets_3d_turntable.gif)
 
 ### 2. Textureless Repetitive Interior (`stairs`, 51 photos)
 
-Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail completely on white walls and repetitive stairs. Routing collapsed clusters to unposed graph-partitioned `DA3` recovers full staircase geometry (**`0.00 → 13.46` IMC25**, **`180,000` dense RGB points in `3.5s`**, cutting median rotation error from `85.1°` down to **`7.23°`**).
+Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail on repetitive white walls and stairs. Feed-forward `DA3-BASE` (`504px`) recovers staircase geometry where sparse SfM collapses: Naive `DA3` scores `12.62` (`4.8s`), and Graph-Partitioned `DA3` reaches **`13.46` (`+0.84` vs. Naive, `3.5s`)**, reducing *within-cluster* median rotation error from `85.1°` down to **`7.23°`** (note: splitting into 3 sub-clusters trades off global all-pair `RRA@5°`, `13.5% → 10.6%`, because cross-cluster pairs have undefined relative pose).
 
 ![stairs 3D Rescue: Traditional SfM Collapse vs Spatial-IMC](docs/assets/stairs_3d_rescue.gif)
 
@@ -69,8 +69,8 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 2. **Naive Feed-Forward 3D Models (`Depth Anything 3`)** reconstruct dense geometry in seconds, but assume every input photo belongs to one scene. On mixed photo dumps (`ETs`, `church + theater`), global cross-view attention merges unrelated scenes (`IMC25 = 0.00` on `ETs`, `29.4s` on `church + theater`).
 3. **Spatial-IMC** bridges both paradigms:
    - **Match-Graph Partitioning** ([`hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py), [`edge_pruner.py`](spatial_imc/graph_ml/edge_pruner.py)): Builds a geometrically verified retrieval graph (`DINOv2 + ALIKED + LightGlue`), prunes cross-scene false edges via Leave-One-Dataset-Out (LODO) scoring, and cuts weak doppelganger bridges with Tarjan's algorithm.
-   - **CGRSB — Confidence-Guided Recursive Spectral Bisection** ([`cgrsb.py`](spatial_imc/foundation/cgrsb.py)): Uses `DA3`'s internal geometric confidence as an unsupervised purity check (`1.0–1.5` when mixed vs. `3.0–4.7` when pure). Low-confidence clusters are bisected via the Fiedler eigenvector of the normalized Laplacian and accepted iff weighted confidence rises by `>= 1.12×`. On `ETs`, confidence jumps **`1.495 → 3.908` (`2.61×`)**, yielding a `100%` pure `[10, 9]` + `3` outliers split with zero hand-tuned thresholds.
-   - **Topology-Routed Reconstruction** ([`da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py)): Textured clusters run sparse Bundle Adjustment followed by pose-conditioned `DA3` dense lifting (`0.29°` accuracy + `12×–68×` denser RGB geometry); collapsed textureless clusters fall back to unposed `DA3`.
+   - **CGRSB — Confidence-Guided Recursive Spectral Bisection** ([`cgrsb.py`](spatial_imc/foundation/cgrsb.py)): Replaces dataset-specific inlier-count thresholds with a single relative geometric-confidence acceptance criterion (`conf_trigger=2.4`, `min_conf_gain_ratio=1.12`, `min_side=5`, `max_depth=2`). Low-confidence clusters are bisected via the Fiedler eigenvector of the normalized Laplacian and accepted iff weighted `DA3` confidence jumps `>= 1.12×` (`ETs`: `DA3-SMALL` `1.495 → 3.908` [`2.61×`]; `DA3-BASE 504px` `1.128 → 4.78` weighted [`5.61 / 3.85`, `4.23×`]).
+   - **Topology-Routed Reconstruction** ([`run_routed_hybrid_3d`](spatial_imc/foundation/hybrid_pipeline.py), [`da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py)): Explicit quantitative router (`registered_ratio >= 0.40` and `sparse_points >= 200`): textured clusters run Path A (sparse BA followed by pose-conditioned `DA3` via `input_extrinsics`, preserving BA poses while exporting dense RGB `.ply` clouds capped at `60k` uniform-random vertices/cluster); collapsed clusters run Path B (unposed `DA3`).
 
 ![CGRSB Spectral Bisection on ETs](docs/assets/cgrsb_visual_proof.png)
 
@@ -82,13 +82,15 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 
 ### 4-Generation Comparison (RTX 5070 Ti, 504px GPU, Official IMC25 Metric)
 
-| Method | 4-Scene Mean IMC25 | Clusterness | `RRA@5°` | Med. Rot Err | Dense Points | GPU Time |
-|---|---:|---:|---:|---:|---:|---:|
-| Gen 1 (2016) · COLMAP SIFT | `41.92` (`stairs = 0.00`) | `92.2%` | `48.3%` | — | `3,000` | `74.6s` |
-| Gen 2 (2023) · DINOv2 + ALIKED + LightGlue | `43.80` (`stairs = 0.00`) | `78.4%` | `60.0%` | — | `5,029` | `71.5s` |
-| Gen 3 (2026) · Naive `DA3-BASE` (`504px`) | `9.12` (mixed collapse) | `44.1%` | `28.3%` | `47.0°` | `60,000` | `10.2s` |
-| Gen 4a (2026) · Graph-Partitioned `DA3` | `26.33` (`2.9×` vs Naive) | `78.4%` | `57.0%` | `6.23°` (`7.5×↓`) | `135,000` | `3.4s` |
-| **Gen 4 Routed Hybrid (`Spatial-IMC`)** | **`47.17`** (`+5.25` vs COLMAP, 0 collapses) | **`78.4%`** | **`57.0%`** | **`0.29°–7.23°`** | **`135,000` (`26.8×↑`)** | **`13.7s`** |
+| Method | 4-Scene Mean IMC25 | Clusterness | `RRA@5°` | Intra-Cluster Med. Rot | Exported Pts (Cap 60k/cluster) | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| Gen 1 (2016) · COLMAP SIFT (CPU) | `41.92` (`stairs = 0.00`) | `92.2%` | `48.3%` | — | `3,000` (sparse) | `74.6s` mean |
+| Gen 2 (2023) · DINOv2 + ALIKED + LightGlue | `43.80` (`stairs = 0.00`) | `78.4%` | `60.0%` | — | `5,029` (sparse) | `71.5s` mean |
+| Gen 3 (2026) · Naive `DA3-BASE` (`504px`) | `9.12` (1 mixed cluster) | `44.1%` | `28.3%` | `47.0°` | `60,000` (`1` cluster cap) | `10.2s` DA3 only |
+| **Gen 4a (2026) · Graph-Part `DA3` (Unposed)** | **`26.33`** (`2.9×` vs Naive DA3) | **`78.4%`** | **`57.0%`** | **`6.23°`** (`7.5×↓`) | `60k/cluster` (`120k–180k` total) | `3.4s` DA3 only |
+| **Gen 4 Routed Hybrid (BA+DA3 / DA3 Rescue)** | **`47.17`** (`+5.25` vs COLMAP) | **`78.4%`** | **`57.0%`** | `0.29°–7.23°` | `60k/cluster` (`120k–180k` total) | Preserves BA poses on 3 textured scenes + DA3 on `stairs` |
+
+*Methodological note: Routed Hybrid (`47.17`) combines Gen 2 BA poses (preserved verbatim via `input_extrinsics` during pose-conditioned `DA3` dense lifting on `ETs`, `haiper`, and `theater+church`) with Gen 4a unposed `DA3` on collapsed `stairs` (`13.46`). Exported `.ply` vertex counts reflect the fixed `max_points=60,000` per-cluster cap (uniform random subsampling); raw confidence-filtered pixel unprojections contain >1M points before export.*
 
 ![4-Generation Benchmark Chart](docs/assets/foundation_4gen_breakthrough.png)
 
@@ -107,10 +109,10 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 | **`stairs` (51)** | COLMAP SIFT | `0.00` | `100.0%` | `0.0%` | `0.0%` | — | `0` | `17.4s` |
 | | ALIKED + LightGlue | `0.00` | `50.0%` | `0.0%` | `0.2%` | `28.44°` | `763` | `50.4s` |
 | | Naive `DA3-BASE` (504px) | `12.62` | `50.0%` | `13.5%` | `29.8%` | `85.07°` | `60,000` | `4.8s` |
-| | **Graph-Part `DA3-BASE` (504px)** | **`13.46`** | `50.0%` | `10.6%` | `21.1%` | **`7.23°`** | **`180,000`** | **`3.5s`** |
+| | **Graph-Part `DA3-BASE` (504px)** | **`13.46`** | `50.0%` | `10.6%` | `17.0%` | **`7.23°`** | `180,000` *(3×60k cap)* | **`3.5s`** |
 | **`haiper` (54)** | COLMAP SIFT | `58.30` | `68.9%` | `76.2%` | `76.2%` | `0.22°` | `5,122` | `123.5s` |
 | | ALIKED + LightGlue | `60.82` | `63.5%` | `94.6%` | `94.6%` | `0.32°` | `7,483` | `64.2s` |
-| | Naive `DA3-BASE` (504px) | `8.70` | `33.3%` | `40.0%` | `64.4%` | `27.62°` | `60,000` | `4.6s` |
+| | Naive `DA3-BASE` (504px) | `8.70` | `33.3%` | `40.0%` | `48.1%` | `27.62°` | `60,000` | `4.6s` |
 | | Graph-Part `DA3-BASE` (504px) | `28.46` | `63.5%` | `96.9%` | `100.0%` | `2.46°` | `120,000` | `4.1s` |
 | | **Hybrid `BA + DA3` Lift** | **`60.82`** | `63.5%` | **`94.6%`** | **`94.6%`** | **`0.32°`** | **`120,000`** | **`4.0s`** |
 | **`theater+church` (76)** | COLMAP SIFT | `44.44` | `100.0%` | `17.0%` | `17.0%` | `0.41°` | `4,905` | `151.2s` |
@@ -125,7 +127,7 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 
 ### Full 13-Dataset Multi-Scene Benchmark (1,945 Real Images, RTX 5070 Ti)
 
-Across all 13 IMC25 multi-scene datasets (**1,945 real photos**, **19,986 verified graph edges**), `DINOv2 + ALIKED + LightGlue` raises macro IMC25 from **`51.55` → `60.11` (`+8.56`)** while running **`4.2×` faster** (`4.18h → 1.00h`). Routing textureless `stairs` through `DA3` (`504px`) brings the 13-scene macro mean to **`61.15` (`+9.60` over COLMAP SIFT)**. Our strict 13-fold LODO Edge Pruner (`models/edge_pruner_lodo.json`, `ROC-AUC = 0.8392`, `PR-AUC = 0.9885`) yields large gains on contaminated multi-scene graphs (`fbk_vineyard`: `39.99 → 57.22`, `theater+church`: `54.92 → 63.41`), while its domain-shift drop on `lizard_pond` (`61.77 → 39.63` at fixed `p=0.50`) empirically explains why `CGRSB` verifies every split via `DA3` confidence instead of a fixed threshold ([`E05`](experiments/E05_cluster_13scenes_lodo.json)).
+Across all 13 IMC25 multi-scene datasets (**1,945 real photos**, **19,986 verified graph edges**), **GPU `DINOv2 + ALIKED + LightGlue`** raises macro IMC25 over **CPU `COLMAP SIFT`** from **`51.55` → `60.11` (`+8.56`)** while reducing wall-clock runtime by **`4.2×`** (`4.18h` CPU → `1.00h` GPU on RTX 5070 Ti). Routing textureless `stairs` through `DA3` (`504px`) brings the 13-scene macro mean to **`61.15` (`+9.60`)**. Under strict 13-fold LODO CV (`p=0.50`), our Match-Graph Edge Pruner achieves `ROC-AUC = 0.8392`, `PR-AUC = 0.9885`, and strong gains on contaminated multi-scene graphs (`fbk_vineyard`: `39.99 → 57.22`, `theater+church`: `54.92 → 63.41`), **but is net negative on the 13-scene macro mean (`60.11 → 59.70`, `-0.41`)** due to domain-shift over-pruning on `lizard_pond` (`61.77 → 39.63`). The shipped inference weights (`models/edge_pruner_lodo.json`, `default_threshold=0.45`) are refit on all 13 datasets after LODO evaluation ([`E05`](experiments/E05_cluster_13scenes_lodo.json)).
 
 ![Full 13-Dataset IMC25 Benchmark and LODO Edge Pruner Audit](docs/assets/cluster_13scenes_lodo.png)
 
@@ -158,8 +160,8 @@ Across all 13 IMC25 multi-scene datasets (**1,945 real photos**, **19,986 verifi
 ## Systems Profiling (GPU Latency & Peak VRAM Scaling)
 
 Measured on RTX 5070 Ti (`12 GB` VRAM, CUDA 12.8, `DA3-BASE 504px`, end-to-end inference + `.ply` export; raw log in [`benchmarks/system_profile.json`](benchmarks/system_profile.json), served at `GET /api/system/profile`):
-- **Cold model load:** `3.30s` · **Throughput:** `10.0–11.1 imgs/sec` across `16–76` views.
-- **Graph partitioning bounds GPU memory:** splitting `76` mixed photos into two pure clusters (`38 + 38`) reduces peak VRAM from **`4.83 GB → 3.34 GB` (`-31.0%`)** and lowers warm end-to-end runtime (`7.62s → 6.73s`; `29.4s → 4.6s` across uncropped multi-aspect landmarks).
+- **Cold model load:** `3.30s` · **Warm throughput:** `10.0–11.1 imgs/sec` across `16–76` views (`378×378` center-cropped mixed aspect ratio).
+- **Graph partitioning bounds GPU memory:** splitting `76` photos into two clusters (`38 + 38`) reduces peak VRAM from **`4.83 GB → 3.34 GB` (`-31.0%`)** and cuts warm end-to-end runtime `7.62s → 6.73s` (`1.13×`; note: the earlier `29.4s → 4.7s` gap in `summary.json` reflected first-pass/unpartitioned overhead on the full 4-gen benchmark script).
 
 ![RTX 5070 Ti GPU Latency and Peak VRAM Scaling](docs/assets/system_profile_scaling.png)
 
@@ -167,12 +169,13 @@ Measured on RTX 5070 Ti (`12 GB` VRAM, CUDA 12.8, `DA3-BASE 504px`, end-to-end i
 
 ## Web Service, Docker, `.PLY` Export & Quickstart
 
-`spatial-imc` includes a FastAPI web service ([`spatial_imc/web/server.py`](spatial_imc/web/server.py)) that accepts uploaded photos via `POST /api/reconstruct`, runs reconstruction asynchronously, and returns downloadable `.ply` point clouds and `cameras.json`. Verified end-to-end on 4 real `ETs` photos: `1.48s` `DA3` GPU forward pass (`7.56s` total HTTP round-trip) → valid `2.34 MB` / `60,000`-vertex `.ply`.
+`spatial-imc` includes a hardened FastAPI service ([`spatial_imc/web/server.py`](spatial_imc/web/server.py)) with a GPU-serialized single-worker queue (`max_queued=8`, `20 MB`/file upload limit, `150 MB`/job limit, stale workspace cleanup), non-blocking pair matching (`asyncio.to_thread`), multi-stage Docker (`--target dashboard` for CPU dashboard vs. `--target full` for vision/GPU runtime), and `POST /api/reconstruct` wired directly to our graph-partitioned `routed_hybrid` + `CGRSB` pipeline.
 
 ```bash
-pip install -e ".[web]"
-python -m unittest discover -s tests -v     # 40/40 unit tests
-spatial-imc check-specs                     # 5/5 experiment ledgers
+pip install -e ".[web]"                     # lightweight web dashboard & API
+pip install -e ".[all]"                     # full vision + foundation reconstruction stack
+python scripts/run_ci.py                    # 45 unit/API tests + 5/5 Spec Gate + link check
+spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
 

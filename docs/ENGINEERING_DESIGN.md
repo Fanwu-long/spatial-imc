@@ -1,4 +1,4 @@
-# Spatial-IMC v2.0 · Engineering Architecture, Paper Lineage & Baseline-to-SOTA Story
+# Spatial-IMC v3.5 · Engineering Architecture, Paper Lineage & Baseline-to-SOTA Story
 
 ## 1. The Scientific Problem: Unstructured Multi-Scene SfM & "Visual Doppelgangers"
 
@@ -11,13 +11,13 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 
 ## 2. Baseline → Modern SOTA → Frontier Landscape
 
-| Paradigm | Representative Papers | Role in `Spatial-IMC v2.0` | Strengths & Failure Modes |
+| Paradigm | Representative Papers | Role in `Spatial-IMC v3.5` | Strengths & Failure Modes |
 |---|---|---|---|
 | **Classical Baseline** | **COLMAP + SIFT** (*Schönberger & Frahm, CVPR 2016*) | Implemented baseline (`colmap_sift`) | Sub-pixel accuracy on textured scenes; collapses on repetitive `stairs` (`0/51`) and $O(N^2)$ exhaustive scaling. |
 | **Global Visual Retrieval** | **DINOv2** (*Oquab et al., TMLR 2024*) | Implemented (`spatial_imc/retrieval/dinov2_retriever.py`) | Compresses $O(N^2)$ pairs to $O(N \cdot K)$ top-25 candidates and provides semantic cosine similarity. |
 | **Learned Sparse SOTA** | **ALIKED** (*Zhao et al., IEEE TIM 2023*) + **LightGlue** (*Lindenberger et al., ICCV 2023*) | Implemented (`spatial_imc/matching/aliked_matcher.py`, `lightglue_matcher.py`) | Adaptive early-exit attention boosts registration (`haiper` 54/54, `theater_church` +10.48), but amplifies doppelganger cross-scene false edges without graph pruning. |
-| **Visual Disambiguation (Our ML Core)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | 14-D multi-modal edge classifier (DINOv2 cosine + LightGlue confidence quantiles + RANSAC geometry + Jaccard common-neighbor topology) trained via **strict Leave-One-Dataset-Out CV** across 13 IMC25 datasets. |
-| **Global SfM & 3D Foundation Frontier** | **GLOMAP** (*ECCV 2024*), **RoMa** (*CVPR 2024*), **MASt3R** (*ECCV 2024*), **VGGT** (*CVPR 2025*) | Architectural roadmap & dense fallback interface | Future backend swap for extreme textureless scenes and global rotation/translation averaging. |
+| **Visual Disambiguation (LODO ML)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | 14-D multi-modal edge classifier (DINOv2 cosine + LightGlue confidence quantiles + RANSAC geometry + Jaccard common-neighbor topology) evaluated via strict 13-dataset LODO CV (ROC-AUC 0.8392; documented net macro `-0.41` trade-off due to `lizard_pond` over-pruning). |
+| **3D Foundation + Topology Routing** | **Depth Anything 3** (*2025/2026*), **VGGT** (*CVPR 2025*), **MASt3R** (*ECCV 2024*) | Implemented (`spatial_imc/foundation/da3_reconstructor.py`, `cgrsb.py`, `hybrid_pipeline.py`) | Topology-partitioned & CGRSB-verified feed-forward 3D lifting (`run_routed_hybrid_3d`): Path A feeds BA `input_extrinsics` into DA3 when BA succeeds; Path B rescues textureless scenes (`stairs`) via unposed DA3. |
 
 ---
 
