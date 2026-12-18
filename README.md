@@ -1,6 +1,6 @@
 # Spatial-IMC
 
-**English** | [简体中文](README_zh.md) | [Interactive 3D Showcase (中文 / EN)](https://fanwu-long.github.io/spatial-imc/)
+**English** | [简体中文](README_zh.md) | [**Interactive 3D & Video Showcase (中文 / EN)**](https://fanwu-long.github.io/spatial-imc/)
 
 Multi-scene 3D reconstruction from unordered photo collections using graph-partitioned **Depth Anything 3 (ICLR 2026)**, **CGRSB** confidence-guided spectral bisection, and Bundle Adjustment.
 
@@ -32,7 +32,7 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 
 ![Real-Photo Case Study Gallery](docs/assets/real_examples_before_after.png)
 
-> Want to drag and inspect these real 3D point clouds directly in your browser? Open the **[Interactive 3D Showcase (中文 / EN)](https://fanwu-long.github.io/spatial-imc/)**.
+> **Interactive Showcase & HD Videos:** Watch the 3 HD comparison videos (`ETs`, `stairs`, `church+theater`), drag real 3D point clouds in your browser, or download a real `.ply` sample at **[fanwu-long.github.io/spatial-imc](https://fanwu-long.github.io/spatial-imc/)**.
 
 ---
 
@@ -128,7 +128,17 @@ Across all 13 IMC25 multi-scene datasets (**1,945 real photos**, **19,986 verifi
 
 ---
 
-## Web Service, `.PLY` Export & Quickstart
+## Systems Profiling (GPU Latency & Peak VRAM Scaling)
+
+Measured on RTX 5070 Ti (`12 GB` VRAM, CUDA 12.8, `DA3-BASE 504px`, end-to-end inference + `.ply` export; raw log in [`benchmarks/system_profile.json`](benchmarks/system_profile.json), served at `GET /api/system/profile`):
+- **Cold model load:** `3.30s` · **Throughput:** `10.0–11.1 imgs/sec` across `16–76` views.
+- **Graph partitioning bounds GPU memory:** splitting `76` mixed photos into two pure clusters (`38 + 38`) reduces peak VRAM from **`4.83 GB → 3.34 GB` (`-31.0%`)** and lowers warm end-to-end runtime (`7.62s → 6.73s`; `29.4s → 4.6s` across uncropped multi-aspect landmarks).
+
+![RTX 5070 Ti GPU Latency and Peak VRAM Scaling](docs/assets/system_profile_scaling.png)
+
+---
+
+## Web Service, Docker, `.PLY` Export & Quickstart
 
 `spatial-imc` includes a FastAPI web service ([`spatial_imc/web/server.py`](spatial_imc/web/server.py)) that accepts uploaded photos via `POST /api/reconstruct`, runs reconstruction asynchronously, and returns downloadable `.ply` point clouds and `cameras.json`. Verified end-to-end on 4 real `ETs` photos: `1.48s` `DA3` GPU forward pass (`7.56s` total HTTP round-trip) → valid `2.34 MB` / `60,000`-vertex `.ply`.
 

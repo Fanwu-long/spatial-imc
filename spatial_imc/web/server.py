@@ -588,6 +588,13 @@ def create_app(
             return {"ready": False, "summary": None}
         return {"ready": True, "summary": json.loads(p.read_text(encoding="utf-8"))}
 
+    @app.get("/api/system/profile")
+    def system_profile():
+        p = ROOT / "benchmarks" / "system_profile.json"
+        if not p.is_file():
+            return {"ready": False, "profile": None}
+        return {"ready": True, "profile": json.loads(p.read_text(encoding="utf-8"))}
+
     @app.get("/api/cluster/scene/{dataset}/{method}/pointcloud")
     def cluster_scene_pointcloud(dataset: str, method: str):
         valid_methods = ("colmap_sift", "aliked_lightglue", "aliked_lightglue_pruned")

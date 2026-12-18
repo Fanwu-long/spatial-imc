@@ -17,7 +17,7 @@ venv/
 
 # Local data, weights & SfM binary outputs
 /data/
-!docs/data/showcase_3d.json
+!docs/data/*
 logs/
 results/
 submissions/

@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "hardware": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "total_vram_mb": 12226.6,
+  "model_id": "depth-anything/DA3-BASE",
+  "process_res": 504,
+  "cold_load_seconds": 3.297,
+  "unpartitioned_scaling": [
+    {
+      "num_images": 4,
+      "total_seconds": 0.726,
+      "throughput_imgs_per_sec": 5.51,
+      "peak_vram_mb": 2211.4,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.24
+    },
+    {
+      "num_images": 8,
+      "total_seconds": 1.211,
+      "throughput_imgs_per_sec": 6.61,
+      "peak_vram_mb": 2430.8,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.25
+    },
+    {
+      "num_images": 16,
+      "total_seconds": 1.47,
+      "throughput_imgs_per_sec": 10.89,
+      "peak_vram_mb": 2529.9,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.26
+    },
+    {
+      "num_images": 24,
+      "total_seconds": 2.359,
+      "throughput_imgs_per_sec": 10.18,
+      "peak_vram_mb": 2851.6,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.22
+    },
+    {
+      "num_images": 38,
+      "total_seconds": 3.414,
+      "throughput_imgs_per_sec": 11.13,
+      "peak_vram_mb": 3413.4,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.22
+    },
+    {
+      "num_images": 56,
+      "total_seconds": 5.297,
+      "throughput_imgs_per_sec": 10.57,
+      "peak_vram_mb": 4141.1,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.25
+    },
+    {
+      "num_images": 76,
+      "total_seconds": 7.621,
+      "throughput_imgs_per_sec": 9.97,
+      "peak_vram_mb": 4947.4,
+      "num_points3d": 60000,
+      "ply_size_mb": 2.23
+    }
+  ],
+  "partitioned_76_images": {
+    "clusters": [
+      38,
+      38
+    ],
+    "total_seconds": 6.73,
+    "peak_vram_mb": 3415.4,
+    "speedup_vs_naive_76": 1.13,
+    "vram_reduction_pct": 31.0
+  }
+}

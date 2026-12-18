@@ -157,6 +157,11 @@ class WebApiTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertGreaterEqual(len(json.loads(body)["papers"]), 4)
 
+                status, body = _get(app, "/api/system/profile")
+                self.assertEqual(status, 200)
+                prof_data = json.loads(body)
+                self.assertIn("ready", prof_data)
+
                 status, body = _get(app, "/api/scene/demo_scene/sift_lightglue/pointcloud")
                 self.assertEqual(status, 200)
                 self.assertEqual(json.loads(body)["num_cameras"], 1)

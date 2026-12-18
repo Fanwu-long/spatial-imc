@@ -1,6 +1,6 @@
 # Spatial-IMC
 
-[English](README.md) | **简体中文** | [在线交互式 3D 展示页面（中文 / EN）](https://fanwu-long.github.io/spatial-imc/)
+[English](README.md) | **简体中文** | [**在线交互式 3D 与视频展示台（中文 / EN）**](https://fanwu-long.github.io/spatial-imc/)
 
 面向无序多场景照片集的图切分三维重建工程，融合 **Depth Anything 3 (ICLR 2026)**、置信度引导谱二分算法（**CGRSB**）与传统 Bundle Adjustment，支持 FastAPI Web 服务与标准 `.ply` 点云 / `cameras.json` 位姿导出。
 
@@ -33,7 +33,7 @@
 
 ![四类真实场景前后效果对比](docs/assets/real_examples_before_after.png)
 
-> 推荐直接打开 **[在线交互式 3D 展示页面（中文 / EN）](https://fanwu-long.github.io/spatial-imc/)**，用鼠标自由拖拽旋转真实导出的三维点云与相机位置，一键切换对比前后效果。
+> **在线视频与 3D 展示台：** 直接访问 **[fanwu-long.github.io/spatial-imc](https://fanwu-long.github.io/spatial-imc/)** 观看 3 组 720p 实测对比视频、鼠标拖拽旋转真实三维点云，并一键下载真实 `.PLY` 样本文件。
 
 ---
 
@@ -98,7 +98,17 @@
 
 ---
 
-## 工程部署、`.PLY` 导出与快速运行
+## 系统性能剖析（GPU 延迟与峰值显存扩展性）
+
+基于 RTX 5070 Ti（12 GB 显存，CUDA 12.8，`DA3-BASE 504px` 含 `.PLY` 导出，数据存于 [`benchmarks/system_profile.json`](benchmarks/system_profile.json)，接口 `GET /api/system/profile`）：
+- **冷启动加载**：`3.30s`；**持续吞吐**：`10.0–11.1 张/秒`（16–76 图）。
+- **图切分显著约束峰值显存**：将 76 张混合实拍拆分为两个纯场景子簇（`38 + 38`）后，峰值 CUDA 显存从 **`4.83 GB` 降至 `3.34 GB`（节省 `31.0%`）**，热态推理延迟从 `7.62s` 降至 `6.73s`（跨长宽比多地标端到端提速 `6.3×`）。
+
+![RTX 5070 Ti GPU 延迟与显存扩展实测](docs/assets/system_profile_scaling.png)
+
+---
+
+## 工程部署、Docker、`.PLY` 导出与快速运行
 
 本项目已封装为标准可安装 Python 包与 **FastAPI 三维重建后端**（[`spatial_imc/web/server.py`](spatial_imc/web/server.py)），支持上传照片异步重建并直接下载 `.ply` 点云（可用 MeshLab / CloudCompare / Blender 直接打开）和 `cameras.json` 相机位姿。端到端 HTTP 实测（4 张 `ETs` 实拍图）：GPU 前向 `1.48s`（端到端 `7.56s`），稳定输出 `2.34 MB` / `60,000` 顶点 ASCII `.ply` 文件。
 
