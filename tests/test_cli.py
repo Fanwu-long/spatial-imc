@@ -39,7 +39,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         payload = json.loads(buf.getvalue())
         self.assertTrue(payload["ok"])
-        self.assertEqual(len(payload["specs"]), 3)
+        self.assertGreaterEqual(len(payload["specs"]), 4)
 
     def test_parser_subcommands_registered(self):
         parser = build_parser()

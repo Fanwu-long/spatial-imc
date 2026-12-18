@@ -1,0 +1,16 @@
+services:
+  spatial-imc-studio:
+    build: .
+    image: spatial-imc-studio:latest
+    container_name: spatial-imc-studio
+    ports:
+      - "8000:8000"
+    environment:
+      - IMC_RUNS_DIR=/app/benchmarks/gpu_ablation
+    volumes:
+      - ./benchmarks:/app/benchmarks:ro
+      - imc_jobs:/tmp/spatial_imc_jobs
+    restart: unless-stopped
+
+volumes:
+  imc_jobs:

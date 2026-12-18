@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatial-imc"
-version = "1.0.0"
-description = "Confidence-gated SIFT + LightGlue 3D Structure-from-Motion, Match-Graph Topology Diagnostics, and Interactive FastAPI 3D Studio"
+version = "3.0.0"
+description = "Graph-Partitioned Feed-Forward 3D Foundation SfM (Depth Anything 3 ICLR'26 + DINOv2 + ALIKED + LightGlue + LODO Match-Graph Pruner) & Interactive FastAPI 3D Studio"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
     { name = "Fanwu Long" },
 ]
-keywords = ["3d-vision", "sfm", "colmap", "lightglue", "rootsift", "computer-vision"]
+keywords = ["3d-vision", "depth-anything-3", "vggt", "sfm", "colmap", "lightglue", "aliked", "dinov2", "computer-vision"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",

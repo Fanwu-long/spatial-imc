@@ -23,11 +23,19 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from spatial_imc.web.job_manager import ReconstructionJobManager
+
 ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 DEFAULT_RUNS_DIR = Path(
     os.environ.get("IMC_RUNS_DIR", str(ROOT / "benchmarks" / "gpu_ablation"))
+)
+DEFAULT_CLUSTER_DIR = Path(
+    os.environ.get("IMC_CLUSTER_DIR", str(ROOT / "benchmarks" / "cluster_13scenes"))
+)
+DEFAULT_JOBS_DIR = Path(
+    os.environ.get("IMC_JOBS_DIR", str(Path(tempfile.gettempdir()) / "spatial_imc_jobs"))
 )
 DEFAULT_LIGHTGLUE_VENDOR = os.environ.get("IMC_LIGHTGLUE_VENDOR", "")
 DEFAULT_LIGHTGLUE_CKPT = os.environ.get("IMC_LIGHTGLUE_CKPT", "")
@@ -59,32 +67,40 @@ PAPER_CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "aliked-2023",
-        "title": "ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation",
-        "authors": "Zhao et al.",
-        "venue": "IEEE TIM 2023",
-        "role": "Learned Keypoint Extractor Candidate (Apache-2.0)",
-        "metric_note": "High repeatability under viewpoint/illumination shifts; Kaggle IMC SOTA sparse backbone",
-        "modules": ["WORKFLOW.md"],
-        "summary": "Planned Stage-2 sparse extractor upgrade paired with LightGlue for scenes where hand-crafted SIFT keypoints lack density.",
+        "title": "ALIKED + DINOv2 + LightGlue: Learned Sparse Retrieval & Matching",
+        "authors": "Zhao et al. (IEEE TIM 2023) / Oquab et al. (TMLR 2024)",
+        "venue": "2023-2024 (Gen-2 Sparse Baseline)",
+        "role": "Learned Sparse Front-End & Graph Builder",
+        "metric_note": "Benchmarked across 13 real IMC25 datasets (1,945 images); serves as geometric graph verifier",
+        "modules": [
+            "spatial_imc/retrieval/dinov2_retriever.py",
+            "spatial_imc/matching/aliked_matcher.py",
+            "spatial_imc/graph_ml/edge_pruner.py",
+        ],
+        "summary": "Combines DINOv2 top-K visual retrieval with Kornia ALIKED + LightGlue and a 14-D LODO Match-Graph Edge Pruner to reject cross-scene doppelgangers.",
     },
     {
-        "id": "roma-2024",
-        "title": "RoMa / RoMa-v2: Robust Dense Feature Matching",
-        "authors": "Edstedt et al.",
-        "venue": "CVPR 2024 / ECCV 2026 Spotlight",
-        "role": "Dense Matching SOTA Fallback",
-        "metric_note": "Targets textureless & repetitive architectural scenes (e.g. stairs)",
-        "modules": ["spatial_imc/diagnostics/match_graph.py"],
-        "summary": "DINOv2-backed dense warp estimation reserved for graph-fragmented scenes identified by our bridge/articulation diagnostics.",
+        "id": "vggt-pi3-2025-2026",
+        "title": "VGGT (CVPR 2025) / Pi3 (ICLR 2026) / MapAnything (Meta & CMU)",
+        "authors": "Wang et al. / Shanghai AI Lab / Meta Reality Labs",
+        "venue": "CVPR 2025 - ICLR 2026 (3D Foundation Frontier)",
+        "role": "Feed-Forward Multi-View 3D Paradigm",
+        "metric_note": "Direct camera poses & dense pointmaps in a single forward pass—but assumes single-scene input",
+        "modules": ["spatial_imc/foundation/hybrid_pipeline.py"],
+        "summary": "Defines the 2025-2026 shift from iterative SfM to feed-forward 3D Transformers, while exposing multi-scene hallucination collapse on unstructured photo dumps.",
     },
     {
-        "id": "vggt-2025",
-        "title": "VGGT / MASt3R: 3D Foundation Geometry Priors",
-        "authors": "Wang et al. (CVPR 2025) / Leroy et al. (ECCV 2024)",
-        "role": "Feed-Forward 3D SOTA Frontier",
-        "metric_note": "Joint camera pose & pointmap prediction without iterative bundle adjustment",
-        "modules": ["README.md"],
-        "summary": "Frontier reference for end-to-end multi-view 3D reconstruction beyond classical pairwise matching.",
+        "id": "da3-2026",
+        "title": "Depth Anything 3 (DA3): Unified Depth-Ray Feed-Forward 3D Foundation",
+        "authors": "ByteDance-Seed",
+        "venue": "ICLR 2026 (Active Gen-3 / Gen-4 Backend)",
+        "role": "Production Dense 3D Foundation Reconstructor (Apache-2.0)",
+        "metric_note": "Plain DINO Transformer predicting extrinsics, intrinsics & dense 3D geometry on RTX 5070 Ti",
+        "modules": [
+            "spatial_imc/foundation/da3_reconstructor.py",
+            "spatial_imc/foundation/hybrid_pipeline.py",
+        ],
+        "summary": "Integrated natively inside Spatial-IMC v3.0: Naive DA3 exposes multi-scene collapse, while Graph-Partitioned DA3 (Ours) splits pure clusters via LODO + Tarjan weak-bridge cutting before dense 3D reconstruction.",
     },
 ]
 
@@ -267,6 +283,50 @@ def _run_live_pair_match(
         w0, h0 = im0.size
         w1, h1 = im1.size
 
+        if method in ("aliked_lightglue", "disk_lightglue"):
+            from spatial_imc.matching.aliked_matcher import (
+                extract_neural_features,
+                match_neural_feature_pair,
+            )
+
+            f0 = extract_neural_features(p0, method=method, max_image_size=960, device="auto")
+            f1 = extract_neural_features(p1, method=method, max_image_size=960, device="auto")
+            res = match_neural_feature_pair(f0, f1, method=method, min_score=min_score, device="auto")
+            import torch
+
+            device_used = "cuda" if torch.cuda.is_available() else "cpu"
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            pairs = res.matches
+            scores = res.scores
+            total_matches = int(len(pairs))
+            if total_matches > max_matches:
+                order = np.argsort(-scores)[:max_matches]
+                pairs = pairs[order]
+                scores = scores[order]
+            lines = [
+                {
+                    "x0": round(float(f0.keypoints[int(i), 0]) / w0, 5),
+                    "y0": round(float(f0.keypoints[int(i), 1]) / h0, 5),
+                    "x1": round(float(f1.keypoints[int(j), 0]) / w1, 5),
+                    "y1": round(float(f1.keypoints[int(j), 1]) / h1, 5),
+                    "score": round(float(sc), 4),
+                }
+                for (i, j), sc in zip(pairs, scores)
+            ]
+            return {
+                "method": method,
+                "device": device_used,
+                "keypoints_0": int(len(f0.keypoints)),
+                "keypoints_1": int(len(f1.keypoints)),
+                "total_matches": total_matches,
+                "rendered_matches": len(lines),
+                "stop_layer": None,
+                "elapsed_ms": elapsed_ms,
+                "size_0": [w0, h0],
+                "size_1": [w1, h1],
+                "matches": lines,
+            }
+
         db_path = tmp_path / "live.db"
         ext = pycolmap.FeatureExtractionOptions()
         ext.use_gpu = False
@@ -397,11 +457,93 @@ def _run_live_pair_match(
     }
 
 
-def create_app(runs_dir: Path | None = None) -> FastAPI:
+def _run_async_reconstruction(
+    img_dir: Path,
+    out_dir: Path,
+    method: str,
+    min_score: float,
+    update_stage,
+) -> dict[str, Any]:
+    """Execute end-to-end 3D SfM reconstruction for uploaded user photos and export PLY."""
+    from spatial_imc.reconstruction.cluster_benchmark import (
+        run_aliked_lightglue_scene,
+        run_colmap_sift_scene,
+    )
+    from spatial_imc.reconstruction.ply_exporter import export_colmap_model_to_ply
+    from spatial_imc.retrieval.dinov2_retriever import VisualRetriever
+
+    image_names = sorted(p.name for p in img_dir.iterdir() if p.is_file())
+    if method in ("da3_foundation", "da3_small", "da3_base"):
+        from spatial_imc.foundation.da3_reconstructor import DA3Config, reconstruct_cluster_da3
+
+        update_stage("foundation_3d_inference")
+        model_id = "depth-anything/DA3-BASE" if method == "da3_base" else "depth-anything/DA3-SMALL"
+        res = reconstruct_cluster_da3(
+            [img_dir / n for n in image_names],
+            out_dir / "foundation",
+            cfg=DA3Config(model_id=model_id),
+        )
+        return {
+            "registered_images": res.registered_images,
+            "num_points3d": res.num_points3d,
+            "mean_reprojection_error": None,
+            "ply_path": res.ply_path,
+            "cameras_path": res.cameras_path,
+            "pointcloud_path": res.pointcloud_path,
+        }
+
+    update_stage("matching_and_sfm")
+    if method == "aliked_lightglue":
+        retriever = VisualRetriever(device="auto")
+        models_dir, _, _, _ = run_aliked_lightglue_scene(
+            "user_upload",
+            img_dir,
+            image_names,
+            out_dir / "sfm",
+            retriever=retriever,
+            gt_scene_by_image={},
+            min_score=min_score,
+            device="auto",
+        )
+    else:
+        models_dir, _ = run_colmap_sift_scene(img_dir, image_names, out_dir / "sfm")
+
+    update_stage("exporting_ply")
+    best_dir = _find_best_model_dir(out_dir, "sfm", "") if False else None
+    if models_dir.is_dir():
+        cands = sorted(p for p in models_dir.iterdir() if p.is_dir())
+        if cands:
+            best_dir = max(cands, key=lambda c: (c / "points3D.bin").stat().st_size if (c / "points3D.bin").is_file() else 0)
+    if best_dir is None:
+        return {"registered_images": 0, "num_points3d": 0, "mean_reprojection_error": None}
+
+    ply_path = out_dir / "reconstruction.ply"
+    cam_path = out_dir / "cameras.json"
+    pc_path = out_dir / "pointcloud_preview.json"
+    summary = export_colmap_model_to_ply(best_dir, ply_path, cam_path)
+    pc = _extract_pointcloud_from_model(best_dir, max_points=3000)
+    pc_path.write_text(json.dumps(pc), encoding="utf-8")
+    return {
+        "registered_images": summary["num_cameras"],
+        "num_points3d": summary["num_points3d"],
+        "mean_reprojection_error": summary["mean_reprojection_error"],
+        "ply_path": str(ply_path),
+        "cameras_path": str(cam_path),
+        "pointcloud_path": str(pc_path),
+    }
+
+
+def create_app(
+    runs_dir: Path | None = None,
+    cluster_dir: Path | None = None,
+    jobs_dir: Path | None = None,
+) -> FastAPI:
     active_runs_dir = runs_dir or DEFAULT_RUNS_DIR
+    active_cluster_dir = cluster_dir or DEFAULT_CLUSTER_DIR
+    job_manager = ReconstructionJobManager(jobs_dir or DEFAULT_JOBS_DIR)
     app = FastAPI(
         title="Spatial-IMC 3D Reconstruction & Match-Graph Studio",
-        version="1.0.0",
+        version="3.0.0",
     )
 
     if STATIC_DIR.is_dir():
@@ -416,16 +558,45 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
 
     @app.get("/api/health")
     def health():
+        cluster_summary = active_cluster_dir / "cluster_13scenes_summary.json"
         return {
             "status": "ok",
+            "version": "3.0.0",
             "runtime": _detect_runtime(),
             "runs_dir": str(active_runs_dir),
             "runs_count": len(_load_ablation_runs(active_runs_dir)),
+            "cluster_benchmark_ready": cluster_summary.is_file(),
+            "foundation_benchmark_ready": (ROOT / "benchmarks" / "foundation_4gen" / "summary.json").is_file(),
+            "active_jobs": len(job_manager.list_jobs()),
         }
+
+    @app.get("/api/foundation/summary")
+    def foundation_summary():
+        p = ROOT / "benchmarks" / "foundation_4gen" / "summary.json"
+        if not p.is_file():
+            return {"ready": False, "summary": None}
+        return {"ready": True, "summary": json.loads(p.read_text(encoding="utf-8"))}
 
     @app.get("/api/ablation/runs")
     def ablation_runs():
         return {"runs": _load_ablation_runs(active_runs_dir)}
+
+    @app.get("/api/cluster/summary")
+    def cluster_summary():
+        p = active_cluster_dir / "cluster_13scenes_summary.json"
+        if not p.is_file():
+            return {"ready": False, "summary": None}
+        return {"ready": True, "summary": json.loads(p.read_text(encoding="utf-8"))}
+
+    @app.get("/api/cluster/scene/{dataset}/{method}/pointcloud")
+    def cluster_scene_pointcloud(dataset: str, method: str):
+        valid_methods = ("colmap_sift", "aliked_lightglue", "aliked_lightglue_pruned")
+        if "/" in dataset or "\\" in dataset or ".." in dataset or method not in valid_methods:
+            raise HTTPException(status_code=400, detail="Invalid dataset or method")
+        cached = active_cluster_dir / dataset / method / "pointcloud_preview.json"
+        if not cached.is_file():
+            raise HTTPException(status_code=404, detail=f"No 3D preview for {dataset}/{method}")
+        return json.loads(cached.read_text(encoding="utf-8"))
 
     @app.get("/api/diagnostics/graphs")
     def graph_diagnostics():
@@ -437,11 +608,25 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
 
     @app.get("/api/scene/{scene}/{method}/pointcloud")
     def scene_pointcloud(scene: str, method: str, max_points: int = 3000):
-        if "/" in scene or "\\" in scene or ".." in scene or method not in ("colmap_sift", "sift_lightglue"):
+        valid_m = (
+            "colmap_sift",
+            "sift_lightglue",
+            "aliked_lightglue",
+            "aliked_lightglue_pruned",
+            "naive_da3",
+            "graph_partitioned_da3",
+        )
+        if "/" in scene or "\\" in scene or ".." in scene or method not in valid_m:
             raise HTTPException(status_code=400, detail="Invalid scene or method")
+        foundation_cached = ROOT / "benchmarks" / "foundation_4gen" / scene / method / "pointcloud_preview.json"
+        if foundation_cached.is_file():
+            return json.loads(foundation_cached.read_text(encoding="utf-8"))
         cached = active_runs_dir / scene / method / "pointcloud_preview.json"
         if cached.is_file():
             return json.loads(cached.read_text(encoding="utf-8"))
+        cluster_cached = active_cluster_dir / scene / method / "pointcloud_preview.json"
+        if cluster_cached.is_file():
+            return json.loads(cluster_cached.read_text(encoding="utf-8"))
         model_dir = _find_best_model_dir(active_runs_dir, scene, method)
         if model_dir is None:
             raise HTTPException(
@@ -456,11 +641,12 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
     async def match_live(
         image0: UploadFile = File(...),
         image1: UploadFile = File(...),
-        method: str = Form("sift_lightglue"),
-        min_score: float = Form(0.50),
+        method: str = Form("aliked_lightglue"),
+        min_score: float = Form(0.25),
     ):
-        if method not in ("colmap_sift", "sift_lightglue"):
-            raise HTTPException(status_code=400, detail="method must be colmap_sift or sift_lightglue")
+        valid_m = ("colmap_sift", "sift_lightglue", "aliked_lightglue", "disk_lightglue")
+        if method not in valid_m:
+            raise HTTPException(status_code=400, detail=f"method must be one of {valid_m}")
         if not 0.0 <= min_score <= 1.0:
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
         b0 = await image0.read()
@@ -471,6 +657,62 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
             return _run_live_pair_match(b0, b1, method=method, min_score=min_score)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @app.post("/api/reconstruct")
+    async def submit_reconstruction(
+        files: list[UploadFile] = File(...),
+        method: str = Form("da3_foundation"),
+        min_score: float = Form(0.25),
+    ):
+        valid_recon = ("colmap_sift", "aliked_lightglue", "da3_foundation", "da3_small", "da3_base")
+        if method not in valid_recon:
+            raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
+        if len(files) < 3 or len(files) > 50:
+            raise HTTPException(status_code=400, detail="Upload between 3 and 50 images")
+        payloads = []
+        for f in files:
+            data = await f.read()
+            if data:
+                payloads.append((f.filename or "view.png", data))
+        try:
+            job = job_manager.submit(
+                payloads, method=method, min_score=min_score, runner=_run_async_reconstruction
+            )
+            return job.to_public_dict()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/jobs")
+    def list_jobs():
+        return {"jobs": job_manager.list_jobs()}
+
+    @app.get("/api/jobs/{job_id}")
+    def get_job(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return job.to_public_dict()
+
+    @app.get("/api/jobs/{job_id}/pointcloud")
+    def get_job_pointcloud(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None or not job.pointcloud_path or not Path(job.pointcloud_path).is_file():
+            raise HTTPException(status_code=404, detail="Point cloud not available")
+        return json.loads(Path(job.pointcloud_path).read_text(encoding="utf-8"))
+
+    @app.get("/api/jobs/{job_id}/export.ply")
+    def export_job_ply(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None or not job.ply_path or not Path(job.ply_path).is_file():
+            raise HTTPException(status_code=404, detail="PLY export not available")
+        return FileResponse(job.ply_path, media_type="application/octet-stream", filename=f"{job_id}.ply")
+
+    @app.get("/api/jobs/{job_id}/cameras.json")
+    def export_job_cameras(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None or not job.cameras_path or not Path(job.cameras_path).is_file():
+            raise HTTPException(status_code=404, detail="Cameras JSON not available")
+        return FileResponse(job.cameras_path, media_type="application/json", filename=f"{job_id}_cameras.json")
 
     return app
 

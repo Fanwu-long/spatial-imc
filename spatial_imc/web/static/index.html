@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spatial-IMC · 3D Reconstruction & Match-Graph Diagnostics Studio</title>
+  <title>Spatial-IMC Studio · v3.0 Feed-Forward 3D Foundation &amp; Graph-Partitioned SfM</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <span class="dot"></span>
       <div>
-        <h1>Spatial-IMC Studio</h1>
-        <p class="subtitle">COLMAP SIFT · LightGlue (ICCV 2023) · Match-Graph Diagnostics</p>
+        <h1>Spatial-IMC Studio <small style="font-size:0.6em;opacity:0.75;">v3.0</small></h1>
+        <p class="subtitle">Depth Anything 3 (ICLR'26) · Graph-Partitioned 3D Foundation SfM · LODO Edge Pruner · 13-Scene Cluster</p>
       </div>
     </div>
     <div id="runtime-badges" class="badges">
@@ -21,73 +21,101 @@
   </header>
 
   <main class="container">
-    <!-- Narrative Hero -->
+    <!-- Hero -->
     <section class="hero card">
       <div class="hero-copy">
-        <span class="eyebrow">3D VISION &amp; STRUCTURE-FROM-MOTION PORTFOLIO</span>
-        <h2>From Fragile SIFT Graphs to Learned Attention Matching</h2>
+        <span class="eyebrow">PRODUCTION 3D VISION &amp; STRUCTURE-FROM-MOTION ENGINEERING CLUSTER</span>
+        <h2>Scalable Multi-Scene 3D Reconstruction with Learned Graph Pruning</h2>
         <p>
-          In Kaggle Image Matching Challenge (IMC), classical COLMAP SIFT achieves a verifiable
-          <code>10.71503</code> CPU baseline yet collapses to <code>0/51</code> registered views on
-          repetitive architectural scenes (<code>stairs</code>). Pair-graph topology analysis reveals
-          severe fragmentation (19 bridges, 11 articulation points). This studio pairs strict RootSIFT-to-LightGlue
-          ABI adaptation, GPU ablation benchmarks, interactive 3D point-cloud inspection, and live two-view matching.
+          End-to-end 3D SfM system benchmarked across <strong>13 real-world multi-scene datasets (1,945 images, 30 landmarks &amp; scenes)</strong>:
+          combining <code>DINOv2</code> visual retrieval, <code>ALIKED + LightGlue</code> neural matching, a
+          <strong>Leave-One-Dataset-Out (LODO) Match-Graph Edge Pruner</strong> preventing cross-scene over-merging,
+          interactive 3D orbit visualization, async multi-photo reconstruction, and standard <code>.ply</code> export.
         </p>
       </div>
-      <div class="hero-kpis" id="hero-kpis">
-        <div class="kpi"><span class="kpi-label">Official IMC25 (ETs)</span><strong class="kpi-val">70.00 (+8.67)</strong></div>
-        <div class="kpi"><span class="kpi-label">Public LB Anchor</span><strong class="kpi-val">10.71503</strong></div>
-        <div class="kpi"><span class="kpi-label">Ablation Scenes</span><strong class="kpi-val" id="kpi-scenes">—</strong></div>
+      <div class="hero-kpis">
+        <div class="kpi"><span class="kpi-label">Benchmark Scale</span><strong class="kpi-val" id="kpi-scale">13 Sets / 1,945 Imgs</strong></div>
+        <div class="kpi"><span class="kpi-label">LODO Edge ROC-AUC</span><strong class="kpi-val" id="kpi-auc">—</strong></div>
+        <div class="kpi"><span class="kpi-label">Macro IMC25 Lift</span><strong class="kpi-val" id="kpi-macro">—</strong></div>
         <div class="kpi"><span class="kpi-label">Active Accelerator</span><strong class="kpi-val" id="kpi-gpu">—</strong></div>
       </div>
     </section>
 
-    <!-- Ablation Comparison -->
+    <!-- 4-Generation 2026 3D Foundation Evolution Board -->
     <section class="card">
       <div class="section-head">
         <div>
-          <h3>1. GPU Ablation Benchmarks: COLMAP SIFT vs. SIFT + LightGlue</h3>
-          <p class="muted">Real local measurements loaded from <code>/api/ablation/runs</code></p>
+          <h3>1. 4-Generation Benchmark: 2016 Classical → 2023 Learned Sparse → 2026 Depth Anything 3 (ICLR'26)</h3>
+          <p class="muted">Official IMC25 (Score / Clusterness) &amp; 2025–2026 Foundation 3D Metrics (RRA@5° / RRA@15° / Dense 3D Points) from <code>/api/foundation/summary</code></p>
         </div>
-        <button id="refresh-runs" class="btn secondary">Refresh Data</button>
       </div>
-      <div id="ablation-grid" class="ablation-grid">
-        <div class="empty-state">Loading ablation summaries…</div>
-      </div>
+      <div id="foundation-board" class="empty-state">Loading 4-generation Depth Anything 3 (ICLR 2026) benchmark…</div>
     </section>
 
-    <!-- 3D Sparse Reconstruction Viewer + Graph Diagnostics -->
+    <!-- 13-Dataset Cluster Benchmark Board -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h3>2. 13-Dataset Multi-Scene Cluster (COLMAP SIFT vs. ALIKED+LightGlue vs. LODO Edge Pruner)</h3>
+          <p class="muted">Official IMC25 harmonic-mean scores (mAA + clustering) loaded from <code>/api/cluster/summary</code></p>
+        </div>
+        <button id="refresh-runs" class="btn secondary">Refresh Benchmarks</button>
+      </div>
+      <div id="cluster-board" class="empty-state">Loading 13-dataset cluster benchmark…</div>
+      <div id="ablation-grid" class="ablation-grid" style="margin-top: 1rem;"></div>
+    </section>
+
+    <!-- 3D Sparse Reconstruction Viewer + Async Multi-Photo Reconstruction -->
     <section class="split-grid">
       <div class="card">
         <div class="section-head">
           <div>
-            <h3>2. Interactive 3D Sparse Point Cloud &amp; Camera Poses</h3>
+            <h3>2. Interactive 3D Sparse Point Cloud &amp; Camera Frustums</h3>
             <p class="muted">Drag to orbit · Scroll to zoom · Cyan markers = estimated camera centers</p>
           </div>
           <div class="controls-inline">
             <select id="pc-scene"></select>
             <select id="pc-method">
-              <option value="sift_lightglue">SIFT + LightGlue</option>
-              <option value="colmap_sift">COLMAP SIFT</option>
+              <option value="graph_partitioned_da3">Graph-Partitioned DA3 (2026 Ours · Dense)</option>
+              <option value="naive_da3">Naive Depth Anything 3 (ICLR'26 · Unpartitioned)</option>
+              <option value="aliked_lightglue_pruned">ALIKED + LightGlue + LODO Pruner (2023+ML)</option>
+              <option value="aliked_lightglue">ALIKED + LightGlue (2023)</option>
+              <option value="sift_lightglue">SIFT + LightGlue (2023)</option>
+              <option value="colmap_sift">COLMAP SIFT (2016)</option>
             </select>
             <button id="load-pc" class="btn">Load 3D</button>
           </div>
         </div>
         <div class="canvas-wrap">
-          <canvas id="pc-canvas" width="720" height="420"></canvas>
-          <div id="pc-meta" class="canvas-overlay">Select a scene &amp; click Load 3D</div>
+          <canvas id="pc-canvas" width="720" height="430"></canvas>
+          <div id="pc-meta" class="canvas-overlay">Select a landmark scene &amp; click Load 3D</div>
         </div>
       </div>
 
       <div class="card">
         <div class="section-head">
           <div>
-            <h3>3. Match-Graph Topology Diagnostics</h3>
-            <p class="muted">Why classical SIFT collapses before bundle adjustment (<code>spatial_imc/diagnostics/match_graph.py</code>)</p>
+            <h3>3. Async Multi-Photo 3D Reconstruction &amp; .PLY Export</h3>
+            <p class="muted">Upload 3–50 real overlapping photos → async SfM → download <code>.ply</code> &amp; <code>cameras.json</code></p>
           </div>
         </div>
-        <div id="graph-diag-body" class="diag-list">
-          <div class="empty-state">Loading topology diagnostics…</div>
+        <form id="reconstruct-form" class="diag-list">
+          <label class="file-box">
+            <span>Select 3+ Overlapping Scene Photos</span>
+            <input type="file" id="recon-files" accept="image/*" multiple required />
+          </label>
+          <div class="controls-inline">
+            <select id="recon-method">
+              <option value="da3_foundation">Depth Anything 3 · DA3-SMALL (ICLR'26 · Dense GPU)</option>
+              <option value="da3_base">Depth Anything 3 · DA3-BASE (ICLR'26 · High-Res GPU)</option>
+              <option value="aliked_lightglue">ALIKED + LightGlue Sparse SfM (GPU)</option>
+              <option value="colmap_sift">COLMAP SIFT Classical SfM (CPU)</option>
+            </select>
+            <button type="submit" class="btn primary" id="recon-btn">Launch 3D Job</button>
+          </div>
+        </form>
+        <div id="jobs-list" class="diag-list" style="margin-top: 0.9rem;">
+          <div class="empty-state">No reconstruction jobs submitted in this session yet.</div>
         </div>
       </div>
     </section>
@@ -96,8 +124,8 @@
     <section class="card">
       <div class="section-head">
         <div>
-          <h3>4. Live Two-View Matching Workbench</h3>
-          <p class="muted">Upload any image pair to run real-time SIFT or SIFT + LightGlue inference on the backend</p>
+          <h3>4. Live Two-View SOTA Matcher Workbench (GPU Cached)</h3>
+          <p class="muted">Compare ALIKED+LightGlue, DISK+LightGlue, SIFT+LightGlue, and COLMAP SIFT on any image pair</p>
         </div>
       </div>
       <form id="match-form" class="match-controls">
@@ -112,13 +140,15 @@
         <label class="field">
           <span>Matcher</span>
           <select id="match-method">
-            <option value="sift_lightglue">SIFT + LightGlue (ICCV 2023)</option>
-            <option value="colmap_sift">COLMAP SIFT Exhaustive</option>
+            <option value="aliked_lightglue">ALIKED + LightGlue (TIM'23 + ICCV'23)</option>
+            <option value="disk_lightglue">DISK + LightGlue (NeurIPS'20 + ICCV'23)</option>
+            <option value="sift_lightglue">SIFT + LightGlue (ICCV'23)</option>
+            <option value="colmap_sift">COLMAP SIFT (CVPR'16)</option>
           </select>
         </label>
         <label class="field">
-          <span>Min Confidence (<span id="score-val">0.50</span>)</span>
-          <input type="range" id="min-score" min="0.0" max="0.95" step="0.05" value="0.50" />
+          <span>Min Confidence (<span id="score-val">0.25</span>)</span>
+          <input type="range" id="min-score" min="0.0" max="0.95" step="0.05" value="0.25" />
         </label>
         <button type="submit" class="btn primary" id="run-match-btn">Run Live Match</button>
       </form>
@@ -132,8 +162,8 @@
     <section class="card">
       <div class="section-head">
         <div>
-          <h3>5. Research Lineage &amp; SOTA Paper-to-Code Roadmap</h3>
-          <p class="muted">Connecting academic milestones directly to verified package modules</p>
+          <h3>5. Research Lineage &amp; SOTA Paper-to-Code Architecture</h3>
+          <p class="muted">Connecting academic milestones directly to verified production modules</p>
         </div>
       </div>
       <div id="papers-grid" class="papers-grid"></div>
