@@ -1,0 +1,108 @@
+# Spatial-IMC
+
+[English](README.md) | **简体中文** | [在线交互式 3D 展示页面（中文 / EN）](https://fanwu-long.github.io/spatial-imc/)
+
+面向无序多场景照片集的图切分三维重建工程，融合 **Depth Anything 3 (ICLR 2026)**、置信度引导谱二分算法（**CGRSB**）与传统 Bundle Adjustment，支持 FastAPI Web 服务与标准 `.ply` 点云 / `cameras.json` 位姿导出。
+
+**这个工程解决什么问题？**  
+输入一个混杂了多个地点、相似干扰物、离群废片和弱纹理室内的无序照片文件夹，`spatial-imc` 会自动拆出纯净子场景并重建出稠密彩色三维点云与精确相机轨迹，同时避免传统 SfM 在弱纹理场景崩塌、以及前馈三维大模型在混杂场景下把多个物体揉成一团的问题。
+
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![Tests](https://img.shields.io/badge/tests-40%20passing-2ea043)
+![Spec Gate](https://img.shields.io/badge/spec--gate-4%2F4%20verified-1f6feb)
+
+![Spatial-IMC 输入、现有方案痛点与系统输出总览](docs/assets/overview_input_output.png)
+
+---
+
+## 一眼看懂实际效果（RTX 5070 Ti · 504px GPU 实测）
+
+### 1. 混杂多场景照片（`ETs`，22 张实拍 · 含两个相似玩偶与 3 张离群图）
+
+把混杂照片直接送入 `Depth Anything 3 (ICLR 2026)`，模型会把无关场景强行融合为一团噪声（`IMC25 = 0.00`）。经过 `Spatial-IMC` 的匹配图切分与 BA 位姿条件注入后，**仅需 `1.3 秒`即可重建出 `120,000` 个彩色三维点（稀疏 SfM 的 `67.8 倍`），相机旋转中位误差仅 `0.29°`**。
+
+![ETs 3D 旋转对比：原生 DA3 崩塌 vs Spatial-IMC 混合重建](docs/assets/ets_3d_turntable.gif)
+
+### 2. 弱纹理重复室内（`stairs`，51 张实拍 · 大面积白墙与重复楼梯）
+
+传统特征点方案 `COLMAP SIFT`（`0/51` 张注册）与 `ALIKED + LightGlue`（`0.00` 分）全部崩溃。`Spatial-IMC` 检测到 SfM 失败后自动路由至图切分无位姿 `DA3`，**`3.5 秒`恢复完整三维楼梯结构（`IMC25 0.00 → 13.46`，`180,000` 稠密彩色点，旋转中位误差从 `85.1°` 降至 `7.23°`，降低 `11.8×`）**。
+
+![stairs 3D 救活对比：传统 SfM 0 点失败 vs Spatial-IMC DA3 稠密楼梯](docs/assets/stairs_3d_rescue.gif)
+
+### 3. 四类真实场景前后对比（`ETs`、`stairs`、`church+theater`、`vineyard / lizard_pond`）
+
+![四类真实场景前后效果对比](docs/assets/real_examples_before_after.png)
+
+> 推荐直接打开 **[在线交互式 3D 展示页面（中文 / EN）](https://fanwu-long.github.io/spatial-imc/)**，用鼠标自由拖拽旋转真实导出的三维点云与相机位置，一键切换对比前后效果。
+
+---
+
+## 为什么现有方法会失败？我们做了哪些工程与算法改进？
+
+1. **传统增量式 SfM（COLMAP SIFT / ALIKED+LightGlue）的局限**：在纹理丰富的室外地标上相机位姿精度高，但遇到白墙、重复阶梯等弱纹理室内场景时完全无法匹配（`stairs` 注册 `0/51`），且输出的稀疏点云只有几千个点，无法直接用于下游三维展示或建模。
+2. **前馈三维大模型（Depth Anything 3）的局限**：虽然几秒就能出稠密点云，但默认所有输入图属于同一个场景。在真实无序混合照片中，跨场景全局注意力会互相污染（`ETs` 掉到 `0.00` 分），且 76 张混合图耗时飙升至 `29.4 秒`。
+3. **Spatial-IMC 的三层解法**：
+   - **匹配图清洗与桥边切断**（[`hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py)、[`edge_pruner.py`](spatial_imc/graph_ml/edge_pruner.py)）：先通过 `DINOv2` 检索 + `ALIKED/LightGlue` 几何验证建图，使用严格跨数据集留一法（LODO）边剪枝器与 Tarjan 弱桥切割，切断相似物体之间的错误跨场景连边。
+   - **CGRSB 置信度引导谱二分**（[`cgrsb.py`](spatial_imc/foundation/cgrsb.py)）：我们实测发现 `DA3` 内部几何置信度天然区分混合图集（`1.0–1.5`）与纯净单场景（`3.0–4.7`）。当某簇置信度偏低时，算法自动沿归一化拉普拉斯矩阵的 Fiedler 特征向量做最小割二分，仅当加权几何置信度跃升 `≥ 1.12×` 时接受切分——**彻底摆脱手工调内点阈值**。在 `ETs` 上置信度从 `1.495` 跃升至 `3.908`（`2.61×`），自动切出 `100%` 纯净的 `[10, 9]` + `3` 离群图。
+   - **拓扑路由混合重建**（[`da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py)）：纹理充足的场景先做亚像素 BA 求精位姿，再注入 `DA3` 做位姿条件稠密提升（`0.29°` 精度 + `12×–68×` 点云密度）；传统 SfM 崩塌的弱纹理场景自动走无位姿 `DA3` 兜底救活。
+
+![CGRSB 在真实 ETs 数据上的图切分与置信度跃升验证](docs/assets/cgrsb_visual_proof.png)
+
+![Spatial-IMC 系统整体架构图](docs/assets/architecture_v35_pipeline.png)
+
+---
+
+## 实测量化结果
+
+### 四代方案横向对比（RTX 5070 Ti · 504px GPU · 官方 IMC25 评测脚本）
+
+| 方案代际 | 4 场景 IMC25 均分 | 场景聚类纯度 | `RRA@5°` | 旋转中位误差 | 平均三维点数 | GPU 耗时 |
+|---|---:|---:|---:|---:|---:|---:|
+| Gen 1 (2016) · COLMAP SIFT | `41.92`（`stairs = 0.00`） | `92.2%` | `48.3%` | — | `3,000` | `74.6s` |
+| Gen 2 (2023) · DINOv2 + ALIKED + LightGlue | `43.80`（`stairs = 0.00`） | `78.4%` | `60.0%` | — | `5,029` | `71.5s` |
+| Gen 3 (2026) · 原生 `DA3-BASE`（`504px`） | `9.12`（混合崩塌） | `44.1%` | `28.3%` | `47.0°` | `60,000` | `10.2s` |
+| Gen 4a (2026) · 图切分 `DA3` | `26.33`（原生 `2.9×`） | `78.4%` | `57.0%` | `6.23°`（降 `7.5×`） | `135,000` | `3.4s` |
+| **Gen 4 拓扑路由混合（`Spatial-IMC`）** | **`47.17`（超 COLMAP `+5.25`，零崩塌）** | **`78.4%`** | **`57.0%`** | **`0.29°–7.23°`** | **`135,000`（`26.8×`）** | **`13.7s`** |
+
+![四代方案实测柱状对比图](docs/assets/foundation_4gen_breakthrough.png)
+
+<details>
+<summary>展开查看：大规模 12/13 多场景集群评测结果（1,735 张真实照片，RTX 5070 Ti）</summary>
+
+<br/>
+
+| 数据集 | 图片数 | COLMAP SIFT | DINOv2 + ALIKED + LightGlue | 注册视图数 | IMC25 提升 | 加速比 |
+|---|---:|---:|---:|---:|---:|---:|
+| `ETs` | 22 | `64.94` | `59.46`（门控 LG `70.00`） | `19 / 22` | `+8.67` (E03) | — |
+| `stairs` | 51 | `0.00` | `0.00` → **`13.46` (DA3)** | `40 / 51` | **`+13.46`** | **`5.0×`** |
+| `imc2023_haiper` | 54 | `58.30` | **`60.82`** | `54 / 54` | `+2.52` | `1.9×` |
+| `imc2023_theather_imc2024_church` | 76 | `44.44` | **`54.92`** | `74 / 76` | `+10.48` | `1.0×` |
+| `imc2024_dioscuri_baalshamin` | 138 | `68.49` | **`76.04`** | `129 / 138` | `+7.55` | `3.1×` |
+| `fbk_vineyard` | 163 | `0.64` | **`39.99`** | `160 / 163` | **`+39.35`** | `1.5×` |
+| `pt_piazzasanmarco_grandplace` | 168 | `80.99` | **`84.18`** | `167 / 168` | `+3.19` | `3.9×` |
+| `amy_gardens` | 200 | `8.74` | **`23.12`** | `143 / 200` | `+14.38` | `6.8×` |
+| `pt_stpeters_stpauls` | 200 | `84.52` | **`88.90`** | `200 / 200` | `+4.38` | `2.6×` |
+| `imc2023_heritage` | 209 | `76.44` | `54.64` | `121 / 209` | `-21.80` | `4.1×` |
+| `imc2024_lizard_pond` | 214 | `14.65` | **`61.77`** | `154 / 214` | **`+47.12`** | **`10.9×`** |
+| `pt_brandenburg_british_buckingham` | 240 | `80.50` | **`86.54`** | — | `+6.04` | — |
+| **12 场景宏平均** | **1,735** | **`48.55`** | **`57.53`（含 DA3 `58.65`）** | — | **`+8.98`（`+10.10`）** | **`> 3.5×`** |
+
+</details>
+
+---
+
+## 工程部署、`.PLY` 导出与快速运行
+
+本项目已封装为标准可安装 Python 包与 **FastAPI 三维重建后端**（[`spatial_imc/web/server.py`](spatial_imc/web/server.py)），支持上传照片异步重建并直接下载 `.ply` 点云（可用 MeshLab / CloudCompare / Blender 直接打开）和 `cameras.json` 相机位姿。端到端 HTTP 实测（4 张 `ETs` 实拍图）：GPU 前向 `1.48s`（端到端 `7.56s`），稳定输出 `2.34 MB` / `60,000` 顶点 ASCII `.ply` 文件。
+
+```bash
+# 安装核心库与 Web 服务依赖
+pip install -e ".[web]"
+
+# 运行 40 项单元测试与 4 项 Spec Gate 实验审计
+python -m unittest discover -s tests -v
+spatial-imc check-specs
+
+# 启动本地 FastAPI 三维重建 Web 服务
+spatial-imc serve --host 127.0.0.1 --port 8080
+```
