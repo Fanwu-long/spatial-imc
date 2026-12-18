@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatial-imc"
-version = "3.0.0"
+version = "3.5.0"
 description = "Graph-Partitioned Feed-Forward 3D Foundation SfM (Depth Anything 3 ICLR'26 + DINOv2 + ALIKED + LightGlue + LODO Match-Graph Pruner) & Interactive FastAPI 3D Studio"
 readme = "README.md"
 requires-python = ">=3.10"

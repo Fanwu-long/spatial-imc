@@ -4,7 +4,15 @@ from __future__ import annotations
 import unittest
 import numpy as np
 
-from spatial_imc.foundation.da3_reconstructor import unproject_depth_to_world_points
+from pathlib import Path
+from spatial_imc.foundation.cgrsb import (
+    confidence_guided_spectral_bisect,
+    fiedler_normalized_cut_bisect,
+)
+from spatial_imc.foundation.da3_reconstructor import (
+    DA3ReconstructionResult,
+    unproject_depth_to_world_points,
+)
 from spatial_imc.foundation.hybrid_pipeline import partition_match_graph_to_clusters
 
 
@@ -97,6 +105,42 @@ class TestGraphPartitioning(unittest.TestCase):
         self.assertEqual(split.pruned_weak_bridges, 1)
         self.assertEqual([len(c) for c in split.clusters], [4, 4])
         self.assertEqual(split.outliers, outliers)
+
+
+class TestCGRSBAlgorithm(unittest.TestCase):
+    def test_fiedler_bisect_and_confidence_gate_accept_and_reject(self) -> None:
+        # Build 2 cliques (5 nodes each) connected by a weak cross-scene edge
+        names = [f"a_{i}.png" for i in range(5)] + [f"b_{i}.png" for i in range(5)]
+        aff = np.zeros((10, 10), dtype=np.float64)
+        aff[:5, :5] = 1.0
+        aff[5:, 5:] = 1.0
+        aff[0, 5] = aff[5, 0] = 0.05
+        np.fill_diagonal(aff, 0.0)
+
+        left, right, ncut = fiedler_normalized_cut_bisect(names, aff, min_side=4)
+        self.assertEqual({tuple(left), tuple(right)}, {tuple(names[:5]), tuple(names[5:])})
+        self.assertLess(ncut, 0.1)
+
+        # Mock DA3 reconstructor: mixed cluster -> conf=1.2; pure sub-clusters -> conf=4.0
+        def mock_accept(paths, _out):
+            pure = all(p.name.startswith("a_") for p in paths) or all(p.name.startswith("b_") for p in paths)
+            return DA3ReconstructionResult("mock", len(paths), len(paths), 100, 0.01, mean_confidence=4.0 if pure else 1.2)
+
+        clusters = confidence_guided_spectral_bisect(
+            Path("."), names, aff, Path("."), min_side=4, conf_trigger=2.5, min_conf_gain_ratio=1.15, reconstructor=mock_accept
+        )
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual({tuple(c.image_names) for c in clusters}, {tuple(names[:5]), tuple(names[5:])})
+
+        # Mock homogeneous scene where splitting does NOT improve confidence -> must REJECT split
+        def mock_reject(paths, _out):
+            return DA3ReconstructionResult("mock", len(paths), len(paths), 100, 0.01, mean_confidence=1.5)
+
+        kept = confidence_guided_spectral_bisect(
+            Path("."), names, aff, Path("."), min_side=4, conf_trigger=2.5, min_conf_gain_ratio=1.15, reconstructor=mock_reject
+        )
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(kept[0].image_names), 10)
 
 
 if __name__ == "__main__":

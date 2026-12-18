@@ -1,7 +1,7 @@
 {
   "model_id": "depth-anything/DA3-BASE",
-  "device": "cpu",
-  "process_res": 392,
+  "device": "cuda",
+  "process_res": 504,
   "datasets": {
     "ETs": {
       "dataset": "ETs",
@@ -58,8 +58,8 @@
         ],
         "num_outliers": 0,
         "total_points3d": 60000,
-        "elapsed_seconds": 22.395,
-        "peak_vram_gb": null,
+        "elapsed_seconds": 1.818,
+        "peak_vram_gb": 2.692,
         "imc25_score": 0.0,
         "imc25_maa": 0.0,
         "imc25_clust": 43.18,
@@ -68,16 +68,16 @@
             "cluster": "cluster_0",
             "num_images": 22,
             "num_points3d": 60000,
-            "mean_confidence": 1.0073,
-            "elapsed_seconds": 22.395,
+            "mean_confidence": 1.1279,
+            "elapsed_seconds": 1.818,
             "ply_path": "benchmarks/foundation_4gen/ETs/naive_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/ETs/naive_da3/cluster_0/pointcloud.json"
           }
         ],
-        "rra_5": 4.94,
-        "rra_15": 33.33,
-        "median_rot_err_deg": 22.05,
-        "median_cam_err_m": 1.1909
+        "rra_5": 51.85,
+        "rra_15": 77.78,
+        "median_rot_err_deg": 4.63,
+        "median_cam_err_m": 0.4408
       },
       "gen4_graph_partitioned_da3_2026": {
         "dataset": "ETs",
@@ -91,18 +91,18 @@
         ],
         "num_outliers": 3,
         "total_points3d": 120000,
-        "elapsed_seconds": 22.486,
-        "peak_vram_gb": null,
-        "imc25_score": 10.9091,
-        "imc25_maa": 5.77,
+        "elapsed_seconds": 1.402,
+        "peak_vram_gb": 2.444,
+        "imc25_score": 20.6897,
+        "imc25_maa": 11.54,
         "imc25_clust": 100.0,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 10,
             "num_points3d": 60000,
-            "mean_confidence": 4.6809,
-            "elapsed_seconds": 11.048,
+            "mean_confidence": 5.6095,
+            "elapsed_seconds": 0.784,
             "ply_path": "benchmarks/foundation_4gen/ETs/graph_partitioned_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/ETs/graph_partitioned_da3/cluster_0/pointcloud.json"
           },
@@ -110,29 +110,29 @@
             "cluster": "cluster_1",
             "num_images": 9,
             "num_points3d": 60000,
-            "mean_confidence": 3.0493,
-            "elapsed_seconds": 11.438,
+            "mean_confidence": 3.8507,
+            "elapsed_seconds": 0.618,
             "ply_path": "benchmarks/foundation_4gen/ETs/graph_partitioned_da3/cluster_1/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/ETs/graph_partitioned_da3/cluster_1/pointcloud.json"
           }
         ],
-        "rra_5": 96.3,
+        "rra_5": 100.0,
         "rra_15": 100.0,
-        "median_rot_err_deg": 1.69,
-        "median_cam_err_m": 0.0819
+        "median_rot_err_deg": 0.94,
+        "median_cam_err_m": 0.0672
       },
       "gen4b_pose_conditioned_hybrid_2026": {
         "mode": "pose_conditioned_hybrid_ba_da3",
         "model_id": "depth-anything/DA3-BASE",
         "num_clusters": 2,
         "total_points3d": 120000,
-        "dense_lift_seconds": 20.418,
+        "dense_lift_seconds": 1.255,
         "clusters": [
           {
             "cluster": "cluster_0",
             "num_images": 10,
             "num_points3d": 60000,
-            "elapsed_seconds": 10.113,
+            "elapsed_seconds": 0.678,
             "pointcloud_path": "benchmarks/foundation_4gen/ETs/pose_conditioned_hybrid/cluster_0/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/ETs/pose_conditioned_hybrid/cluster_0/model.ply"
           },
@@ -140,13 +140,13 @@
             "cluster": "cluster_1",
             "num_images": 9,
             "num_points3d": 60000,
-            "elapsed_seconds": 10.305,
+            "elapsed_seconds": 0.577,
             "pointcloud_path": "benchmarks/foundation_4gen/ETs/pose_conditioned_hybrid/cluster_1/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/ETs/pose_conditioned_hybrid/cluster_1/model.ply"
           }
         ]
       },
-      "wall_seconds": 74.11
+      "wall_seconds": 12.64
     },
     "stairs": {
       "dataset": "stairs",
@@ -202,26 +202,26 @@
         ],
         "num_outliers": 0,
         "total_points3d": 60000,
-        "elapsed_seconds": 79.992,
-        "peak_vram_gb": null,
-        "imc25_score": 10.0,
-        "imc25_maa": 5.56,
+        "elapsed_seconds": 4.81,
+        "peak_vram_gb": 4.87,
+        "imc25_score": 12.6214,
+        "imc25_maa": 7.22,
         "imc25_clust": 50.0,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 51,
             "num_points3d": 60000,
-            "mean_confidence": 1.0258,
-            "elapsed_seconds": 79.992,
+            "mean_confidence": 1.0295,
+            "elapsed_seconds": 4.81,
             "ply_path": "benchmarks/foundation_4gen/stairs/naive_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/naive_da3/cluster_0/pointcloud.json"
           }
         ],
-        "rra_5": 8.4,
-        "rra_15": 29.32,
-        "median_rot_err_deg": 100.28,
-        "median_cam_err_m": 2.9303
+        "rra_5": 13.47,
+        "rra_15": 29.79,
+        "median_rot_err_deg": 85.07,
+        "median_cam_err_m": 2.9563
       },
       "gen4_graph_partitioned_da3_2026": {
         "dataset": "stairs",
@@ -236,18 +236,18 @@
         ],
         "num_outliers": 11,
         "total_points3d": 180000,
-        "elapsed_seconds": 53.508,
-        "peak_vram_gb": null,
-        "imc25_score": 10.8911,
-        "imc25_maa": 6.11,
+        "elapsed_seconds": 3.468,
+        "peak_vram_gb": 3.634,
+        "imc25_score": 13.4615,
+        "imc25_maa": 7.78,
         "imc25_clust": 50.0,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 29,
             "num_points3d": 60000,
-            "mean_confidence": 1.048,
-            "elapsed_seconds": 40.77,
+            "mean_confidence": 1.0382,
+            "elapsed_seconds": 2.508,
             "ply_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_0/pointcloud.json"
           },
@@ -255,8 +255,8 @@
             "cluster": "cluster_1",
             "num_images": 7,
             "num_points3d": 60000,
-            "mean_confidence": 1.2144,
-            "elapsed_seconds": 8.059,
+            "mean_confidence": 1.0892,
+            "elapsed_seconds": 0.559,
             "ply_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_1/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_1/pointcloud.json"
           },
@@ -264,29 +264,29 @@
             "cluster": "cluster_2",
             "num_images": 4,
             "num_points3d": 60000,
-            "mean_confidence": 2.8405,
-            "elapsed_seconds": 4.679,
+            "mean_confidence": 2.6745,
+            "elapsed_seconds": 0.401,
             "ply_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_2/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/graph_partitioned_da3/cluster_2/pointcloud.json"
           }
         ],
-        "rra_5": 5.23,
-        "rra_15": 11.73,
-        "median_rot_err_deg": 27.78,
-        "median_cam_err_m": 2.6667
+        "rra_5": 10.62,
+        "rra_15": 16.96,
+        "median_rot_err_deg": 7.23,
+        "median_cam_err_m": 2.4669
       },
       "gen4b_pose_conditioned_hybrid_2026": {
         "mode": "pose_conditioned_hybrid_ba_da3",
         "model_id": "depth-anything/DA3-BASE",
         "num_clusters": 4,
         "total_points3d": 240000,
-        "dense_lift_seconds": 25.454,
+        "dense_lift_seconds": 1.827,
         "clusters": [
           {
             "cluster": "cluster_0",
             "num_images": 7,
             "num_points3d": 60000,
-            "elapsed_seconds": 8.075,
+            "elapsed_seconds": 0.642,
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_0/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_0/model.ply"
           },
@@ -294,7 +294,7 @@
             "cluster": "cluster_1",
             "num_images": 6,
             "num_points3d": 60000,
-            "elapsed_seconds": 6.864,
+            "elapsed_seconds": 0.448,
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_1/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_1/model.ply"
           },
@@ -302,7 +302,7 @@
             "cluster": "cluster_2",
             "num_images": 6,
             "num_points3d": 60000,
-            "elapsed_seconds": 6.823,
+            "elapsed_seconds": 0.427,
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_2/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_2/model.ply"
           },
@@ -310,13 +310,13 @@
             "cluster": "cluster_3",
             "num_images": 3,
             "num_points3d": 60000,
-            "elapsed_seconds": 3.692,
+            "elapsed_seconds": 0.31,
             "pointcloud_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_3/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/stairs/pose_conditioned_hybrid/cluster_3/model.ply"
           }
         ]
       },
-      "wall_seconds": 163.72
+      "wall_seconds": 16.61
     },
     "imc2023_haiper": {
       "dataset": "imc2023_haiper",
@@ -373,26 +373,26 @@
         ],
         "num_outliers": 0,
         "total_points3d": 60000,
-        "elapsed_seconds": 76.003,
-        "peak_vram_gb": null,
-        "imc25_score": 12.6126,
-        "imc25_maa": 7.78,
+        "elapsed_seconds": 4.592,
+        "peak_vram_gb": 4.775,
+        "imc25_score": 8.6957,
+        "imc25_maa": 5.0,
         "imc25_clust": 33.33,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 54,
             "num_points3d": 60000,
-            "mean_confidence": 1.6614,
-            "elapsed_seconds": 76.003,
+            "mean_confidence": 1.6941,
+            "elapsed_seconds": 4.592,
             "ply_path": "benchmarks/foundation_4gen/imc2023_haiper/naive_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_haiper/naive_da3/cluster_0/pointcloud.json"
           }
         ],
-        "rra_5": 30.54,
-        "rra_15": 47.49,
-        "median_rot_err_deg": 46.9,
-        "median_cam_err_m": 0.4336
+        "rra_5": 39.96,
+        "rra_15": 48.12,
+        "median_rot_err_deg": 27.62,
+        "median_cam_err_m": 0.5853
       },
       "gen4_graph_partitioned_da3_2026": {
         "dataset": "imc2023_haiper",
@@ -406,18 +406,18 @@
         ],
         "num_outliers": 0,
         "total_points3d": 120000,
-        "elapsed_seconds": 74.356,
-        "peak_vram_gb": null,
-        "imc25_score": 26.4059,
-        "imc25_maa": 16.67,
+        "elapsed_seconds": 4.128,
+        "peak_vram_gb": 3.571,
+        "imc25_score": 28.4551,
+        "imc25_maa": 18.33,
         "imc25_clust": 63.53,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 31,
             "num_points3d": 60000,
-            "mean_confidence": 4.6282,
-            "elapsed_seconds": 43.721,
+            "mean_confidence": 5.2335,
+            "elapsed_seconds": 2.411,
             "ply_path": "benchmarks/foundation_4gen/imc2023_haiper/graph_partitioned_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_haiper/graph_partitioned_da3/cluster_0/pointcloud.json"
           },
@@ -425,29 +425,29 @@
             "cluster": "cluster_1",
             "num_images": 23,
             "num_points3d": 60000,
-            "mean_confidence": 4.6771,
-            "elapsed_seconds": 30.635,
+            "mean_confidence": 4.9031,
+            "elapsed_seconds": 1.717,
             "ply_path": "benchmarks/foundation_4gen/imc2023_haiper/graph_partitioned_da3/cluster_1/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_haiper/graph_partitioned_da3/cluster_1/pointcloud.json"
           }
         ],
-        "rra_5": 79.5,
+        "rra_5": 96.86,
         "rra_15": 100.0,
-        "median_rot_err_deg": 3.12,
-        "median_cam_err_m": 0.1624
+        "median_rot_err_deg": 2.46,
+        "median_cam_err_m": 0.1291
       },
       "gen4b_pose_conditioned_hybrid_2026": {
         "mode": "pose_conditioned_hybrid_ba_da3",
         "model_id": "depth-anything/DA3-BASE",
         "num_clusters": 2,
         "total_points3d": 120000,
-        "dense_lift_seconds": 73.587,
+        "dense_lift_seconds": 3.915,
         "clusters": [
           {
             "cluster": "cluster_0",
             "num_images": 31,
             "num_points3d": 60000,
-            "elapsed_seconds": 43.453,
+            "elapsed_seconds": 2.303,
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_haiper/pose_conditioned_hybrid/cluster_0/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/imc2023_haiper/pose_conditioned_hybrid/cluster_0/model.ply"
           },
@@ -455,13 +455,13 @@
             "cluster": "cluster_1",
             "num_images": 23,
             "num_points3d": 60000,
-            "elapsed_seconds": 30.134,
+            "elapsed_seconds": 1.612,
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_haiper/pose_conditioned_hybrid/cluster_1/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/imc2023_haiper/pose_conditioned_hybrid/cluster_1/model.ply"
           }
         ]
       },
-      "wall_seconds": 231.5
+      "wall_seconds": 21.66
     },
     "imc2023_theather_imc2024_church": {
       "dataset": "imc2023_theather_imc2024_church",
@@ -522,26 +522,26 @@
         ],
         "num_outliers": 0,
         "total_points3d": 60000,
-        "elapsed_seconds": 95.686,
-        "peak_vram_gb": null,
-        "imc25_score": 32.6923,
-        "imc25_maa": 24.29,
+        "elapsed_seconds": 29.436,
+        "peak_vram_gb": 4.825,
+        "imc25_score": 15.1515,
+        "imc25_maa": 8.93,
         "imc25_clust": 50.0,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 76,
             "num_points3d": 60000,
-            "mean_confidence": 1.5447,
-            "elapsed_seconds": 95.686,
+            "mean_confidence": 1.7619,
+            "elapsed_seconds": 29.436,
             "ply_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/naive_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/naive_da3/cluster_0/pointcloud.json"
           }
         ],
-        "rra_5": 11.87,
-        "rra_15": 29.35,
-        "median_rot_err_deg": 86.26,
-        "median_cam_err_m": 3.8525
+        "rra_5": 7.68,
+        "rra_15": 24.0,
+        "median_rot_err_deg": 70.64,
+        "median_cam_err_m": 4.343
       },
       "gen4_graph_partitioned_da3_2026": {
         "dataset": "imc2023_theather_imc2024_church",
@@ -555,18 +555,18 @@
         ],
         "num_outliers": 0,
         "total_points3d": 120000,
-        "elapsed_seconds": 91.102,
-        "peak_vram_gb": null,
-        "imc25_score": 32.8358,
-        "imc25_maa": 19.64,
+        "elapsed_seconds": 4.7,
+        "peak_vram_gb": 3.806,
+        "imc25_score": 42.6966,
+        "imc25_maa": 27.14,
         "imc25_clust": 100.0,
         "cluster_results": [
           {
             "cluster": "cluster_0",
             "num_images": 50,
             "num_points3d": 60000,
-            "mean_confidence": 1.6499,
-            "elapsed_seconds": 60.207,
+            "mean_confidence": 2.7779,
+            "elapsed_seconds": 2.826,
             "ply_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/graph_partitioned_da3/cluster_0/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/graph_partitioned_da3/cluster_0/pointcloud.json"
           },
@@ -574,29 +574,29 @@
             "cluster": "cluster_1",
             "num_images": 26,
             "num_points3d": 60000,
-            "mean_confidence": 2.3825,
-            "elapsed_seconds": 30.895,
+            "mean_confidence": 2.4347,
+            "elapsed_seconds": 1.874,
             "ply_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/graph_partitioned_da3/cluster_1/model.ply",
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/graph_partitioned_da3/cluster_1/pointcloud.json"
           }
         ],
-        "rra_5": 12.26,
-        "rra_15": 37.1,
-        "median_rot_err_deg": 33.39,
-        "median_cam_err_m": 2.8638
+        "rra_5": 20.58,
+        "rra_15": 51.1,
+        "median_rot_err_deg": 14.28,
+        "median_cam_err_m": 2.996
       },
       "gen4b_pose_conditioned_hybrid_2026": {
         "mode": "pose_conditioned_hybrid_ba_da3",
         "model_id": "depth-anything/DA3-BASE",
         "num_clusters": 2,
         "total_points3d": 120000,
-        "dense_lift_seconds": 88.913,
+        "dense_lift_seconds": 4.586,
         "clusters": [
           {
             "cluster": "cluster_0",
             "num_images": 48,
             "num_points3d": 60000,
-            "elapsed_seconds": 56.972,
+            "elapsed_seconds": 2.757,
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/pose_conditioned_hybrid/cluster_0/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/pose_conditioned_hybrid/cluster_0/model.ply"
           },
@@ -604,13 +604,13 @@
             "cluster": "cluster_1",
             "num_images": 26,
             "num_points3d": 60000,
-            "elapsed_seconds": 31.941,
+            "elapsed_seconds": 1.829,
             "pointcloud_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/pose_conditioned_hybrid/cluster_1/pointcloud.json",
             "ply_path": "benchmarks/foundation_4gen/imc2023_theather_imc2024_church/pose_conditioned_hybrid/cluster_1/model.ply"
           }
         ]
       },
-      "wall_seconds": 309.47
+      "wall_seconds": 62.81
     }
   },
   "use_ray_pose": true
