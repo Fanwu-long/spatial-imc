@@ -10,6 +10,33 @@ Given a raw folder of mixed photos—multiple landmarks, near-duplicate distract
 ![Tests](https://img.shields.io/badge/tests-40%20passing-2ea043)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
 
+![Spatial-IMC Multi-Scene 3D Reconstruction Cover](docs/assets/imc_studio_cover.png)
+
+### Watch HD Comparison Videos (Click Any Card to Play in Browser)
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_ets.png" alt="Watch ETs HD 3D Video" width="100%"/>
+      </a>
+      <sub><b>ETs (22 Photos)</b> · Naive <code>0.00</code> → <code>120k pts / 0.29°</code> (1.3s)</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_stairs.png" alt="Watch stairs Rescue HD Video" width="100%"/>
+      </a>
+      <sub><b>stairs (51 Photos)</b> · SfM <code>0 pts</code> → <code>180k pts</code> (3.5s)</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_church.png" alt="Watch church+theater HD Video" width="100%"/>
+      </a>
+      <sub><b>church+theater (76)</b> · <code>29.4s → 4.6s</code> (6.3× faster)</sub>
+    </td>
+  </tr>
+</table>
+
 ![Spatial-IMC Input vs Existing Failures vs Output](docs/assets/overview_input_output.png)
 
 ---

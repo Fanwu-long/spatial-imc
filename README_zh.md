@@ -11,6 +11,33 @@
 ![Tests](https://img.shields.io/badge/tests-40%20passing-2ea043)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
 
+![Spatial-IMC 多场景三维重建工程封面](docs/assets/imc_studio_cover.png)
+
+### 高清 720p 对比演示视频（点击任意卡片直接在线播放）
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_ets.png" alt="播放 ETs 3D 对比视频" width="100%"/>
+      </a>
+      <sub><b>ETs（22图）</b> · 原生 <code>0.00</code> → <code>12万点 / 0.29°</code>（1.3s）</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_stairs.png" alt="播放 stairs 救活对比视频" width="100%"/>
+      </a>
+      <sub><b>stairs（51图）</b> · SfM <code>0点</code> → <code>18万点</code>（3.5s）</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://fanwu-long.github.io/spatial-imc/#videos">
+        <img src="docs/assets/video_card_church.png" alt="播放 church+theater 对比视频" width="100%"/>
+      </a>
+      <sub><b>church+theater（76图）</b> · <code>29.4s → 4.6s</code>（快 6.3×）</sub>
+    </td>
+  </tr>
+</table>
+
 ![Spatial-IMC 输入、现有方案痛点与系统输出总览](docs/assets/overview_input_output.png)
 
 ---
