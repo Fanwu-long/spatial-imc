@@ -1,0 +1,930 @@
+{
+  "schema_version": "2.0",
+  "hardware": "NVIDIA GeForce RTX 5070 Ti Laptop GPU (CUDA 12.8)",
+  "n_datasets": 13,
+  "total_images": 1945,
+  "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+  "macro_mean_imc25": {
+    "colmap_sift": 51.5452,
+    "aliked_lightglue": 60.1102,
+    "aliked_lightglue_pruned": 59.7008,
+    "delta_aliked_vs_sift": 8.565,
+    "delta_pruned_vs_sift": 8.1556,
+    "delta_pruned_vs_aliked": -0.4094
+  },
+  "lodo_edge_pruner_cv": {
+    "n_datasets": 13,
+    "n_edges": 19986,
+    "pos_edges": 19042,
+    "neg_edges": 944,
+    "oof_roc_auc": 0.8392,
+    "oof_pr_auc": 0.9885,
+    "oof_f1_at_050": 0.9058,
+    "per_dataset": {
+      "ETs": {
+        "n_edges": 82,
+        "pos_edges": 72,
+        "neg_edges": 10,
+        "roc_auc": 0.7,
+        "pr_auc": 0.9521,
+        "f1_at_050": 0.9139
+      },
+      "amy_gardens": {
+        "n_edges": 726,
+        "pos_edges": 726,
+        "neg_edges": 0,
+        "recall_at_050": 0.3512
+      },
+      "fbk_vineyard": {
+        "n_edges": 1505,
+        "pos_edges": 1037,
+        "neg_edges": 468,
+        "roc_auc": 0.6092,
+        "pr_auc": 0.82,
+        "f1_at_050": 0.4293
+      },
+      "imc2023_haiper": {
+        "n_edges": 304,
+        "pos_edges": 261,
+        "neg_edges": 43,
+        "roc_auc": 0.5172,
+        "pr_auc": 0.8719,
+        "f1_at_050": 0.7069
+      },
+      "imc2023_heritage": {
+        "n_edges": 586,
+        "pos_edges": 520,
+        "neg_edges": 66,
+        "roc_auc": 0.762,
+        "pr_auc": 0.9204,
+        "f1_at_050": 0.4922
+      },
+      "imc2023_theather_imc2024_church": {
+        "n_edges": 858,
+        "pos_edges": 856,
+        "neg_edges": 2,
+        "roc_auc": 0.9357,
+        "pr_auc": 0.9998,
+        "f1_at_050": 0.7567
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "n_edges": 1022,
+        "pos_edges": 891,
+        "neg_edges": 131,
+        "roc_auc": 0.5902,
+        "pr_auc": 0.9184,
+        "f1_at_050": 0.7831
+      },
+      "imc2024_lizard_pond": {
+        "n_edges": 599,
+        "pos_edges": 497,
+        "neg_edges": 102,
+        "roc_auc": 0.4515,
+        "pr_auc": 0.8131,
+        "f1_at_050": 0.5076
+      },
+      "pt_brandenburg_british_buckingham": {
+        "n_edges": 3990,
+        "pos_edges": 3986,
+        "neg_edges": 4,
+        "roc_auc": 0.9999,
+        "pr_auc": 1.0,
+        "f1_at_050": 0.9909
+      },
+      "pt_piazzasanmarco_grandplace": {
+        "n_edges": 2629,
+        "pos_edges": 2629,
+        "neg_edges": 0,
+        "recall_at_050": 0.8939
+      },
+      "pt_sacrecoeur_trevi_tajmahal": {
+        "n_edges": 3833,
+        "pos_edges": 3833,
+        "neg_edges": 0,
+        "recall_at_050": 0.988
+      },
+      "pt_stpeters_stpauls": {
+        "n_edges": 3602,
+        "pos_edges": 3593,
+        "neg_edges": 9,
+        "roc_auc": 0.9992,
+        "pr_auc": 1.0,
+        "f1_at_050": 0.9968
+      },
+      "stairs": {
+        "n_edges": 250,
+        "pos_edges": 141,
+        "neg_edges": 109,
+        "roc_auc": 0.4828,
+        "pr_auc": 0.6004,
+        "f1_at_050": 0.5338
+      }
+    }
+  },
+  "datasets": {
+    "ETs": {
+      "dataset": "ETs",
+      "total_images": 22,
+      "n_real_scenes": 2,
+      "n_outliers": 3,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 231,
+      "colmap_sift": {
+        "imc25_score": 64.9351,
+        "registered_images": 19,
+        "total_images": 22,
+        "model_count": 2,
+        "model_sizes": [
+          10,
+          9
+        ],
+        "num_points3d": 1974,
+        "mean_reprojection_error": 0.4308,
+        "elapsed_seconds": 6.282
+      },
+      "aliked_lightglue": {
+        "imc25_score": 59.4595,
+        "registered_images": 19,
+        "total_images": 22,
+        "model_count": 2,
+        "model_sizes": [
+          10,
+          9
+        ],
+        "num_points3d": 1769,
+        "mean_reprojection_error": 0.6165,
+        "elapsed_seconds": 11.437,
+        "verified_edges": 82,
+        "same_scene_edges": 72,
+        "cross_scene_edges": 10
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 57.5342,
+        "registered_images": 19,
+        "total_images": 22,
+        "model_count": 2,
+        "model_sizes": [
+          10,
+          9
+        ],
+        "num_points3d": 1771,
+        "mean_reprojection_error": 0.6268,
+        "elapsed_seconds": 1.468,
+        "edges_pruned": 2,
+        "edges_kept": 80
+      }
+    },
+    "stairs": {
+      "dataset": "stairs",
+      "total_images": 51,
+      "n_real_scenes": 2,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 857,
+      "colmap_sift": {
+        "imc25_score": 0.0,
+        "registered_images": 0,
+        "total_images": 51,
+        "model_count": 0,
+        "model_sizes": [],
+        "num_points3d": 0,
+        "mean_reprojection_error": null,
+        "elapsed_seconds": 17.369
+      },
+      "aliked_lightglue": {
+        "imc25_score": 0.0,
+        "registered_images": 20,
+        "total_images": 51,
+        "model_count": 4,
+        "model_sizes": [
+          7,
+          6,
+          6,
+          3
+        ],
+        "num_points3d": 763,
+        "mean_reprojection_error": 0.7557,
+        "elapsed_seconds": 50.373,
+        "verified_edges": 250,
+        "same_scene_edges": 141,
+        "cross_scene_edges": 109
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 1.0989,
+        "registered_images": 16,
+        "total_images": 51,
+        "model_count": 3,
+        "model_sizes": [
+          8,
+          5,
+          4
+        ],
+        "num_points3d": 694,
+        "mean_reprojection_error": 0.7293,
+        "elapsed_seconds": 4.461,
+        "edges_pruned": 101,
+        "edges_kept": 149
+      }
+    },
+    "imc2023_haiper": {
+      "dataset": "imc2023_haiper",
+      "total_images": 54,
+      "n_real_scenes": 3,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 738,
+      "colmap_sift": {
+        "imc25_score": 58.3022,
+        "registered_images": 42,
+        "total_images": 54,
+        "model_count": 2,
+        "model_sizes": [
+          23,
+          19
+        ],
+        "num_points3d": 5122,
+        "mean_reprojection_error": 0.71,
+        "elapsed_seconds": 123.508
+      },
+      "aliked_lightglue": {
+        "imc25_score": 60.8206,
+        "registered_images": 54,
+        "total_images": 54,
+        "model_count": 2,
+        "model_sizes": [
+          31,
+          23
+        ],
+        "num_points3d": 7483,
+        "mean_reprojection_error": 0.9212,
+        "elapsed_seconds": 64.243,
+        "verified_edges": 304,
+        "same_scene_edges": 261,
+        "cross_scene_edges": 43
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 60.2111,
+        "registered_images": 54,
+        "total_images": 54,
+        "model_count": 2,
+        "model_sizes": [
+          31,
+          23
+        ],
+        "num_points3d": 7078,
+        "mean_reprojection_error": 0.8967,
+        "elapsed_seconds": 9.854,
+        "edges_pruned": 101,
+        "edges_kept": 203
+      }
+    },
+    "imc2023_theather_imc2024_church": {
+      "dataset": "imc2023_theather_imc2024_church",
+      "total_images": 76,
+      "n_real_scenes": 2,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 1242,
+      "colmap_sift": {
+        "imc25_score": 44.4444,
+        "registered_images": 55,
+        "total_images": 76,
+        "model_count": 6,
+        "model_sizes": [
+          23,
+          21,
+          5,
+          3,
+          3,
+          3
+        ],
+        "num_points3d": 4905,
+        "mean_reprojection_error": 0.3767,
+        "elapsed_seconds": 151.196
+      },
+      "aliked_lightglue": {
+        "imc25_score": 54.9223,
+        "registered_images": 74,
+        "total_images": 76,
+        "model_count": 2,
+        "model_sizes": [
+          48,
+          26
+        ],
+        "num_points3d": 10102,
+        "mean_reprojection_error": 0.8717,
+        "elapsed_seconds": 160.008,
+        "verified_edges": 858,
+        "same_scene_edges": 856,
+        "cross_scene_edges": 2
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 63.4146,
+        "registered_images": 72,
+        "total_images": 76,
+        "model_count": 4,
+        "model_sizes": [
+          50,
+          22,
+          6,
+          3
+        ],
+        "num_points3d": 9843,
+        "mean_reprojection_error": 0.7028,
+        "elapsed_seconds": 47.527,
+        "edges_pruned": 308,
+        "edges_kept": 550
+      }
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "dataset": "imc2024_dioscuri_baalshamin",
+      "total_images": 138,
+      "n_real_scenes": 2,
+      "n_outliers": 24,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 2438,
+      "colmap_sift": {
+        "imc25_score": 68.4932,
+        "registered_images": 86,
+        "total_images": 138,
+        "model_count": 5,
+        "model_sizes": [
+          45,
+          18,
+          9,
+          8,
+          6
+        ],
+        "num_points3d": 11137,
+        "mean_reprojection_error": 0.2769,
+        "elapsed_seconds": 732.734
+      },
+      "aliked_lightglue": {
+        "imc25_score": 76.0402,
+        "registered_images": 129,
+        "total_images": 138,
+        "model_count": 7,
+        "model_sizes": [
+          49,
+          31,
+          16,
+          15,
+          9,
+          6,
+          3
+        ],
+        "num_points3d": 20010,
+        "mean_reprojection_error": 1.034,
+        "elapsed_seconds": 237.571,
+        "verified_edges": 1022,
+        "same_scene_edges": 891,
+        "cross_scene_edges": 131
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 72.0,
+        "registered_images": 122,
+        "total_images": 138,
+        "model_count": 7,
+        "model_sizes": [
+          48,
+          24,
+          16,
+          15,
+          9,
+          6,
+          6
+        ],
+        "num_points3d": 19167,
+        "mean_reprojection_error": 1.0224,
+        "elapsed_seconds": 42.285,
+        "edges_pruned": 284,
+        "edges_kept": 738
+      }
+    },
+    "fbk_vineyard": {
+      "dataset": "fbk_vineyard",
+      "total_images": 163,
+      "n_real_scenes": 3,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 2774,
+      "colmap_sift": {
+        "imc25_score": 0.6431,
+        "registered_images": 7,
+        "total_images": 163,
+        "model_count": 2,
+        "model_sizes": [
+          4,
+          3
+        ],
+        "num_points3d": 140,
+        "mean_reprojection_error": 0.3635,
+        "elapsed_seconds": 495.041
+      },
+      "aliked_lightglue": {
+        "imc25_score": 39.9888,
+        "registered_images": 160,
+        "total_images": 163,
+        "model_count": 5,
+        "model_sizes": [
+          64,
+          50,
+          44,
+          40,
+          7
+        ],
+        "num_points3d": 27272,
+        "mean_reprojection_error": 0.6606,
+        "elapsed_seconds": 337.121,
+        "verified_edges": 1505,
+        "same_scene_edges": 1037,
+        "cross_scene_edges": 468
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 57.2164,
+        "registered_images": 161,
+        "total_images": 163,
+        "model_count": 10,
+        "model_sizes": [
+          40,
+          25,
+          25,
+          23,
+          22,
+          14,
+          12,
+          11,
+          9,
+          7
+        ],
+        "num_points3d": 20024,
+        "mean_reprojection_error": 0.7144,
+        "elapsed_seconds": 25.794,
+        "edges_pruned": 1202,
+        "edges_kept": 303
+      }
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "dataset": "pt_piazzasanmarco_grandplace",
+      "total_images": 168,
+      "n_real_scenes": 2,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 2796,
+      "colmap_sift": {
+        "imc25_score": 80.9917,
+        "registered_images": 166,
+        "total_images": 168,
+        "model_count": 2,
+        "model_sizes": [
+          98,
+          68
+        ],
+        "num_points3d": 40807,
+        "mean_reprojection_error": 0.5659,
+        "elapsed_seconds": 1733.673
+      },
+      "aliked_lightglue": {
+        "imc25_score": 84.1823,
+        "registered_images": 167,
+        "total_images": 168,
+        "model_count": 2,
+        "model_sizes": [
+          99,
+          68
+        ],
+        "num_points3d": 23911,
+        "mean_reprojection_error": 0.8648,
+        "elapsed_seconds": 444.026,
+        "verified_edges": 2629,
+        "same_scene_edges": 2629,
+        "cross_scene_edges": 0
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 83.9749,
+        "registered_images": 166,
+        "total_images": 168,
+        "model_count": 3,
+        "model_sizes": [
+          96,
+          67,
+          4
+        ],
+        "num_points3d": 23521,
+        "mean_reprojection_error": 0.8937,
+        "elapsed_seconds": 181.592,
+        "edges_pruned": 264,
+        "edges_kept": 2365
+      }
+    },
+    "amy_gardens": {
+      "dataset": "amy_gardens",
+      "total_images": 200,
+      "n_real_scenes": 1,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 3389,
+      "colmap_sift": {
+        "imc25_score": 8.7379,
+        "registered_images": 54,
+        "total_images": 200,
+        "model_count": 14,
+        "model_sizes": [
+          12,
+          7,
+          6,
+          5,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "num_points3d": 4475,
+        "mean_reprojection_error": 0.2986,
+        "elapsed_seconds": 1933.566
+      },
+      "aliked_lightglue": {
+        "imc25_score": 23.1201,
+        "registered_images": 143,
+        "total_images": 200,
+        "model_count": 12,
+        "model_sizes": [
+          61,
+          17,
+          11,
+          11,
+          9,
+          9,
+          7,
+          6,
+          4,
+          4,
+          3,
+          3
+        ],
+        "num_points3d": 18393,
+        "mean_reprojection_error": 0.8659,
+        "elapsed_seconds": 285.109,
+        "verified_edges": 726,
+        "same_scene_edges": 726,
+        "cross_scene_edges": 0
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 19.6796,
+        "registered_images": 128,
+        "total_images": 200,
+        "model_count": 18,
+        "model_sizes": [
+          32,
+          15,
+          14,
+          9,
+          8,
+          7,
+          6,
+          6,
+          6,
+          5,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          2
+        ],
+        "num_points3d": 14920,
+        "mean_reprojection_error": 0.8257,
+        "elapsed_seconds": 18.814,
+        "edges_pruned": 449,
+        "edges_kept": 277
+      }
+    },
+    "pt_stpeters_stpauls": {
+      "dataset": "pt_stpeters_stpauls",
+      "total_images": 200,
+      "n_real_scenes": 2,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 3619,
+      "colmap_sift": {
+        "imc25_score": 84.5238,
+        "registered_images": 200,
+        "total_images": 200,
+        "model_count": 2,
+        "model_sizes": [
+          100,
+          100
+        ],
+        "num_points3d": 36728,
+        "mean_reprojection_error": 0.6731,
+        "elapsed_seconds": 1691.082
+      },
+      "aliked_lightglue": {
+        "imc25_score": 88.9048,
+        "registered_images": 200,
+        "total_images": 200,
+        "model_count": 2,
+        "model_sizes": [
+          100,
+          100
+        ],
+        "num_points3d": 15820,
+        "mean_reprojection_error": 1.0373,
+        "elapsed_seconds": 655.276,
+        "verified_edges": 3602,
+        "same_scene_edges": 3593,
+        "cross_scene_edges": 9
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 88.8252,
+        "registered_images": 200,
+        "total_images": 200,
+        "model_count": 2,
+        "model_sizes": [
+          100,
+          100
+        ],
+        "num_points3d": 15811,
+        "mean_reprojection_error": 1.0382,
+        "elapsed_seconds": 229.363,
+        "edges_pruned": 29,
+        "edges_kept": 3573
+      }
+    },
+    "imc2023_heritage": {
+      "dataset": "imc2023_heritage",
+      "total_images": 209,
+      "n_real_scenes": 3,
+      "n_outliers": 61,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 3608,
+      "colmap_sift": {
+        "imc25_score": 76.4444,
+        "registered_images": 125,
+        "total_images": 209,
+        "model_count": 7,
+        "model_sizes": [
+          53,
+          43,
+          18,
+          14,
+          6,
+          5,
+          5
+        ],
+        "num_points3d": 51899,
+        "mean_reprojection_error": 0.2577,
+        "elapsed_seconds": 1845.865
+      },
+      "aliked_lightglue": {
+        "imc25_score": 54.6405,
+        "registered_images": 121,
+        "total_images": 209,
+        "model_count": 10,
+        "model_sizes": [
+          43,
+          38,
+          33,
+          8,
+          8,
+          5,
+          4,
+          4,
+          3,
+          3
+        ],
+        "num_points3d": 32350,
+        "mean_reprojection_error": 0.6659,
+        "elapsed_seconds": 448.701,
+        "verified_edges": 586,
+        "same_scene_edges": 520,
+        "cross_scene_edges": 66
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 54.6405,
+        "registered_images": 100,
+        "total_images": 209,
+        "model_count": 8,
+        "model_sizes": [
+          42,
+          28,
+          27,
+          17,
+          7,
+          6,
+          5,
+          3
+        ],
+        "num_points3d": 30349,
+        "mean_reprojection_error": 0.6568,
+        "elapsed_seconds": 70.826,
+        "edges_pruned": 371,
+        "edges_kept": 215
+      }
+    },
+    "imc2024_lizard_pond": {
+      "dataset": "imc2024_lizard_pond",
+      "total_images": 214,
+      "n_real_scenes": 2,
+      "n_outliers": 34,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 3357,
+      "colmap_sift": {
+        "imc25_score": 14.6471,
+        "registered_images": 77,
+        "total_images": 214,
+        "model_count": 12,
+        "model_sizes": [
+          16,
+          14,
+          14,
+          6,
+          5,
+          4,
+          4,
+          4,
+          4,
+          4,
+          3,
+          3
+        ],
+        "num_points3d": 8640,
+        "mean_reprojection_error": 0.3735,
+        "elapsed_seconds": 1878.245
+      },
+      "aliked_lightglue": {
+        "imc25_score": 61.7676,
+        "registered_images": 154,
+        "total_images": 214,
+        "model_count": 12,
+        "model_sizes": [
+          50,
+          36,
+          20,
+          16,
+          7,
+          6,
+          5,
+          5,
+          4,
+          4,
+          3,
+          3
+        ],
+        "num_points3d": 19388,
+        "mean_reprojection_error": 0.9187,
+        "elapsed_seconds": 172.363,
+        "verified_edges": 599,
+        "same_scene_edges": 497,
+        "cross_scene_edges": 102
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 39.6313,
+        "registered_images": 127,
+        "total_images": 214,
+        "model_count": 16,
+        "model_sizes": [
+          33,
+          19,
+          17,
+          15,
+          7,
+          5,
+          5,
+          4,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "num_points3d": 15545,
+        "mean_reprojection_error": 0.78,
+        "elapsed_seconds": 20.421,
+        "edges_pruned": 348,
+        "edges_kept": 251
+      }
+    },
+    "pt_brandenburg_british_buckingham": {
+      "dataset": "pt_brandenburg_british_buckingham",
+      "total_images": 225,
+      "n_real_scenes": 3,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 4045,
+      "colmap_sift": {
+        "imc25_score": 80.4979,
+        "registered_images": 224,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          74
+        ],
+        "num_points3d": 36234,
+        "mean_reprojection_error": 0.5995,
+        "elapsed_seconds": 2213.253
+      },
+      "aliked_lightglue": {
+        "imc25_score": 86.5397,
+        "registered_images": 224,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          74
+        ],
+        "num_points3d": 19110,
+        "mean_reprojection_error": 0.9851,
+        "elapsed_seconds": 325.058,
+        "verified_edges": 3990,
+        "same_scene_edges": 3986,
+        "cross_scene_edges": 4
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 86.8369,
+        "registered_images": 224,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          74
+        ],
+        "num_points3d": 19050,
+        "mean_reprojection_error": 0.9836,
+        "elapsed_seconds": 181.533,
+        "edges_pruned": 59,
+        "edges_kept": 3931
+      }
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "dataset": "pt_sacrecoeur_trevi_tajmahal",
+      "total_images": 225,
+      "n_real_scenes": 3,
+      "n_outliers": 0,
+      "retrieval_backend": "timm:vit_small_patch14_dinov2.lvd142m",
+      "candidate_pairs": 3838,
+      "colmap_sift": {
+        "imc25_score": 87.4267,
+        "registered_images": 225,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          75
+        ],
+        "num_points3d": 42903,
+        "mean_reprojection_error": 0.7577,
+        "elapsed_seconds": 2214.872
+      },
+      "aliked_lightglue": {
+        "imc25_score": 91.0467,
+        "registered_images": 225,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          75
+        ],
+        "num_points3d": 22020,
+        "mean_reprojection_error": 1.1326,
+        "elapsed_seconds": 407.637,
+        "verified_edges": 3833,
+        "same_scene_edges": 3833,
+        "cross_scene_edges": 0
+      },
+      "aliked_lightglue_pruned": {
+        "imc25_score": 91.0467,
+        "registered_images": 225,
+        "total_images": 225,
+        "model_count": 3,
+        "model_sizes": [
+          75,
+          75,
+          75
+        ],
+        "num_points3d": 22002,
+        "mean_reprojection_error": 1.1336,
+        "elapsed_seconds": 200.953,
+        "edges_pruned": 37,
+        "edges_kept": 3796
+      }
+    }
+  }
+}

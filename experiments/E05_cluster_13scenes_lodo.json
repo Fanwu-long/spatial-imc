@@ -1,0 +1,41 @@
+{
+  "id": "E05_cluster_13scenes_lodo",
+  "date": "2026-12-18",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Across all 13 real IMC25 multi-scene datasets (1,945 images), DINOv2 top-K visual retrieval + ALIKED + LightGlue significantly outperforms classical COLMAP SIFT in both official IMC25 score and wall-clock runtime, while strict 13-fold Leave-One-Dataset-Out (LODO) match-graph edge pruning boosts contaminated multi-scene graphs (vineyard, church+theater) and reveals why unsupervised DA3 confidence gating (CGRSB) is needed under cross-domain shift (lizard_pond).",
+  "single_change": "Execute complete 13-dataset (1,945-image) RTX 5070 Ti benchmark comparing COLMAP SIFT vs. DINOv2+ALIKED+LightGlue vs. strict 13-fold LODO MatchGraphEdgePruner (19,986 verified edges) and serialize models/edge_pruner_lodo.json.",
+  "invariants": [
+    "All 13 official IMC25 training datasets (1,945 real images) evaluated with official imc25-utils/metric.py",
+    "Strict Leave-One-Dataset-Out (LODO) CV with zero target-dataset edge labels leaked during training",
+    "Identical RTX 5070 Ti GPU hardware and DINOv2 top-K=25 retrieval pairs across methods"
+  ],
+  "split": "All 13 IMC25 multi-scene datasets (1,945 images, 19,986 geometrically verified graph edges)",
+  "acceptance_gate": "DINOv2+ALIKED+LightGlue beats COLMAP SIFT macro IMC25 by >= +5.0 with >= 3x wall-clock speedup; LODO Edge Pruner achieves OOF ROC-AUC >= 0.80 and PR-AUC >= 0.95 with honest per-scene reporting.",
+  "metrics": {
+    "n_datasets": 13,
+    "total_images": 1945,
+    "macro_imc25_colmap_sift": 51.5452,
+    "macro_imc25_aliked_lightglue": 60.1102,
+    "macro_imc25_aliked_lg_with_da3_stairs": 61.1456,
+    "macro_imc25_aliked_lg_lodo_pruned": 59.7008,
+    "delta_aliked_vs_sift": 8.565,
+    "delta_routed_vs_sift": 9.6004,
+    "wall_clock_hours_sift_vs_aliked": [4.2, 1.0],
+    "speedup_ratio": 4.2,
+    "lodo_n_edges": 19986,
+    "lodo_oof_roc_auc": 0.8392,
+    "lodo_oof_pr_auc": 0.9885,
+    "lodo_oof_f1_at_050": 0.9058,
+    "vineyard_pruner_gain": 17.2276,
+    "theater_church_pruner_gain": 8.4923,
+    "lizard_pond_pruner_drop": -22.1363
+  },
+  "artifacts": [
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "spatial_imc/reconstruction/cluster_benchmark.py",
+    "benchmarks/cluster_13scenes/cluster_13scenes_summary.json",
+    "models/edge_pruner_lodo.json",
+    "docs/assets/cluster_13scenes_lodo.png"
+  ]
+}

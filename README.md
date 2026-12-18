@@ -8,7 +8,7 @@ Given a raw folder of mixed photos—multiple landmarks, near-duplicate distract
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![Tests](https://img.shields.io/badge/tests-40%20passing-2ea043)
-![Spec Gate](https://img.shields.io/badge/spec--gate-4%2F4%20verified-1f6feb)
+![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
 
 ![Spatial-IMC Input vs Existing Failures vs Output](docs/assets/overview_input_output.png)
 
@@ -96,26 +96,33 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 
 </details>
 
+### Full 13-Dataset Multi-Scene Benchmark (1,945 Real Images, RTX 5070 Ti)
+
+Across all 13 IMC25 multi-scene datasets (**1,945 real photos**, **19,986 verified graph edges**), `DINOv2 + ALIKED + LightGlue` raises macro IMC25 from **`51.55` → `60.11` (`+8.56`)** while running **`4.2×` faster** (`4.18h → 1.00h`). Routing textureless `stairs` through `DA3` (`504px`) brings the 13-scene macro mean to **`61.15` (`+9.60` over COLMAP SIFT)**. Our strict 13-fold LODO Edge Pruner (`models/edge_pruner_lodo.json`, `ROC-AUC = 0.8392`, `PR-AUC = 0.9885`) yields large gains on contaminated multi-scene graphs (`fbk_vineyard`: `39.99 → 57.22`, `theater+church`: `54.92 → 63.41`), while its domain-shift drop on `lizard_pond` (`61.77 → 39.63` at fixed `p=0.50`) empirically explains why `CGRSB` verifies every split via `DA3` confidence instead of a fixed threshold ([`E05`](experiments/E05_cluster_13scenes_lodo.json)).
+
+![Full 13-Dataset IMC25 Benchmark and LODO Edge Pruner Audit](docs/assets/cluster_13scenes_lodo.png)
+
 <details>
-<summary>Large-Scale 12/13 IMC25 Cluster Benchmark (1,735 Real Images)</summary>
+<summary>Full 13-Dataset Table (1,945 Real Images · COLMAP SIFT vs. ALIKED+LG vs. LODO Pruner)</summary>
 
 <br/>
 
-| Dataset | Imgs | COLMAP SIFT | DINOv2 + ALIKED + LightGlue | Reg. Views | IMC25 Gain | Speedup |
+| Dataset | Imgs | COLMAP SIFT | DINOv2 + ALIKED + LG | + LODO Pruner | Reg. Views (ALG) | Speedup |
 |---|---:|---:|---:|---:|---:|---:|
-| `ETs` | 22 | `64.94` | `59.46` (`70.00` gated) | `19 / 22` | `+8.67` (E03) | — |
-| `stairs` | 51 | `0.00` | `0.00` → **`13.46` (DA3)** | `40 / 51` | **`+13.46`** | **`5.0×`** |
-| `imc2023_haiper` | 54 | `58.30` | **`60.82`** | `54 / 54` | `+2.52` | `1.9×` |
-| `imc2023_theather_imc2024_church` | 76 | `44.44` | **`54.92`** | `74 / 76` | `+10.48` | `1.0×` |
-| `imc2024_dioscuri_baalshamin` | 138 | `68.49` | **`76.04`** | `129 / 138` | `+7.55` | `3.1×` |
-| `fbk_vineyard` | 163 | `0.64` | **`39.99`** | `160 / 163` | **`+39.35`** | `1.5×` |
-| `pt_piazzasanmarco_grandplace` | 168 | `80.99` | **`84.18`** | `167 / 168` | `+3.19` | `3.9×` |
-| `amy_gardens` | 200 | `8.74` | **`23.12`** | `143 / 200` | `+14.38` | `6.8×` |
-| `pt_stpeters_stpauls` | 200 | `84.52` | **`88.90`** | `200 / 200` | `+4.38` | `2.6×` |
-| `imc2023_heritage` | 209 | `76.44` | `54.64` | `121 / 209` | `-21.80` | `4.1×` |
-| `imc2024_lizard_pond` | 214 | `14.65` | **`61.77`** | `154 / 214` | **`+47.12`** | **`10.9×`** |
-| `pt_brandenburg_british_buckingham` | 240 | `80.50` | **`86.54`** | — | `+6.04` | — |
-| **12-Scene Macro Mean** | **1,735** | **`48.55`** | **`57.53` (`58.65` w/ DA3)** | — | **`+8.98` (`+10.10`)** | **`> 3.5×`** |
+| `ETs` | 22 | `64.94` | `59.46` (`70.00` gated) | `57.53` | `19 / 22` | `0.6×` |
+| `stairs` | 51 | `0.00` | `0.00` → **`13.46` (DA3)** | `1.10` | `40 / 51` (DA3) | `5.0×` (DA3) |
+| `imc2023_haiper` | 54 | `58.30` | **`60.82`** | `60.21` | `54 / 54` | `1.9×` |
+| `imc2023_theather_imc2024_church` | 76 | `44.44` | `54.92` | **`63.41` (`+8.49`)** | `74 / 76` | `1.0×` |
+| `imc2024_dioscuri_baalshamin` | 138 | `68.49` | **`76.04`** | `72.00` | `129 / 138` | `3.1×` |
+| `fbk_vineyard` | 163 | `0.64` | `39.99` | **`57.22` (`+17.23`)** | `160 / 163` | `1.5×` |
+| `pt_piazzasanmarco_grandplace` | 168 | `80.99` | **`84.18`** | `83.97` | `167 / 168` | `3.9×` |
+| `amy_gardens` | 200 | `8.74` | **`23.12`** | `19.68` | `143 / 200` | `6.8×` |
+| `pt_stpeters_stpauls` | 200 | `84.52` | **`88.90`** | `88.83` | `200 / 200` | `2.6×` |
+| `imc2023_heritage` | 209 | `76.44` | `54.64` | `54.64` | `121 / 209` | `4.1×` |
+| `imc2024_lizard_pond` | 214 | `14.65` | **`61.77` (`+47.12`)** | `39.63` | `154 / 214` | **`10.9×`** |
+| `pt_brandenburg_british_buckingham` | 225 | `80.50` | `86.54` | **`86.84`** | `224 / 225` | `6.8×` |
+| `pt_sacrecoeur_trevi_tajmahal` | 225 | `87.43` | **`91.05`** | **`91.05`** | `225 / 225` | `5.4×` |
+| **13-Scene Macro Mean** | **1,945** | **`51.55`** (`4.18h`) | **`60.11` (`61.15` w/ DA3)** | `59.70` | — | **`4.2×` faster** |
 
 </details>
 
@@ -128,7 +135,7 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail complet
 ```bash
 pip install -e ".[web]"
 python -m unittest discover -s tests -v     # 40/40 unit tests
-spatial-imc check-specs                     # 4/4 experiment ledgers
+spatial-imc check-specs                     # 5/5 experiment ledgers
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
 
