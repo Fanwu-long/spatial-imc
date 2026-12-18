@@ -1,65 +1,92 @@
-# Spatial-IMC v3.5 · Graph-Partitioned Feed-Forward 3D Foundation SfM & Diagnostics Studio
-
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Depth Anything 3 (ICLR 2026)](https://img.shields.io/badge/3D_Foundation-Depth_Anything_3_(ICLR'26,_504px_GPU)-0ea5e9)](spatial_imc/foundation/da3_reconstructor.py)
-[![Algorithm](https://img.shields.io/badge/2026_Algorithm-CGRSB_Spectral_Bisection-f59e0b)](spatial_imc/foundation/cgrsb.py)
-[![Tests](https://img.shields.io/badge/tests-40%20passing-10b981)](tests/)
-[![Spec Gate](https://img.shields.io/badge/spec--gate-4%2F4%20verified-6366f1)](experiments/)
-
-> **Bridging 2025–2026 Feed-Forward 3D Foundation Models (`Depth Anything 3`, ICLR 2026) with Real-World Unstructured Multi-Scene 3D Reconstruction.**  
-> **Original Confidence-Guided Recursive Spectral Bisection (`CGRSB`) + Tarjan Weak-Bridge Cutting + Pose-Conditioned Dense 3D Lift + Production FastAPI 3D Studio (`.ply` & `cameras.json` export).**
-
 <div align="center">
 
-### Live 3D Before vs. After (Real RTX 5070 Ti `504px` Reconstruction — Auto-Spinning 3D Turntable)
+<img src="docs/assets/hero_banner.png" alt="Spatial-IMC v3.5 · Graph-Partitioned 3D Foundation SfM & Diagnostics Studio" width="100%"/>
 
-![ETs 3D Turntable: Naive DA3 Collapse vs Spatial-IMC Hybrid BA+DA3](docs/assets/ets_3d_turntable.gif)
+<br/>
 
-*Left: feeding raw unstructured multi-scene photos directly into `Depth Anything 3 (ICLR 2026)` collapses unrelated scenes into a corrupted point soup (`IMC25 = 0.00`, `Clusterness = 43.2%`). Right: **Spatial-IMC v3.5** isolates clean scene clusters and injects sub-pixel Bundle-Adjusted poses into `DA3` (`504px` GPU) — reconstructing **120,000 full-color 3D points (`67.8×` denser than sparse SfM) + exact orbital cameras (`0.29°` median error) in `1.3 seconds`**!*
+# Spatial-IMC v3.5 · Graph-Partitioned 3D Foundation SfM & Diagnostics Studio
+
+**Bridging 2026 Feed-Forward 3D Foundation Models (`Depth Anything 3`, ICLR 2026) with Real-World Unstructured Multi-Scene 3D Reconstruction**
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![Depth Anything 3](https://img.shields.io/badge/3D_Foundation-Depth_Anything_3_(ICLR'26)-0ea5e9?style=for-the-badge)](spatial_imc/foundation/da3_reconstructor.py)
+[![Original 2026 Algorithm](https://img.shields.io/badge/Algorithm-CGRSB_Spectral_Bisection-f59e0b?style=for-the-badge)](spatial_imc/foundation/cgrsb.py)
+[![Unit Tests](https://img.shields.io/badge/Tests-40%2F40_Passing-10b981?style=for-the-badge)](tests/)
+[![Spec Gate](https://img.shields.io/badge/Spec_Gate-4%2F4_Verified-6366f1?style=for-the-badge)](experiments/)
+
+<br/>
+
+| 4-Scene Routed Hybrid IMC25 | Dense 3D RGB Lift (`ETs`) | Textureless Rescue (`stairs`) | Large-Scale Cluster Benchmark |
+|:---:|:---:|:---:|:---:|
+| **`47.17`** (`+5.25` vs COLMAP · `0` collapses) | **`120,000 pts`** (`67.8×` denser in `1.3s`) | **`0.00 → 13.46`** (`180k pts` · `7.23°` rot) | **`1,735+` Real Images** (`+10.10` macro gain) |
 
 </div>
 
 ---
 
-## 1. Visual Case-Study Proof: Real Photos → Before (Collapse) → After (Spatial-IMC v3.5)
+## 1. Visual Proof First · Live 3D Before vs. After
 
-![Real-World 3D Visual Showcase: Before vs After Spatial-IMC v3.5](docs/assets/real_examples_before_after.png)
+<div align="center">
 
-*Four real IMC25 multi-scene stress tests (**480+ photos shown above, 1,735+ images benchmarked across 12/13 datasets**):*
-1. **`ETs` (22 imgs · Doppelganger Plushies + Outliers)**: Naive `DA3` (`504px`) crashes to `0.00`; our **Graph-Partitioned `DA3`** achieves **`100% RRA@5°` & `0.94°` median rotation error in `1.4s`**, and our **Pose-Conditioned Hybrid `BA+DA3`** lifts sparse SfM (`1,769` pts) to **`120,000` dense colored 3D points in `1.3s`**!
-2. **`stairs` (51 imgs · Repetitive Textureless Interior)**: Both `2016 COLMAP SIFT` (`0/51`) and `2023 ALIKED+LightGlue` (`0.00`) fail completely; our **Graph-Partitioned `DA3` (`504px`)** rescues full 3D staircase geometry (**`0.00 → 13.46` IMC25**, **`7.23°` median rotation error vs `85.1°` Naive**, **`180,000` dense points in `3.5s` GPU — `14.5×` faster than `ALIKED+LG`**)!
-3. **`church + theater` (76 imgs · Multi-Landmark Historic Views)**: Naive `DA3` (`504px`) degrades to `15.15` in `29.4s` due to quadratic cross-scene attention; our **Graph-Partitioned `DA3`** jumps to **`42.70 (+27.55)` in `4.7s` (`6.3×` faster!)**, and **Hybrid `BA+DA3`** reaches **`54.92`** with **`120,000` dense points**!
-4. **`fbk_vineyard` & `imc2024_lizard_pond` (377 imgs · Large-Scale Outdoor)**: Classical `COLMAP SIFT` collapses (`0.64` / `14.65`, taking 31 min); our **`DINOv2 + ALIKED + LightGlue`** pipeline achieves **`39.99 (+39.35)`** and **`61.77 (+47.12, 10.9× faster!)`**!
+### Auto-Spinning 3D Turntable (Real RTX 5070 Ti `504px` GPU Output)
 
----
+<img src="docs/assets/ets_3d_turntable.gif" alt="ETs 3D Turntable: Naive DA3 Collapse vs Spatial-IMC Hybrid BA+DA3" width="100%"/>
 
-## 2. Our 2026 Engineering & Algorithmic Innovation
+*Left: feeding raw unstructured multi-scene photos directly into `Depth Anything 3 (ICLR 2026)` collapses unrelated scenes into a corrupted point soup (`IMC25 = 0.00`, `Clusterness = 43.2%`). Right: **Spatial-IMC v3.5** isolates clean scene clusters and injects sub-pixel Bundle-Adjusted poses into `DA3` (`504px` GPU) — reconstructing **120,000 full-color 3D points (`67.8×` denser than sparse SfM) + exact orbital cameras (`0.29°` median error) in `1.3 seconds`**.*
 
-```mermaid
-flowchart LR
-    A["Unstructured Multi-Scene Photos<br/>(Mixed Landmarks + Doppelgangers + Outliers)"] --> B["Stage 1: DINOv2 Top-K Retrieval<br/>+ ALIKED / LightGlue Geometric Verification"]
-    B --> C["Stage 2: Leak-Free Graph Partitioning<br/>LODO Edge Pruner + Tarjan Weak-Bridge Cut<br/>+ CGRSB (DA3 Confidence-Guided Spectral Bisection)"]
-    C --> D["Rejected Outliers<br/>(Noise / Distractors)"]
-    C --> E["Pure Scene Clusters<br/>{C_0, C_1, ..., C_K}"]
-    E --> F{"Stage 3: Topology Router"}
-    F -- "Textured Cluster (BA Stable)" --> G["Gen 4b: Sub-Pixel Sparse BA Poses<br/>-> DA3-BASE (504px) Pose-Conditioned Dense Lift<br/>(0.29° precision + 12x–68x denser RGB 3D in 1–5s)"]
-    F -- "Collapsed / Repetitive Cluster (stairs)" --> H["Gen 4a: Unposed Feed-Forward DA3 (504px)<br/>(Rescues 0.00 -> 13.46 IMC25 + 180k dense pts)"]
-    G --> I["Production Outputs<br/>.PLY Point Clouds · cameras.json · FastAPI 3D Studio"]
-    H --> I
-```
+</div>
 
-### Original 2026 Algorithm: `CGRSB` — Confidence-Guided Recursive Spectral Bisection ([`cgrsb.py`](spatial_imc/foundation/cgrsb.py))
-We discovered empirically that **feed-forward 3D foundation models (`Depth Anything 3`) act as built-in unsupervised scene-purity detectors**: mixed multi-scene dumps produce low internal geometric confidence (`mean_conf = 1.01–1.50`), whereas pure single scenes jump sharply (`3.05–4.68`).
-- **`CGRSB` removes hand-tuned inlier thresholds**: whenever a cluster's `DA3` confidence drops below `conf_trigger`, it computes the **Fiedler eigenvector** of the normalized Laplacian $L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$, bisects along the minimum Normalized Cut, re-evaluates both sub-clusters with `DA3`, and **accepts the split iff weighted geometric confidence jumps significantly (`>= 1.12×`)**.
-- **Verified on `ETs` (zero manual threshold tuning)**: `root (N=19)` `mean_conf = 1.495` → automatic Fiedler cut `[9, 10]` → `mean_conf = 3.908` (**`2.61×` jump → AUTO-ACCEPT**) → **100.0% pure `another_ET (10)` + `ET (9)` + `outliers (3)`**, `RRA@5° = 96.3%`, `RRA@15° = 100.0%`!
+<br/>
+
+### Real-Photo Case-Study Gallery (Before Collapse → After Spatial-IMC v3.5)
+
+<div align="center">
+  <img src="docs/assets/real_examples_before_after.png" alt="Real-World 3D Visual Showcase: Before vs After Spatial-IMC v3.5" width="100%"/>
+</div>
+
+- **`ETs` (22 imgs · Doppelganger Plushies + Outliers):** Naive `DA3` (`504px`) crashes to `0.00`; our **Graph-Partitioned `DA3`** reaches **`100% RRA@5°` & `0.94°` median rotation error in `1.4s`**, while **Pose-Conditioned Hybrid `BA+DA3`** lifts sparse SfM (`1,769` pts) to **`120,000` full-color 3D points in `1.3s`**.
+- **`stairs` (51 imgs · Repetitive Textureless Interior):** Both `2016 COLMAP SIFT` (`0/51`) and `2023 ALIKED+LightGlue` (`0.00`) fail completely; our **Graph-Partitioned `DA3` (`504px`)** rescues full 3D staircase geometry (**`0.00 → 13.46` IMC25**, **`7.23°` median rotation error vs. `85.1°` Naive**, **`180,000` dense points in `3.5s` GPU — `14.5×` faster than `ALIKED+LG`**).
+- **`church + theater` (76 imgs · Multi-Landmark Views):** Naive `DA3` (`504px`) degrades to `15.15` in `29.4s` due to quadratic cross-scene attention; our **Graph-Partitioned `DA3`** jumps to **`42.70 (+27.55)` in `4.7s` (`6.3×` faster)**, and **Hybrid `BA+DA3`** hits **`54.92`** with **`120,000` dense points**.
+- **`fbk_vineyard` & `imc2024_lizard_pond` (377 imgs · Large-Scale Outdoor):** Classical `COLMAP SIFT` collapses (`0.64` / `14.65`, 31 min); our **`DINOv2 + ALIKED + LightGlue`** pipeline achieves **`39.99 (+39.35)`** and **`61.77 (+47.12, 10.9× faster)`**.
 
 ---
 
-## 3. Verified 4-Generation RTX 5070 Ti `504px` GPU Benchmark
+## 2. System Architecture & Original 2026 Algorithm (`CGRSB`)
 
-![Spatial-IMC v3.5 4-Generation 3D Reconstruction Benchmark](docs/assets/foundation_4gen_breakthrough.png)
+<div align="center">
+  <img src="docs/assets/architecture_v35_pipeline.png" alt="Spatial-IMC v3.5 System Architecture Diagram" width="100%"/>
+</div>
 
-### Table A · 4-Generation Comparison (`2016` → `2023` → `2026 Naive DA3 504px` → `2026 Ours 504px GPU`)
+### Why Feed-Forward 3D Models Fail Alone — And How Spatial-IMC Solves It
+
+| Core Component | Module | Engineering Breakthrough |
+|---|---|---|
+| **1. `CGRSB` Spectral Bisection** *(Original 2026 Algorithm)* | [`foundation/cgrsb.py`](spatial_imc/foundation/cgrsb.py) | Discovered that `DA3`'s internal geometric confidence acts as a threshold-free scene-purity detector (`1.01–1.50` mixed vs. `3.05–4.68` pure). Automatically bisects low-confidence clusters via the **Fiedler eigenvector** of $L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$ and accepts splits iff confidence jumps `>= 1.12×`. On `ETs`: **`1.495 → 3.908` (`2.61×` jump)** → **100% pure `[10, 9]` + `3` outliers**, `RRA@15° = 100%`. |
+| **2. Leak-Free Graph Partitioning & Tarjan Cut** | [`foundation/hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py) · [`edge_pruner.py`](spatial_imc/edge_pruner.py) | Combines Leave-One-Dataset-Out (LODO) match-graph edge pruning with **Tarjan weak-bridge cutting** to sever false doppelganger edges before 3D inference—eliminating quadratic cross-scene attention corruption (`6.3×` speedup on `church+theater`). |
+| **3. Topology-Routed `DA3` Dense Lift** | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) | Routes **textured clusters** through sub-pixel Bundle Adjustment → **Pose-Conditioned `DA3-BASE` (`504px`)** for `0.29°` precision + `12×–68×` denser RGB 3D in `1–5s`; routes **textureless/collapsed clusters** (`stairs`) to **Unposed Feed-Forward `DA3`** to rescue `0.00` SfM failures. |
+
+---
+
+## 3. Verified 4-Generation GPU Benchmark & Cluster Results
+
+<div align="center">
+  <img src="docs/assets/foundation_4gen_breakthrough.png" alt="Spatial-IMC v3.5 4-Generation 3D Reconstruction Benchmark" width="100%"/>
+</div>
+
+### Executive Summary · 4-Generation Macro Comparison (`504px` RTX 5070 Ti GPU)
+
+| Generation / Method | Official IMC25 (4-Scene Mean) | Clusterness | `RRA@5°` | Med. Rot Err | Dense 3D Points | GPU Time |
+|---|---:|---:|---:|---:|---:|---:|
+| **Gen 1 (`2016`)** COLMAP SIFT | `41.92` *(1 total collapse)* | `92.2%` | `48.3%` | — | `3,000` *(sparse)* | `74.6s` |
+| **Gen 2 (`2023`)** DINOv2 + ALIKED + LightGlue | `43.80` *(1 total collapse)* | `78.4%` | `60.0%` | — | `5,029` *(sparse)* | `71.5s` |
+| **Gen 3 (`2026`)** Naive `DA3-BASE` (`504px`) | `9.12` *(scene soup)* | `44.1%` | `28.3%` | `47.0°` | `60,000` *(corrupted)* | `10.2s` |
+| **Gen 4a (`2026`)** Graph-Partitioned `DA3` (`504px`) | **`26.33`** (`2.9×↑` vs Naive) | **`78.4%`** | **`57.0%`** | **`6.23°`** (`7.5×↓`) | `135,000` *(clean)* | **`3.4s`** |
+| **Gen 4 Routed Hybrid (`Spatial-IMC v3.5`)** ★ | **`47.17`** (`+5.25` vs COLMAP · **`0` collapses**) | **`78.4%`** | **`57.0%`** | **`0.29°–7.23°`** | **`135,000` (`26.8×↑`)** | **`13.7s`** (`3.0×` faster) |
+
+<details>
+<summary><b>📊 Expand Table A · Full 4-Generation Per-Scene Breakdown (ETs · stairs · haiper · theater+church)</b></summary>
+
+<br/>
 
 | Dataset (`N`) | Generation / Method | Official IMC25 | Clusterness | `RRA@5°` | `RRA@15°` | Med. Rot Err | 3D Points | GPU Time |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -82,11 +109,15 @@ We discovered empirically that **feed-forward 3D foundation models (`Depth Anyth
 | | Gen 3 (`2026`) Naive `DA3-BASE` (504px) | `15.15` | `50.0%` | `7.7%` | `24.0%` | `70.64°` | `60,000` | `29.4s` |
 | | Gen 4a (`2026`) **Graph-Part `DA3-BASE` (504px)** | **`42.70`** (`+27.55`) | **`100.0%`** | `20.6%` | `51.1%` | **`14.28°`** (`5.0×↓`) | `120,000` | **`4.7s`** (`6.3×↑`) |
 | | Gen 4b (`2026`) **Hybrid `BA + DA3` Lift (504px)** | **`54.92`** | **`100.0%`** | `45.2%` | `54.4%` | `5.96°` | **`120,000` (`11.9×↑`)** | **`4.6s`** |
-| **4-Scene Macro Mean** | **Gen 1 → Gen 2 → Gen 3 Naive → Gen 4a Part-DA3 → Gen 4 Routed Hybrid** | **`41.92` → `43.80` → `9.12` → `26.33` → `47.17`** | **`78.4%`** vs `44.1%` naive | **`57.0%`** vs `28.3%` naive | **`68.1%`** vs `49.0%` naive | **`6.23°`** (`7.5×↓`) vs `47.0°` naive | **`135,000`** (`26.8×↑`) | **`13.7s`** (`3.0×` faster!) |
 
 *\*On `ETs`, confidence-gated SIFT+LightGlue (`min_score=0.50`, [E03](experiments/E03_sift_lightglue_gated_050.json)) achieves `70.00` official IMC25 (`+8.67` over SIFT `61.33`), whereas naive `min_score=0.10` ([E02](experiments/E02_sift_lightglue_naive_010.json)) collapses to `36.59` (`-24.75`).*
 
-### Table B · Large-Scale 12/13 Multi-Scene Cluster Results (1,735 Real Images on RTX 5070 Ti)
+</details>
+
+<details>
+<summary><b>🌍 Expand Table B · Large-Scale 12/13 Multi-Scene Cluster Results (1,735 Real Images on RTX 5070 Ti)</b></summary>
+
+<br/>
 
 | IMC25 Dataset | Imgs | COLMAP SIFT (`2016`) | DINOv2 + ALIKED + LightGlue | Reg. Views | IMC25 Gain | Speedup |
 |---|---:|---:|---:|---:|---:|---:|
@@ -106,18 +137,58 @@ We discovered empirically that **feed-forward 3D foundation models (`Depth Anyth
 
 *(Dataset 13/13 `pt_sacrecoeur_trevi_tajmahal` + final 13-scene LODO Edge Pruner CV summary are finishing live and will be synced upon completion.)*
 
+</details>
+
 ---
 
-## 4. Production Full-Stack 3D Studio & Verified End-to-End `.PLY` Export
+## 4. Production Full-Stack 3D Studio & Quickstart
 
-`spatial-imc` is packaged as an installable Python library + Dockerized FastAPI v3.0 3D Studio:
-- **Verified Live End-to-End HTTP Smoke Test**: Uploaded 4 real `ETs` photos to `POST /api/reconstruct (method=da3_foundation)` → async `Depth Anything 3` forward pass in **`1.48s`** (end-to-end **`7.56s`**) → downloaded valid **`2.34 MB` / `60,000`-vertex ASCII `.PLY`** + **`cameras.json` (4 poses)**!
-- **40 / 40 Unit Tests PASS** (`1.9s`), covering exact depth-unprojection inverse math, `CGRSB` Fiedler cut & confidence accept/reject gates, Tarjan weak-bridge pruning, LODO CV, and FastAPI endpoints.
+`spatial-imc` ships as a clean, installable Python package + Dockerized **FastAPI v3.0 3D Diagnostics Studio**:
+
+- **Verified Live End-to-End HTTP Proof:** Uploaded 4 real `ETs` images to `POST /api/reconstruct (method=da3_foundation)` → async `Depth Anything 3` forward pass in **`1.48s`** (end-to-end **`7.56s`**) → downloaded valid **`2.34 MB` / `60,000`-vertex ASCII `.PLY`** + **`cameras.json` (4 poses)**.
+- **40 / 40 Unit Tests PASS** (`1.9s`), covering exact depth-unprojection inverse math, `CGRSB` Fiedler cut & confidence gates, Tarjan weak-bridge pruning, LODO CV, and FastAPI endpoints.
 - **4 / 4 Machine-Checked Experiment Specs PASS** (`spatial-imc check-specs`, including honest negative-control `E02`).
 
 ```bash
+# Install with FastAPI 3D Studio web extras
 pip install -e ".[web]"
+
+# Verify all 40 unit tests & 4 Spec-Gate experiment ledgers
 python -m unittest discover -s tests -v
 spatial-imc check-specs
+
+# Launch the interactive FastAPI 3D Diagnostics Studio (with live .PLY & cameras.json export)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
+
+<details>
+<summary><b>🗂️ Expand Repository Structure & Paper-to-Code SOTA Lineage</b></summary>
+
+<br/>
+
+```text
+spatial-imc/
+├── spatial_imc/
+│   ├── foundation/
+│   │   ├── da3_reconstructor.py    # Depth Anything 3 (ICLR 2026) unposed & pose-conditioned dense lift + .PLY export
+│   │   ├── cgrsb.py                # Original 2026 CGRSB: Confidence-Guided Recursive Spectral Bisection
+│   │   └── hybrid_pipeline.py      # Tarjan weak-bridge graph partitioner & topology-routed hybrid runner
+│   ├── edge_pruner.py              # Leave-One-Dataset-Out (LODO) calibrated match-graph edge pruner
+│   ├── pipeline.py                 # Classical SIFT / ALIKED+LightGlue / pycolmap reconstruction backends
+│   ├── server.py                   # FastAPI v3.0 3D Diagnostics Studio & async job manager
+│   └── cli.py                      # Unified CLI: serve | check-specs | reconstruct
+├── experiments/                    # Machine-checked Spec-Gate JSON ledgers (E01–E04, incl. honest negative E02)
+├── benchmarks/foundation_4gen/     # Verified 504px GPU 4-generation JSON logs & cluster summaries
+├── docs/assets/                    # Hero banner, Nano Banana architecture diagram, 3D turntable GIF & visual proofs
+└── tests/                          # 40 fast unit & API contract tests
+```
+
+| Research Paper / Venue | Core Mechanism | Module in `spatial_imc` |
+|---|---|---|
+| **Depth Anything 3** (ByteDance-Seed, ICLR 2026) | Feed-forward multi-view pose & dense depth + pose-conditioned lift | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) |
+| **VGGT** (Wang et al., CVPR 2025 Best Paper) | Visual Geometry Grounded Transformer & `RRA@5°/15°` evaluation protocol | [`foundation/da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py) |
+| **Normalized Cuts / Spectral Clustering** (Shi & Malik, TPAMI) | Fiedler eigenvector bisection paired with `DA3` geometric confidence (`CGRSB`) | [`foundation/cgrsb.py`](spatial_imc/foundation/cgrsb.py) |
+| **LightGlue & ALIKED** (ICCV 2023 / TCSVT 2023) | Confidence-gated sparse matching & geometric verification | [`pipeline.py`](spatial_imc/pipeline.py) |
+| **COLMAP / Bundle Adjustment** (Schönberger & Frahm, CVPR 2016) | Sub-pixel pose refinement for textured clusters | [`pipeline.py`](spatial_imc/pipeline.py) |
+
+</details>
