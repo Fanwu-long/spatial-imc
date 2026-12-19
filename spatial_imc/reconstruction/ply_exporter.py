@@ -71,11 +71,47 @@ def voxel_downsample_pointcloud(
     return pts_out, cols_out, nrms_out
 
 
+def rescale_camera_record(
+    cam: dict[str, Any],
+    target_w: int,
+    target_h: int,
+) -> dict[str, Any]:
+    """Rescale camera intrinsics ``(fl_x, fl_y, cx, cy, w, h)`` to ``(target_w, target_h)``.
+
+    Preserves exact field-of-view consistency when feed-forward models (e.g. DA3)
+    predict intrinsics at an internal resized resolution while downstream 3DGS /
+    Nerfstudio trainers read the original full-resolution photos.
+    """
+    out = dict(cam)
+    src_w = float(cam.get("w") or target_w)
+    src_h = float(cam.get("h") or target_h)
+    if target_w <= 0 or target_h <= 0 or src_w <= 0 or src_h <= 0:
+        return out
+    if int(round(src_w)) == int(target_w) and int(round(src_h)) == int(target_h):
+        return out
+    sx = float(target_w) / src_w
+    sy = float(target_h) / src_h
+    out["inference_w"] = int(round(src_w))
+    out["inference_h"] = int(round(src_h))
+    out["w"] = int(target_w)
+    out["h"] = int(target_h)
+    if cam.get("fl_x") is not None:
+        out["fl_x"] = round(float(cam["fl_x"]) * sx, 4)
+    if cam.get("fl_y") is not None:
+        out["fl_y"] = round(float(cam["fl_y"]) * sy, 4)
+    if cam.get("cx") is not None:
+        out["cx"] = round(float(cam["cx"]) * sx, 4)
+    if cam.get("cy") is not None:
+        out["cy"] = round(float(cam["cy"]) * sy, 4)
+    return out
+
+
 def export_nerfstudio_transforms(
     cameras: list[dict[str, Any]],
     out_path: Path,
     *,
     image_prefix: str = "images",
+    camera_model: str | None = None,
 ) -> dict[str, Any]:
     """Export camera poses in Nerfstudio / 3DGS ``transforms.json`` convention (OpenGL c2w).
 
@@ -84,6 +120,12 @@ def export_nerfstudio_transforms(
     expected by Nerfstudio, gsplat, and Blender importers.
     """
     cv_to_gl = np.diag([1.0, -1.0, -1.0, 1.0])
+    has_distortion = any(
+        any(cam.get(dk) is not None for dk in ("k1", "k2", "p1", "p2"))
+        for cam in cameras
+    )
+    resolved_model = camera_model or ("OPENCV" if has_distortion else "PINHOLE")
+
     frames: list[dict[str, Any]] = []
     for cam in cameras:
         r_w2c = np.asarray(cam["rotation_matrix"], dtype=np.float64).reshape(3, 3)
@@ -96,13 +138,13 @@ def export_nerfstudio_transforms(
             "file_path": f"{image_prefix}/{cam['image']}" if image_prefix else str(cam["image"]),
             "transform_matrix": [[round(float(v), 6) for v in row] for row in c2w_gl],
         }
-        for key in ("fl_x", "fl_y", "cx", "cy", "w", "h"):
+        for key in ("fl_x", "fl_y", "cx", "cy", "w", "h", "k1", "k2", "p1", "p2"):
             if key in cam and cam[key] is not None:
                 frame[key] = cam[key]
         frames.append(frame)
 
     payload: dict[str, Any] = {
-        "camera_model": "OPENCV",
+        "camera_model": resolved_model,
         "frames": frames,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)

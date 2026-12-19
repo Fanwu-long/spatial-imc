@@ -131,6 +131,7 @@ class PlyAndJobManagerTests(unittest.TestCase):
             self.assertEqual(pub["status"], "completed")
             self.assertTrue(pub["has_ply"])
             self.assertEqual(pub["num_points3d"], 3)
+            mgr.shutdown(wait=True)
 
 
 if __name__ == "__main__":

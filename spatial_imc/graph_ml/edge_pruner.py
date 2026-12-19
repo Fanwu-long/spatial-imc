@@ -150,6 +150,55 @@ class MatchGraphEdgePruner:
         self.intercept = float(clf.intercept_[0])
         return self
 
+    def fit_monotone(
+        self,
+        X: np.ndarray,
+        y: np.ndarray,
+        *,
+        feature_mask: np.ndarray | None = None,
+        lam: float = 0.05,
+    ) -> "MatchGraphEdgePruner":
+        """Fit a physically monotone (non-negative weight) balanced logistic pruner.
+
+        Prevents multicollinearity sign inversions (e.g. negative weights on
+        ``log_inliers`` or ``common_neighbors_jaccard``) observed in unconstrained
+        logistic regression over correlated match-graph features.
+        """
+        from scipy.optimize import minimize
+        from sklearn.preprocessing import StandardScaler
+
+        X_arr = np.asarray(X, dtype=np.float64)
+        y_arr = np.asarray(y, dtype=np.int64)
+        if X_arr.ndim != 2 or X_arr.shape[1] != len(EDGE_FEATURE_NAMES):
+            raise ValueError(f"Expected X shape (M, {len(EDGE_FEATURE_NAMES)}), got {X_arr.shape}")
+        if len(np.unique(y_arr)) < 2:
+            raise ValueError("Need both positive and negative edges to fit")
+
+        scaler = StandardScaler().fit(X_arr)
+        Xs = scaler.transform(X_arr)
+        mask = (
+            np.asarray(feature_mask, dtype=bool)
+            if feature_mask is not None
+            else np.ones(X_arr.shape[1], dtype=bool)
+        )
+        p_pos = float(y_arr.mean())
+        w = np.where(y_arr == 1, 0.5 / max(p_pos, 1e-6), 0.5 / max(1.0 - p_pos, 1e-6))
+
+        def _loss(params: np.ndarray) -> float:
+            b = params[0]
+            coef = params[1:] * mask
+            z = np.clip(Xs @ coef + b, -30.0, 30.0)
+            nll = float(np.mean(w * (np.logaddexp(0.0, z) - y_arr * z)))
+            return nll + 0.5 * float(lam) * float(np.sum(coef ** 2))
+
+        bounds = [(None, None)] + [(0.0, None) if m else (0.0, 0.0) for m in mask]
+        res = minimize(_loss, np.zeros(X_arr.shape[1] + 1, dtype=np.float64), bounds=bounds, method="L-BFGS-B")
+        self.mean = scaler.mean_.astype(np.float64)
+        self.scale = np.where(scaler.scale_ == 0.0, 1.0, scaler.scale_).astype(np.float64)
+        self.intercept = float(res.x[0])
+        self.coef = (res.x[1:] * mask).astype(np.float64)
+        return self
+
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
         if self.mean is None or self.scale is None or self.coef is None:
             raise RuntimeError("MatchGraphEdgePruner is not fitted")

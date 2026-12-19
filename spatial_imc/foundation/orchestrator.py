@@ -41,7 +41,9 @@ from spatial_imc.foundation.hybrid_pipeline import (
     GraphPartitionResult,
     RoutingPolicy,
     _find_bridges,
+    fuse_submap_pointclouds_sim3,
     list_scene_images,
+    merge_overlapping_submap_poses,
     partition_match_graph_to_clusters,
     run_naive_foundation_3d,
     run_routed_hybrid_3d,
@@ -65,6 +67,7 @@ class OrchestratorConfig:
     max_points: int = 60_000
     min_score: float = 0.25
     edge_threshold: float = 0.45
+    weak_bridge_threshold: float = 0.62
     top_k: int = 25
     use_cgrsb: bool = True
     enable_sparse_ba: bool = True
@@ -73,8 +76,13 @@ class OrchestratorConfig:
     pruner_min_rescue_prob: float = 0.20
     pruner_weights_path: Path | None = None
     max_cluster_size: int | None = 64
+    enable_sim3_overlap: bool = True
+    overlap_size: int = 6
+    strict_frontend: bool = False
     binary_ply: bool = True
     sampling_method: str = "voxel"
+    normal_mode: str = "surface"
+    rescale_intrinsics_to_source: bool = True
     export_3dgs: bool = True
     device: str | None = None
 
@@ -92,6 +100,9 @@ class SparseFrontendOutput:
     )
     ba_model_id_by_image: dict[str, str] = field(default_factory=dict)
     ba_sparse_points: int = 0
+    ba_sparse_points_by_model: dict[str, int] = field(default_factory=dict)
+    pruned_edge_probs: dict[tuple[str, str], float] = field(default_factory=dict)
+    pruner_applied: bool = False
     warnings: list[str] = field(default_factory=list)
 
 
@@ -112,6 +123,14 @@ def extract_ba_poses_from_models(
     models_dir: Path,
 ) -> tuple[dict[str, tuple[np.ndarray, np.ndarray, np.ndarray | None]], dict[str, str], int]:
     """Load largest-first non-overlapping COLMAP BA (R, t, K) poses, model IDs & sparse point count."""
+    poses, model_ids, total_pts, _ = extract_ba_poses_with_model_counts(models_dir)
+    return poses, model_ids, total_pts
+
+
+def extract_ba_poses_with_model_counts(
+    models_dir: Path,
+) -> tuple[dict[str, tuple[np.ndarray, np.ndarray, np.ndarray | None]], dict[str, str], int, dict[str, int]]:
+    """Load largest-first COLMAP BA poses, model IDs, total sparse pts & per-model sparse pts."""
     import pycolmap
 
     recs: list[tuple[int, int, Path, Any]] = []
@@ -127,10 +146,12 @@ def extract_ba_poses_from_models(
 
     poses: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray | None]] = {}
     model_ids: dict[str, str] = {}
+    model_pts: dict[str, int] = {}
     total_pts = 0
     for m_idx, (_, n_pts, _, rec) in enumerate(recs):
         total_pts += n_pts
         m_tag = f"ba_model_{m_idx}"
+        model_pts[m_tag] = int(n_pts)
         for img in rec.images.values():
             if img.name in poses:
                 continue
@@ -145,7 +166,7 @@ def extract_ba_poses_from_models(
                 k[0, 2], k[1, 2] = params[1], params[2]
             poses[img.name] = (cfw.rotation.matrix().copy(), cfw.translation.copy(), k)
             model_ids[img.name] = m_tag
-    return poses, model_ids, total_pts
+    return poses, model_ids, total_pts, model_pts
 
 
 def _run_default_sparse_frontend(
@@ -167,7 +188,7 @@ def _run_default_sparse_frontend(
             )
             from spatial_imc.retrieval.dinov2_retriever import VisualRetriever
 
-            retriever = VisualRetriever(device=dev)
+            retriever = VisualRetriever(device=dev, allow_fallback=not cfg.strict_frontend)
             db_path, edge_obs, _ = build_aliked_lightglue_match_db(
                 dataset_name=dataset_name,
                 scene_dir=image_dir,
@@ -179,15 +200,21 @@ def _run_default_sparse_frontend(
                 min_score=cfg.min_score,
                 device=dev,
             )
+            if retriever.backend_name == "histogram_fallback":
+                warnings.append(
+                    f"VisualRetriever silently degraded to color histogram fallback ({retriever.last_error or 'timm unavailable'})."
+                )
 
-            # Two-Pass Clean BA: run connectivity-safe LODO pruning BEFORE COLMAP incremental BA
-            # so cross-scene doppelganger edges never corrupt BA camera poses.
+            # Two-Pass Clean BA: run connectivity-safe LODO pruning ONCE BEFORE COLMAP
+            # incremental BA and cache pruned edge probabilities to avoid double-pruning.
             drop_pairs: set[tuple[str, str]] = set()
+            pruned_weights: dict[tuple[str, str], float] = {}
             cleaned_before_ba = False
             pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
             if cfg.use_connectivity_safe_pruner and edge_obs and pruner_path.is_file():
                 pruner = MatchGraphEdgePruner.load(pruner_path)
                 X = build_edge_feature_matrix(edge_obs)
+                probs = pruner.predict_proba(X)
                 keep_mask = pruner.keep_mask_connectivity_safe(
                     edge_obs,
                     X,
@@ -195,10 +222,14 @@ def _run_default_sparse_frontend(
                     min_node_degree=cfg.pruner_min_node_degree,
                     min_rescue_prob=cfg.pruner_min_rescue_prob,
                 )
-                for obs, kept in zip(edge_obs, keep_mask):
+                for obs, prob, kept in zip(edge_obs, probs, keep_mask):
+                    key = (obs.image0, obs.image1) if obs.image0 < obs.image1 else (obs.image1, obs.image0)
                     if not kept:
-                        key = (obs.image0, obs.image1) if obs.image0 < obs.image1 else (obs.image1, obs.image0)
                         drop_pairs.add(key)
+                    else:
+                        eff = max(float(prob), float(cfg.edge_threshold))
+                        if key not in pruned_weights or eff > pruned_weights[key]:
+                            pruned_weights[key] = eff
                 cleaned_before_ba = True
 
             models_dir, _ = run_pruned_sfm_from_db(
@@ -208,7 +239,7 @@ def _run_default_sparse_frontend(
                 pruned_work_dir=work_dir / "sparse_clean_ba",
                 drop_pairs=drop_pairs,
             )
-            ba_poses, ba_model_ids, ba_pts = extract_ba_poses_from_models(models_dir)
+            ba_poses, ba_model_ids, ba_pts, ba_model_pts = extract_ba_poses_with_model_counts(models_dir)
             edge_weights: dict[tuple[str, str], float] = {}
             for e in edge_obs:
                 key = (e.image0, e.image1) if e.image0 < e.image1 else (e.image1, e.image0)
@@ -216,7 +247,7 @@ def _run_default_sparse_frontend(
                 w = float(min(1.0, (e.inliers / 80.0) * ratio))
                 if key not in edge_weights or w > edge_weights[key]:
                     edge_weights[key] = w
-            edges = sorted(edge_weights.keys())
+            edges = sorted(pruned_weights.keys()) if cleaned_before_ba else sorted(edge_weights.keys())
             return SparseFrontendOutput(
                 frontend_mode="aliked_lightglue_clean_ba" if cleaned_before_ba else "aliked_lightglue_ba",
                 edges=edges,
@@ -225,28 +256,39 @@ def _run_default_sparse_frontend(
                 ba_poses_by_image=ba_poses,
                 ba_model_id_by_image=ba_model_ids,
                 ba_sparse_points=ba_pts,
+                ba_sparse_points_by_model=ba_model_pts,
+                pruned_edge_probs=pruned_weights,
+                pruner_applied=cleaned_before_ba,
                 warnings=warnings,
             )
         except Exception as exc:
+            if cfg.strict_frontend:
+                raise
             warnings.append(f"Sparse ALIKED+BA frontend unavailable ({type(exc).__name__}: {exc}); falling back to DINOv2 retrieval.")
 
     try:
         from spatial_imc.retrieval.dinov2_retriever import VisualRetriever, select_topk_pairs
 
-        retriever = VisualRetriever(device=dev)
+        retriever = VisualRetriever(device=dev, allow_fallback=not cfg.strict_frontend)
         embs = retriever.embed_images([image_dir / n for n in image_names])
+        if retriever.backend_name == "histogram_fallback":
+            warnings.append(
+                f"VisualRetriever degraded to color histogram fallback ({retriever.last_error or 'timm unavailable'})."
+            )
         cands, _ = select_topk_pairs(embs, image_names, top_k=min(15, max(1, len(image_names) - 1)))
         edge_weights = {}
         for c in cands:
             key = (c.name0, c.name1) if c.name0 < c.name1 else (c.name1, c.name0)
             edge_weights[key] = max(edge_weights.get(key, 0.0), float(max(0.0, c.similarity)))
         return SparseFrontendOutput(
-            frontend_mode="dinov2_retrieval_only",
+            frontend_mode="dinov2_retrieval_only" if retriever.backend_name != "histogram_fallback" else "histogram_fallback",
             edges=sorted(edge_weights.keys()),
             edge_weights=edge_weights,
             warnings=warnings,
         )
     except Exception as exc:
+        if cfg.strict_frontend:
+            raise
         warnings.append(f"DINOv2 retrieval unavailable ({type(exc).__name__}: {exc}); falling back to complete graph.")
         edges = []
         edge_weights = {}
@@ -267,7 +309,12 @@ def _apply_lodo_pruner(
     frontend: SparseFrontendOutput,
     cfg: OrchestratorConfig,
 ) -> tuple[list[tuple[str, str]], list[float], dict[tuple[str, str], float], bool]:
-    """Score verified edges with the connectivity-safe LODO pruner when observations exist."""
+    """Score verified edges with the connectivity-safe LODO pruner (reuses cached pass if already run)."""
+    if frontend.pruner_applied and frontend.pruned_edge_probs:
+        edges = sorted(frontend.pruned_edge_probs.keys())
+        scores = [frontend.pruned_edge_probs[e] for e in edges]
+        return edges, scores, dict(frontend.pruned_edge_probs), True
+
     pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
     if (
         cfg.use_connectivity_safe_pruner
@@ -384,8 +431,9 @@ def package_clusters_bundle_zip(
     out_zip_path: Path,
     *,
     manifest: dict[str, Any] | None = None,
+    extra_files: Mapping[str, Path | str] | None = None,
 ) -> str | None:
-    """Package all reconstructed cluster outputs (.PLY, cameras.json, transforms.json, sparse_txt) into a ZIP."""
+    """Package all reconstructed cluster outputs (.PLY, cameras.json, transforms.json, sparse_txt, fused PLY) into a ZIP."""
     if not cluster_results:
         return None
     out_zip_path.parent.mkdir(parents=True, exist_ok=True)
@@ -393,6 +441,10 @@ def package_clusters_bundle_zip(
     with zipfile.ZipFile(out_zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         if manifest is not None:
             zf.writestr("manifest.json", json.dumps(manifest, indent=2, default=str))
+        for arcname, fpath in (extra_files or {}).items():
+            if fpath and Path(fpath).is_file():
+                zf.write(fpath, arcname=arcname)
+                added += 1
         for idx, cl in enumerate(cluster_results):
             cname = str(cl.get("cluster") or f"cluster_{idx}")
             for key, arcname in (
@@ -441,6 +493,8 @@ def run_end_to_end_routed_hybrid(
         max_points=cfg.max_points,
         binary_ply=cfg.binary_ply,
         sampling_method=cfg.sampling_method,
+        normal_mode=cfg.normal_mode,
+        rescale_intrinsics_to_source=cfg.rescale_intrinsics_to_source,
         export_3dgs=cfg.export_3dgs,
     )
 
@@ -477,7 +531,10 @@ def run_end_to_end_routed_hybrid(
         score_threshold=cfg.edge_threshold,
         min_cluster_size=min(3, len(image_names)),
         prune_weak_bridges=True,
+        weak_bridge_threshold=cfg.weak_bridge_threshold,
         max_cluster_size=cfg.max_cluster_size,
+        use_overlap=cfg.enable_sim3_overlap,
+        overlap_size=cfg.overlap_size,
     )
     if not partition.clusters:
         partition.clusters = [list(image_names)]
@@ -494,11 +551,57 @@ def run_end_to_end_routed_hybrid(
         ba_poses_by_image=frontend.ba_poses_by_image or None,
         ba_model_id_by_image=frontend.ba_model_id_by_image or None,
         ba_sparse_points=frontend.ba_sparse_points,
+        ba_sparse_points_by_model=frontend.ba_sparse_points_by_model or None,
         cfg=da3_cfg,
         policy=pol,
         device=cfg.device,
         reconstruct_fn=reconstruct_fn,
     )
+
+    # Wire robust Sim(3) overlapping submap fusion when oversized clusters were split with halo views.
+    sim3_fusion_reports: list[dict[str, Any]] = []
+    fused_ply_path: str | None = None
+    if cfg.enable_sim3_overlap and len(bench.cluster_results) >= 2:
+        has_overlap = False
+        for i in range(len(partition.clusters)):
+            for j in range(i + 1, len(partition.clusters)):
+                if len(set(partition.clusters[i]) & set(partition.clusters[j])) >= 3:
+                    has_overlap = True
+                    break
+            if has_overlap:
+                break
+        if has_overlap:
+            submap_poses_list: list[dict[str, tuple[np.ndarray, np.ndarray]]] = []
+            submap_plys: list[Path] = []
+            for cl in bench.cluster_results:
+                cam_p = cl.get("cameras_path")
+                poses_i: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+                if cam_p and Path(str(cam_p)).is_file():
+                    cam_data = json.loads(Path(str(cam_p)).read_text(encoding="utf-8"))
+                    for rec_c in cam_data.get("cameras", []):
+                        r_m = np.asarray(rec_c["rotation_matrix"], dtype=np.float64).reshape(3, 3)
+                        t_v = np.asarray(rec_c["translation_vector"], dtype=np.float64).reshape(3)
+                        poses_i[str(rec_c["image"])] = (r_m, t_v)
+                submap_poses_list.append(poses_i)
+                submap_plys.append(Path(str(cl["ply_path"])) if cl.get("ply_path") else Path("__missing__"))
+            if all(len(p) >= 3 for p in submap_poses_list):
+                merged_poses, reports = merge_overlapping_submap_poses(submap_poses_list)
+                for rep in reports:
+                    sim3_fusion_reports.append(
+                        {k: v for k, v in rep.items() if k != "sim3"}
+                    )
+                if any(r.get("aligned") and r.get("submap_index", 0) > 0 for r in reports):
+                    for img_n, (r_m, t_v) in merged_poses.items():
+                        preds[img_n] = ("fused_global", r_m, t_v)
+                    fused_ply = out_dir / "fused_global.ply"
+                    n_fused = fuse_submap_pointclouds_sim3(
+                        submap_plys,
+                        [r.get("sim3") for r in reports],
+                        fused_ply,
+                        max_points=max(cfg.max_points * 2, 120_000),
+                    )
+                    if n_fused > 0:
+                        fused_ply_path = str(fused_ply)
 
     _stage("packaging_outputs")
     capture_qa = compute_capture_qa(
@@ -517,9 +620,14 @@ def run_end_to_end_routed_hybrid(
         "dropped_edges": partition.dropped_edges,
         "pruned_weak_bridges": partition.pruned_weak_bridges,
         "num_outliers": len(partition.outliers),
+        "sim3_fusion_reports": sim3_fusion_reports,
+        "fused_ply_path": fused_ply_path,
         "capture_qa": capture_qa,
         "warnings": frontend.warnings,
     }
+    extra_bundle: dict[str, Path | str] = {}
+    if fused_ply_path:
+        extra_bundle["fused_global.ply"] = fused_ply_path
     bundle = package_clusters_bundle_zip(
         bench.cluster_results,
         out_dir / "reconstruction_bundle.zip",
@@ -529,6 +637,7 @@ def run_end_to_end_routed_hybrid(
             "diagnostics": diagnostics,
             "clusters": bench.cluster_results,
         },
+        extra_files=extra_bundle,
     )
     return EndToEndResult(
         benchmark=bench,

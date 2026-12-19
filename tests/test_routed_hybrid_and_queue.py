@@ -150,6 +150,7 @@ class TestHardenedJobManager(unittest.TestCase):
                     break
                 time.sleep(0.05)
             self.assertEqual(mgr.get_job(j1.job_id).status, "completed")
+            mgr.shutdown(wait=True)
 
 
 class TestConnectivitySafePrunerAndBinaryPly(unittest.TestCase):

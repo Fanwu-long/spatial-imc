@@ -222,10 +222,150 @@ def split_cluster_with_overlap(
     return augmented
 
 
+def umeyama_sim3_align_robust(
+    src_points: np.ndarray,
+    dst_points: np.ndarray,
+    *,
+    min_scale: float = 0.05,
+    max_scale: float = 20.0,
+    max_ransac_iters: int = 64,
+    inlier_thresh: float | None = None,
+    seed: int = 42,
+) -> tuple[float, np.ndarray, np.ndarray, int, float]:
+    """Robust RANSAC + Umeyama Sim(3) alignment with scale sanity gating.
+
+    Returns ``(scale, R, t, num_inliers, inlier_rmse)``.
+    """
+    src = np.asarray(src_points, dtype=np.float64).reshape(-1, 3)
+    dst = np.asarray(dst_points, dtype=np.float64).reshape(-1, 3)
+    n = len(src)
+    if n != len(dst) or n < 3:
+        raise ValueError("Robust Umeyama Sim(3) requires >= 3 corresponding 3D points")
+
+    # Estimate adaptive inlier threshold relative to destination scene diameter
+    if inlier_thresh is None:
+        dst_span = float(np.linalg.norm(dst.max(axis=0) - dst.min(axis=0)))
+        thresh = max(1e-3, 0.08 * dst_span)
+    else:
+        thresh = max(1e-6, float(inlier_thresh))
+
+    # Fast exact path when overlap has exactly 3 points
+    if n == 3:
+        s, r, t = umeyama_sim3_align(src, dst)
+        if not np.isfinite(s) or s < min_scale or s > max_scale:
+            raise ValueError(f"Sim(3) scale {s:.4f} outside valid range [{min_scale}, {max_scale}]")
+        err = np.linalg.norm(transform_points_sim3(src, s, r, t) - dst, axis=1)
+        return s, r, t, int(n), float(np.sqrt(np.mean(err**2)))
+
+    rng = np.random.default_rng(seed)
+    best_inliers: np.ndarray | None = None
+    best_rmse = float("inf")
+    best_count = 0
+
+    # Also test full-set fit as first hypothesis (optimal in clean overlap regimes)
+    hypotheses: list[np.ndarray] = [np.arange(n)]
+    for _ in range(max_ransac_iters):
+        hypotheses.append(rng.choice(n, size=3, replace=False))
+
+    for idx in hypotheses:
+        try:
+            s_cand, r_cand, t_cand = umeyama_sim3_align(src[idx], dst[idx])
+        except ValueError:
+            continue
+        if not np.isfinite(s_cand) or s_cand < min_scale or s_cand > max_scale:
+            continue
+        errs = np.linalg.norm(transform_points_sim3(src, s_cand, r_cand, t_cand) - dst, axis=1)
+        inliers = errs <= thresh
+        cnt = int(inliers.sum())
+        if cnt < 3:
+            continue
+        rmse = float(np.sqrt(np.mean(errs[inliers] ** 2)))
+        if cnt > best_count or (cnt == best_count and rmse < best_rmse):
+            best_count = cnt
+            best_rmse = rmse
+            best_inliers = inliers
+
+    if best_inliers is None or best_count < 3:
+        raise ValueError("Robust Umeyama Sim(3) found no valid consensus inlier set")
+
+    s_refit, r_refit, t_refit = umeyama_sim3_align(src[best_inliers], dst[best_inliers])
+    if not np.isfinite(s_refit) or s_refit < min_scale or s_refit > max_scale:
+        raise ValueError(f"Refit Sim(3) scale {s_refit:.4f} outside valid range [{min_scale}, {max_scale}]")
+    final_errs = np.linalg.norm(transform_points_sim3(src[best_inliers], s_refit, r_refit, t_refit) - dst[best_inliers], axis=1)
+    final_rmse = float(np.sqrt(np.mean(final_errs**2)))
+    return float(s_refit), r_refit, t_refit, best_count, final_rmse
+
+
+def fuse_submap_pointclouds_sim3(
+    submap_ply_paths: Sequence[Path],
+    sim3_transforms: Sequence[tuple[float, np.ndarray, np.ndarray] | None],
+    out_ply_path: Path,
+    *,
+    max_points: int = 120_000,
+) -> int:
+    """Fuse aligned submap binary PLY point clouds into one voxel-uniform global Binary PLY."""
+    from spatial_imc.reconstruction.ply_exporter import voxel_downsample_pointcloud, write_binary_ply
+
+    all_pts: list[np.ndarray] = []
+    all_cols: list[np.ndarray] = []
+    all_nrms: list[np.ndarray] = []
+
+    for ply_p, sim3 in zip(submap_ply_paths, sim3_transforms):
+        if sim3 is None or not Path(ply_p).is_file():
+            continue
+        raw = Path(ply_p).read_bytes()
+        marker = b"end_header\n"
+        pos = raw.find(marker)
+        if pos < 0:
+            continue
+        header_txt = raw[:pos].decode("ascii", errors="ignore")
+        if "format binary_little_endian 1.0" not in header_txt:
+            continue
+        n_verts = 0
+        has_nrm = "property float nx" in header_txt
+        for line in header_txt.splitlines():
+            if line.startswith("element vertex "):
+                n_verts = int(line.split()[-1])
+        if n_verts <= 0:
+            continue
+        if has_nrm:
+            dt = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("nx", "<f4"), ("ny", "<f4"), ("nz", "<f4"), ("r", "u1"), ("g", "u1"), ("b", "u1")])
+        else:
+            dt = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("r", "u1"), ("g", "u1"), ("b", "u1")])
+        body = raw[pos + len(marker) :]
+        if len(body) < n_verts * dt.itemsize:
+            continue
+        arr = np.frombuffer(body[: n_verts * dt.itemsize], dtype=dt)
+        pts = np.stack([arr["x"], arr["y"], arr["z"]], axis=1).astype(np.float64)
+        cols = np.stack([arr["r"], arr["g"], arr["b"]], axis=1).astype(np.uint8)
+        scale, r_sim, t_sim = sim3
+        pts_w = transform_points_sim3(pts, scale, r_sim, t_sim).astype(np.float32)
+        all_pts.append(pts_w)
+        all_cols.append(cols)
+        if has_nrm:
+            nrm = np.stack([arr["nx"], arr["ny"], arr["nz"]], axis=1).astype(np.float64)
+            nrm_w = (nrm @ np.asarray(r_sim, dtype=np.float64).T).astype(np.float32)
+            norms = np.linalg.norm(nrm_w, axis=1, keepdims=True)
+            nrm_w = np.where(norms > 1e-6, nrm_w / np.maximum(norms, 1e-6), np.array([[0.0, 0.0, 1.0]], dtype=np.float32))
+            all_nrms.append(nrm_w)
+
+    if not all_pts:
+        return 0
+    pts_m = np.vstack(all_pts)
+    cols_m = np.vstack(all_cols)
+    nrms_m = np.vstack(all_nrms) if len(all_nrms) == len(all_pts) else None
+    pts_ds, cols_ds, nrms_ds = voxel_downsample_pointcloud(pts_m, cols_m, nrms_m, max_points=max_points)
+    return write_binary_ply(out_ply_path, pts_ds, cols_ds, normals=nrms_ds)
+
+
 def merge_overlapping_submap_poses(
     submap_poses_list: Sequence[Mapping[str, tuple[np.ndarray, np.ndarray]]],
+    *,
+    min_scale: float = 0.05,
+    max_scale: float = 20.0,
+    max_rmse_rel: float = 0.25,
 ) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], list[dict[str, Any]]]:
-    """Register overlapping submap w2c camera poses into Submap 0's frame via Umeyama Sim(3)."""
+    """Register overlapping submap w2c camera poses into Submap 0's frame via robust RANSAC Umeyama Sim(3)."""
     if not submap_poses_list:
         return {}, []
 
@@ -238,8 +378,10 @@ def merge_overlapping_submap_poses(
             "submap_index": 0,
             "aligned": True,
             "overlap_views": len(merged),
+            "inliers": len(merged),
             "scale": 1.0,
             "rmse": 0.0,
+            "rejected_reason": None,
             "sim3": (1.0, np.eye(3, dtype=np.float64), np.zeros(3, dtype=np.float64)),
         }
     ]
@@ -263,13 +405,31 @@ def merge_overlapping_submap_poses(
                 dtype=np.float64,
             )
             try:
-                scale, r_sim, t_sim = umeyama_sim3_align(src_centers, dst_centers)
-            except ValueError:
+                scale, r_sim, t_sim, n_inliers, rmse = umeyama_sim3_align_robust(
+                    src_centers,
+                    dst_centers,
+                    min_scale=min_scale,
+                    max_scale=max_scale,
+                )
+            except ValueError as exc:
                 next_remaining.append((idx, sub_poses))
                 continue
 
-            aligned_src = transform_points_sim3(src_centers, scale, r_sim, t_sim)
-            rmse = float(np.sqrt(np.mean(np.sum((aligned_src - dst_centers) ** 2, axis=1))))
+            dst_span = max(1e-6, float(np.linalg.norm(dst_centers.max(axis=0) - dst_centers.min(axis=0))))
+            if rmse / dst_span > max_rmse_rel:
+                reports.append(
+                    {
+                        "submap_index": idx,
+                        "aligned": False,
+                        "overlap_views": len(shared),
+                        "inliers": n_inliers,
+                        "scale": round(scale, 6),
+                        "rmse": round(rmse, 6),
+                        "rejected_reason": f"rmse_too_high ({rmse / dst_span:.3f} > {max_rmse_rel})",
+                        "sim3": None,
+                    }
+                )
+                continue
 
             for name, (r_w2c, t_w2c) in sub_poses.items():
                 if name in merged:
@@ -287,8 +447,10 @@ def merge_overlapping_submap_poses(
                     "submap_index": idx,
                     "aligned": True,
                     "overlap_views": len(shared),
+                    "inliers": n_inliers,
                     "scale": round(scale, 6),
                     "rmse": round(rmse, 6),
+                    "rejected_reason": None,
                     "sim3": (scale, r_sim, t_sim),
                 }
             )
@@ -301,8 +463,10 @@ def merge_overlapping_submap_poses(
                 "submap_index": idx,
                 "aligned": False,
                 "overlap_views": len(set(merged.keys()) & set(sub_poses.keys())),
+                "inliers": 0,
                 "scale": None,
                 "rmse": None,
+                "rejected_reason": "insufficient_overlap_or_degenerate",
                 "sim3": None,
             }
         )
@@ -319,6 +483,8 @@ def partition_match_graph_to_clusters(
     prune_weak_bridges: bool = True,
     weak_bridge_threshold: float = 0.78,
     max_cluster_size: int | None = None,
+    use_overlap: bool = False,
+    overlap_size: int = 6,
 ) -> GraphPartitionResult:
     """Partition an unstructured image graph into pure scene clusters + outliers.
 
@@ -400,9 +566,18 @@ def partition_match_graph_to_clusters(
             outliers.extend(comp)
             continue
         if max_cluster_size is not None and len(comp) > max_cluster_size:
-            sub_chunks = _split_oversized_component_spectrally(
-                comp, edge_score_map, max_cluster_size, min_cluster_size
-            )
+            if use_overlap and overlap_size > 0:
+                sub_chunks = split_cluster_with_overlap(
+                    comp,
+                    edge_score_map,
+                    max_cluster_size=max_cluster_size,
+                    overlap_size=overlap_size,
+                    min_cluster_size=min_cluster_size,
+                )
+            else:
+                sub_chunks = _split_oversized_component_spectrally(
+                    comp, edge_score_map, max_cluster_size, min_cluster_size
+                )
             for chunk in sorted(sub_chunks, key=lambda c: (-len(c), c[0])):
                 if len(chunk) >= min_cluster_size:
                     clusters.append(chunk)
@@ -571,6 +746,7 @@ def run_routed_hybrid_3d(
     ba_poses_by_image: Mapping[str, tuple[np.ndarray, np.ndarray, np.ndarray | None]] | None = None,
     ba_model_id_by_image: Mapping[str, str] | None = None,
     ba_sparse_points: int = 0,
+    ba_sparse_points_by_model: Mapping[str, int] | None = None,
     cfg: DA3Config | None = None,
     policy: RoutingPolicy | None = None,
     device: str | None = None,
@@ -597,15 +773,19 @@ def run_routed_hybrid_3d(
     images = list_scene_images(image_dir)
     by_name = {p.name: p for p in images}
 
-    def _select_coherent_ba_views(c_paths: list[Path]) -> list[Path]:
+    def _select_coherent_ba_views(c_paths: list[Path]) -> tuple[list[Path], int]:
         ba_present = [p for p in c_paths if ba_poses_by_image and p.name in ba_poses_by_image]
-        if ba_present and ba_model_id_by_image:
+        if not ba_present:
+            return [], 0
+        if ba_model_id_by_image:
             by_model: dict[str, list[Path]] = {}
             for p in ba_present:
                 mid = ba_model_id_by_image.get(p.name, "model_0")
                 by_model.setdefault(mid, []).append(p)
-            ba_present = max(by_model.values(), key=len)
-        return ba_present
+            best_mid, ba_present = max(by_model.items(), key=lambda kv: len(kv[1]))
+            if ba_sparse_points_by_model and best_mid in ba_sparse_points_by_model:
+                return ba_present, int(ba_sparse_points_by_model[best_mid])
+        return ba_present, int(ba_sparse_points)
 
     # Route BA-coherent clusters directly to Path A BEFORE invoking CGRSB so
     # well-reconstructed textured clusters do not waste GPU forward passes or get
@@ -617,11 +797,11 @@ def run_routed_hybrid_3d(
             work_items.append((list(cl), "outliers", [], None))
             continue
 
-        ba_present = _select_coherent_ba_views(c_paths)
+        ba_present, model_sparse_pts = _select_coherent_ba_views(c_paths)
         use_path_a = should_route_pose_conditioned(
             registered_images=len(ba_present),
             cluster_size=len(c_paths),
-            sparse_points3d=ba_sparse_points,
+            sparse_points3d=model_sparse_pts,
             policy=pol,
         )
         if use_path_a and len(ba_present) >= 2:
@@ -654,11 +834,11 @@ def run_routed_hybrid_3d(
             )
             for c_item in cgrsb_out:
                 sub_paths = [by_name[n] for n in c_item.image_names if n in by_name]
-                sub_ba = _select_coherent_ba_views(sub_paths)
+                sub_ba, sub_sparse_pts = _select_coherent_ba_views(sub_paths)
                 sub_path_a = should_route_pose_conditioned(
                     registered_images=len(sub_ba),
                     cluster_size=len(sub_paths),
-                    sparse_points3d=ba_sparse_points,
+                    sparse_points3d=sub_sparse_pts,
                     policy=pol,
                 )
                 if sub_path_a and len(sub_ba) >= 2:

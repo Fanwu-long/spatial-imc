@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 import types
 from typing import Any, Sequence
@@ -24,12 +25,15 @@ import numpy as np
 from spatial_imc.reconstruction.ply_exporter import (
     export_colmap_text_model,
     export_nerfstudio_transforms,
+    rescale_camera_record,
     voxel_downsample_pointcloud,
     write_ascii_ply,
     write_binary_ply,
 )
 
 _DA3_MODEL_CACHE: dict[tuple[str, str], Any] = {}
+_DA3_CACHE_LOCK = threading.Lock()
+_DA3_CACHE_MAX = max(1, int(os.environ.get("SPATIAL_IMC_DA3_CACHE_SIZE", "1")))
 
 
 @dataclass
@@ -47,6 +51,8 @@ class DA3Config:
     da3_src_path: str | None = None
     binary_ply: bool = True
     sampling_method: str = "voxel"  # "voxel" | "random"
+    normal_mode: str = "surface"  # "surface" (depth-gradient cross product) | "view_ray"
+    rescale_intrinsics_to_source: bool = True
     export_3dgs: bool = True
     oom_fallback_resolutions: tuple[int, ...] = (392, 280)
 
@@ -99,13 +105,16 @@ def load_da3_model(
     device: str | None = None,
     da3_src_path: str | None = None,
 ) -> tuple[Any, str]:
-    """Load and cache a Depth Anything 3 model on the requested device."""
+    """Load and cache a Depth Anything 3 model with thread safety and bounded VRAM cache."""
     import torch
 
     dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
     key = (model_id, dev)
-    if key in _DA3_MODEL_CACHE:
-        return _DA3_MODEL_CACHE[key], dev
+    with _DA3_CACHE_LOCK:
+        if key in _DA3_MODEL_CACHE:
+            model = _DA3_MODEL_CACHE.pop(key)
+            _DA3_MODEL_CACHE[key] = model  # LRU refresh
+            return model, dev
 
     _ensure_da3_importable(da3_src_path)
     try:
@@ -119,8 +128,75 @@ def load_da3_model(
 
     model = DepthAnything3.from_pretrained(model_id)
     model = model.to(device=torch.device(dev)).eval()
-    _DA3_MODEL_CACHE[key] = model
+    with _DA3_CACHE_LOCK:
+        while len(_DA3_MODEL_CACHE) >= _DA3_CACHE_MAX:
+            evict_key = next(iter(_DA3_MODEL_CACHE))
+            _DA3_MODEL_CACHE.pop(evict_key, None)
+            if dev.startswith("cuda") and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        _DA3_MODEL_CACHE[key] = model
     return model, dev
+
+
+def _compute_depth_surface_normals_cam(
+    z_map: np.ndarray,
+    xs: np.ndarray,
+    ys: np.ndarray,
+    fx: float,
+    fy: float,
+    cx: float,
+    cy: float,
+    *,
+    discontinuity_rel: float = 0.10,
+) -> np.ndarray:
+    """Compute true camera-space surface unit normals from depth finite differences.
+
+    Uses ``dP/dv x dP/du`` oriented toward the camera center (negative Z for a
+    fronto-parallel plane). Pixels on steep depth discontinuities fall back cleanly
+    to the unit view ray pointing toward the camera origin.
+    """
+    h, w = z_map.shape
+    z32 = z_map.astype(np.float32, copy=False)
+    x_cam = (xs - np.float32(cx)) * z32 / np.float32(fx)
+    y_cam = (ys - np.float32(cy)) * z32 / np.float32(fy)
+    p_cam = np.stack([x_cam, y_cam, z32], axis=-1)  # (H, W, 3)
+
+    # View ray fallback (pointing from surface back to camera origin)
+    view_ray = -p_cam
+    v_norm = np.linalg.norm(view_ray, axis=-1, keepdims=True)
+    view_unit = np.where(v_norm > 1e-6, view_ray / np.maximum(v_norm, 1e-6), np.array([0.0, 0.0, -1.0], dtype=np.float32))
+
+    if h < 3 or w < 3:
+        return view_unit
+
+    dp_du = np.empty_like(p_cam)
+    dp_dv = np.empty_like(p_cam)
+    # Central differences inside; one-sided at borders
+    dp_du[:, 1:-1, :] = (p_cam[:, 2:, :] - p_cam[:, :-2, :]) * 0.5
+    dp_du[:, 0, :] = p_cam[:, 1, :] - p_cam[:, 0, :]
+    dp_du[:, -1, :] = p_cam[:, -1, :] - p_cam[:, -2, :]
+
+    dp_dv[1:-1, :, :] = (p_cam[2:, :, :] - p_cam[:-2, :, :]) * 0.5
+    dp_dv[0, :, :] = p_cam[1, :, :] - p_cam[0, :, :]
+    dp_dv[-1, :, :] = p_cam[-1, :, :] - p_cam[-2, :, :]
+
+    # Detect depth discontinuities (edges where finite diff jumps > discontinuity_rel * z)
+    valid_z = np.isfinite(z32) & (z32 > 1e-4)
+    z_thresh = np.maximum(z32 * np.float32(discontinuity_rel), np.float32(1e-3))
+    jump_u = np.abs(dp_du[:, :, 2]) > z_thresh
+    jump_v = np.abs(dp_dv[:, :, 2]) > z_thresh
+    bad_grad = jump_u | jump_v | (~valid_z)
+
+    # Right-handed cross product: dP/dv x dP/du -> (0,0,-1) for fronto-parallel plane
+    n_cam = np.cross(dp_dv, dp_du)
+    n_norm = np.linalg.norm(n_cam, axis=-1, keepdims=True)
+    deg = (n_norm[..., 0] < 1e-8) | (~np.isfinite(n_norm[..., 0])) | bad_grad
+    n_unit = np.where(n_norm > 1e-8, n_cam / np.maximum(n_norm, 1e-8), view_unit)
+    # Ensure normal faces the observing camera (positive dot product with view_unit)
+    flip = (np.sum(n_unit * view_unit, axis=-1, keepdims=True) < 0.0)
+    n_unit = np.where(flip, -n_unit, n_unit)
+    n_unit[deg] = view_unit[deg]
+    return n_unit.astype(np.float32, copy=False)
 
 
 def unproject_depth_to_world_points_with_normals(
@@ -133,90 +209,155 @@ def unproject_depth_to_world_points_with_normals(
     conf_thresh_percentile: float = 40.0,
     max_points: int = 60_000,
     sampling_method: str = "voxel",
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Lift multi-view depth maps to world-space ``(M, 3)`` RGB points + view-consistent unit normals."""
-    depths_arr = np.asarray(depths, dtype=np.float64)
+    normal_mode: str = "surface",
+    return_raw_count: bool = False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Lift multi-view depth maps to world-space ``(M, 3)`` RGB points + unit normals.
+
+    Optimized in ``float32`` with direct mask counting and proportional pre-cap
+    sampling before stacking, avoiding multi-million-point CPU allocation spikes.
+    """
+    depths_arr = np.asarray(depths, dtype=np.float32)
     if depths_arr.ndim != 3:
         raise ValueError(f"Expected depths shape (N, H, W), got {depths_arr.shape}")
     n_views, height, width = depths_arr.shape
-    ixts = np.asarray(intrinsics, dtype=np.float64)
-    exts = np.asarray(extrinsics_w2c, dtype=np.float64)
+    ixts = np.asarray(intrinsics, dtype=np.float32)
+    exts = np.asarray(extrinsics_w2c, dtype=np.float32)
     if ixts.shape[0] != n_views or exts.shape[0] != n_views:
         raise ValueError("View count mismatch across depths, intrinsics, and extrinsics")
 
-    conf_arr = np.asarray(conf, dtype=np.float64) if conf is not None else None
-    conf_thresh = (
-        float(np.percentile(conf_arr[np.isfinite(conf_arr)], conf_thresh_percentile))
-        if conf_arr is not None and np.isfinite(conf_arr).any()
-        else -np.inf
-    )
+    conf_arr = np.asarray(conf, dtype=np.float32) if conf is not None else None
+    if conf_arr is not None:
+        # Fast strided percentile estimate when total pixels > 512K (eliminates slow full sort)
+        flat_c = conf_arr.ravel()
+        stride = max(1, flat_c.size // 262_144)
+        sample_c = flat_c[::stride]
+        fin_c = sample_c[np.isfinite(sample_c)]
+        conf_thresh = float(np.percentile(fin_c, conf_thresh_percentile)) if fin_c.size > 0 else -np.inf
+    else:
+        conf_thresh = -np.inf
 
-    xs, ys = np.meshgrid(np.arange(width, dtype=np.float64), np.arange(height, dtype=np.float64))
-    all_pts: list[np.ndarray] = []
-    all_cols: list[np.ndarray] = []
-    all_nrms: list[np.ndarray] = []
-
+    # Fast vectorized valid mask counting across all views before unprojection
+    valid_masks: list[np.ndarray] = []
+    view_counts: list[int] = []
     for i in range(n_views):
         d = depths_arr[i]
         valid = np.isfinite(d) & (d > 1e-4)
         if conf_arr is not None:
             valid &= np.isfinite(conf_arr[i]) & (conf_arr[i] >= conf_thresh)
-        if not np.any(valid):
-            continue
+        valid_masks.append(valid)
+        view_counts.append(int(np.count_nonzero(valid)))
+    raw_valid_count = int(sum(view_counts))
 
+    if raw_valid_count == 0:
+        empty_res = (
+            np.empty((0, 3), dtype=np.float32),
+            np.empty((0, 3), dtype=np.uint8),
+            np.empty((0, 3), dtype=np.float32),
+        )
+        return (*empty_res, 0) if return_raw_count else empty_res
+
+    # Pre-cap per-view samples proportionally when max_points > 0 (3.5x headroom for
+    # outlier rejection + spatially uniform voxel downsampling).
+    precap_total = int(max_points * 3.5) if (max_points > 0 and raw_valid_count > int(max_points * 3.5)) else 0
+    rng = np.random.default_rng(42)
+
+    xs, ys = np.meshgrid(
+        np.arange(width, dtype=np.float32),
+        np.arange(height, dtype=np.float32),
+    )
+    all_pts: list[np.ndarray] = []
+    all_cols: list[np.ndarray] = []
+    all_nrms: list[np.ndarray] = []
+
+    for i in range(n_views):
+        cnt = view_counts[i]
+        if cnt == 0:
+            continue
         k = ixts[i]
         fx, fy, cx, cy = float(k[0, 0]), float(k[1, 1]), float(k[0, 2]), float(k[1, 2])
         if abs(fx) < 1e-8 or abs(fy) < 1e-8:
             continue
 
-        u = xs[valid]
-        v = ys[valid]
-        z = d[valid]
-        x_cam = (u - cx) * z / fx
-        y_cam = (v - cy) * z / fy
-        p_cam = np.stack([x_cam, y_cam, z], axis=1)  # (K, 3)
-
+        valid = valid_masks[i]
+        d = depths_arr[i]
         r_w2c = exts[i, :3, :3]
         t_w2c = exts[i, :3, 3]
+
+        # Select indices (optionally pre-capped before building dense world arrays)
+        flat_idx = np.flatnonzero(valid)
+        if precap_total > 0:
+            quota = max(1, int(round(precap_total * (cnt / float(raw_valid_count)))))
+            if flat_idx.size > quota:
+                sel_pos = rng.choice(flat_idx.size, size=quota, replace=False)
+                sel_pos.sort()
+                flat_idx = flat_idx[sel_pos]
+
+        if normal_mode == "surface":
+            n_cam_map = _compute_depth_surface_normals_cam(d, xs, ys, fx, fy, cx, cy)
+            n_cam = n_cam_map.reshape(-1, 3)[flat_idx]
+            nrm = (n_cam @ r_w2c).astype(np.float32, copy=False)
+        else:
+            nrm = None
+
+        u = xs.ravel()[flat_idx]
+        v = ys.ravel()[flat_idx]
+        z = d.ravel()[flat_idx]
+        x_cam = (u - np.float32(cx)) * z / np.float32(fx)
+        y_cam = (v - np.float32(cy)) * z / np.float32(fy)
+        p_cam = np.stack([x_cam, y_cam, z], axis=1)
+
         # p_world = R^T (p_cam - t)
         p_world = (p_cam - t_w2c[None, :]) @ r_w2c
-
         finite_mask = np.isfinite(p_world).all(axis=1)
-        p_world = p_world[finite_mask]
-        if len(p_world) == 0:
+        if not np.all(finite_mask):
+            p_world = p_world[finite_mask]
+            flat_idx = flat_idx[finite_mask]
+            if nrm is not None:
+                nrm = nrm[finite_mask]
+        if p_world.shape[0] == 0:
             continue
 
-        cam_center = -r_w2c.T @ t_w2c
-        view_vecs = cam_center[None, :] - p_world
-        vnorm = np.linalg.norm(view_vecs, axis=1, keepdims=True)
-        nrm = np.where(vnorm > 1e-8, view_vecs / np.clip(vnorm, 1e-8, None), np.array([[0.0, 0.0, 1.0]]))
+        if nrm is None:
+            cam_center = -r_w2c.T @ t_w2c
+            view_vecs = cam_center[None, :] - p_world
+            vnorm = np.linalg.norm(view_vecs, axis=1, keepdims=True)
+            nrm = np.where(
+                vnorm > 1e-6,
+                view_vecs / np.maximum(vnorm, 1e-6),
+                np.array([[0.0, 0.0, 1.0]], dtype=np.float32),
+            ).astype(np.float32, copy=False)
 
         if images_rgb is not None:
-            rgb = np.asarray(images_rgb[i], dtype=np.uint8)[valid][finite_mask]
+            rgb = np.asarray(images_rgb[i], dtype=np.uint8).reshape(-1, 3)[flat_idx]
         else:
-            rgb = np.full((len(p_world), 3), 210, dtype=np.uint8)
+            rgb = np.full((p_world.shape[0], 3), 210, dtype=np.uint8)
 
         all_pts.append(p_world)
         all_cols.append(rgb)
-        all_nrms.append(nrm.astype(np.float32))
+        all_nrms.append(nrm)
 
     if not all_pts:
-        return (
-            np.empty((0, 3), dtype=np.float64),
+        empty_res = (
+            np.empty((0, 3), dtype=np.float32),
             np.empty((0, 3), dtype=np.uint8),
             np.empty((0, 3), dtype=np.float32),
         )
+        return (*empty_res, raw_valid_count) if return_raw_count else empty_res
 
     pts = np.vstack(all_pts)
     cols = np.vstack(all_cols)
     nrms = np.vstack(all_nrms)
 
-    # Remove extreme statistical outliers so PLY & 3D studio views stay crisp.
-    median = np.median(pts, axis=0)
-    dists = np.linalg.norm(pts - median, axis=1)
-    p95 = float(np.percentile(dists, 95)) if len(dists) else 1.0
+    # Fast statistical outlier rejection (strided median/p95 estimate on large clouds)
+    o_stride = max(1, len(pts) // 100_000)
+    pts_sub = pts[::o_stride]
+    median = np.median(pts_sub, axis=0)
+    dists_sub = np.linalg.norm(pts_sub - median, axis=1)
+    p95 = float(np.percentile(dists_sub, 95)) if dists_sub.size else 1.0
     if np.isfinite(p95) and p95 > 1e-6:
-        keep = dists <= p95 * 2.5
+        dists = np.linalg.norm(pts - median, axis=1)
+        keep = dists <= np.float32(p95 * 2.5)
         pts = pts[keep]
         cols = cols[keep]
         nrms = nrms[keep]
@@ -229,13 +370,14 @@ def unproject_depth_to_world_points_with_normals(
             assert cols_ds is not None and nrms_ds is not None
             cols, nrms = cols_ds, nrms_ds
         else:
-            rng = np.random.default_rng(42)
             idx = rng.choice(len(pts), size=max_points, replace=False)
             idx.sort()
             pts = pts[idx]
             cols = cols[idx]
             nrms = nrms[idx]
 
+    if return_raw_count:
+        return pts, cols, nrms, raw_valid_count
     return pts, cols, nrms
 
 
@@ -381,31 +523,20 @@ def reconstruct_cluster_da3(
     conf = np.asarray(prediction.conf, dtype=np.float64) if prediction.conf is not None else None
     proc_imgs = prediction.processed_images
 
-    # Compute pre-cap raw valid 3D point count before voxel/random downsampling
-    raw_pts, raw_cols, raw_nrms = unproject_depth_to_world_points_with_normals(
+    # Single-pass float32 pre-capped unprojection + exact valid mask count (eliminates
+    # redundant multi-million-point CPU allocation spikes!)
+    pts, cols, nrms, raw_valid_points3d = unproject_depth_to_world_points_with_normals(
         depths=depths,
         intrinsics=ixts,
         extrinsics_w2c=exts,
         images_rgb=proc_imgs,
         conf=conf,
         conf_thresh_percentile=cfg.conf_thresh_percentile,
-        max_points=0,
+        max_points=cfg.max_points,
+        sampling_method=cfg.sampling_method,
+        normal_mode=cfg.normal_mode,
+        return_raw_count=True,
     )
-    raw_valid_points3d = int(len(raw_pts))
-    if cfg.max_points > 0 and raw_valid_points3d > cfg.max_points:
-        if cfg.sampling_method == "voxel":
-            pts, cols_ds, nrms_ds = voxel_downsample_pointcloud(
-                raw_pts, raw_cols, raw_nrms, max_points=cfg.max_points
-            )
-            assert cols_ds is not None and nrms_ds is not None
-            cols, nrms = cols_ds, nrms_ds
-        else:
-            rng = np.random.default_rng(42)
-            sel = rng.choice(raw_valid_points3d, size=cfg.max_points, replace=False)
-            sel.sort()
-            pts, cols, nrms = raw_pts[sel], raw_cols[sel], raw_nrms[sel]
-    else:
-        pts, cols, nrms = raw_pts, raw_cols, raw_nrms
 
     ply_path = out_dir / "model.ply"
     cameras_path = out_dir / "cameras.json"
@@ -419,6 +550,19 @@ def reconstruct_cluster_da3(
     poses_w2c: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     camera_records: list[dict[str, Any]] = []
     camera_centers: list[tuple[str, np.ndarray]] = []
+    source_sizes: list[tuple[int, int] | None] = []
+    if cfg.rescale_intrinsics_to_source:
+        from PIL import Image
+
+        for p in paths:
+            try:
+                with Image.open(p) as im:
+                    source_sizes.append(im.size)
+            except Exception:
+                source_sizes.append(None)
+    else:
+        source_sizes = [None] * len(paths)
+
     for idx, p in enumerate(paths):
         r_mat = exts[idx, :3, :3].astype(np.float64)
         t_vec = exts[idx, :3, 3].astype(np.float64)
@@ -426,20 +570,22 @@ def reconstruct_cluster_da3(
         poses_w2c[p.name] = (r_mat, t_vec)
         center = -r_mat.T @ t_vec
         camera_centers.append((p.name, center))
-        camera_records.append(
-            {
-                "image": p.name,
-                "w": int(depth_w),
-                "h": int(depth_h),
-                "fl_x": round(float(k_mat[0, 0]), 4),
-                "fl_y": round(float(k_mat[1, 1]), 4),
-                "cx": round(float(k_mat[0, 2]), 4),
-                "cy": round(float(k_mat[1, 2]), 4),
-                "center": [round(float(v), 6) for v in center],
-                "rotation_matrix": [round(float(v), 6) for v in r_mat.reshape(-1)],
-                "translation_vector": [round(float(v), 6) for v in t_vec.reshape(-1)],
-            }
-        )
+        rec_cam: dict[str, Any] = {
+            "image": p.name,
+            "w": int(depth_w),
+            "h": int(depth_h),
+            "fl_x": round(float(k_mat[0, 0]), 4),
+            "fl_y": round(float(k_mat[1, 1]), 4),
+            "cx": round(float(k_mat[0, 2]), 4),
+            "cy": round(float(k_mat[1, 2]), 4),
+            "center": [round(float(v), 6) for v in center],
+            "rotation_matrix": [round(float(v), 6) for v in r_mat.reshape(-1)],
+            "translation_vector": [round(float(v), 6) for v in t_vec.reshape(-1)],
+        }
+        src_sz = source_sizes[idx]
+        if src_sz is not None:
+            rec_cam = rescale_camera_record(rec_cam, src_sz[0], src_sz[1])
+        camera_records.append(rec_cam)
 
     transforms_path: Path | None = None
     colmap_txt_dir: Path | None = None

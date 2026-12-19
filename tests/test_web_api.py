@@ -248,6 +248,8 @@ class WebApiTests(unittest.TestCase):
 
                 status, body = _get(app, "/api/jobs/job_multi_01/bundle.zip")
                 self.assertEqual(status, 200)
+                if hasattr(app.state, "job_manager"):
+                    app.state.job_manager.shutdown(wait=True)
                 self.assertTrue(body.startswith(b"PK"))
 
                 status, _ = _get(app, "/api/jobs/job_multi_01/clusters/9/export.ply")

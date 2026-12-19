@@ -89,6 +89,19 @@ def fiedler_normalized_cut_bisect(
     return left_names, right_names, best_ncut
 
 
+def default_conf_trigger(model_id: str, process_res: int) -> float:
+    """Estimate conservative CGRSB trigger threshold scaled to DA3 backbone and resolution."""
+    mid = model_id.lower()
+    base = 2.4
+    if "small" in mid:
+        base = 2.2
+    elif "large" in mid or "giant" in mid:
+        base = 2.7
+    if process_res <= 392:
+        base *= 0.90
+    return round(base, 3)
+
+
 def confidence_guided_spectral_bisect(
     image_dir: Path,
     names: Sequence[str],
@@ -97,14 +110,16 @@ def confidence_guided_spectral_bisect(
     cfg: DA3Config | None = None,
     *,
     device: str | None = None,
-    conf_trigger: float = 2.4,
+    conf_trigger: float | None = None,
     min_conf_gain_ratio: float = 1.12,
+    max_ncut_to_probe: float = 0.85,
     min_side: int = 5,
     max_depth: int = 2,
     reconstructor: Callable[[Sequence[Path], Path], DA3ReconstructionResult] | None = None,
 ) -> list[CGRSBCluster]:
-    """Recursively bisect low-confidence clusters iff DA3 geometric confidence jumps."""
+    """Recursively bisect low-confidence clusters iff NCut is separable AND DA3 confidence jumps."""
     cfg = cfg or DA3Config()
+    eff_trigger = float(conf_trigger) if conf_trigger is not None else default_conf_trigger(cfg.model_id, cfg.process_res)
     all_names = list(names)
     idx_map = {n: i for i, n in enumerate(all_names)}
     aff_full = np.asarray(affinity, dtype=np.float64)
@@ -118,7 +133,7 @@ def confidence_guided_spectral_bisect(
     def _recurse(sub_names: list[str], depth: int, tag: str, precomputed: DA3ReconstructionResult | None = None) -> list[CGRSBCluster]:
         res = precomputed if precomputed is not None else _run_one(sub_names, tag)
         c_parent = float(res.mean_confidence or 0.0)
-        if depth >= max_depth or c_parent >= conf_trigger or len(sub_names) < 2 * min_side:
+        if depth >= max_depth or c_parent >= eff_trigger or len(sub_names) < 2 * min_side:
             return [CGRSBCluster(tag=tag, image_names=sorted(sub_names), result=res)]
 
         sub_idx = [idx_map[n] for n in sub_names]
@@ -127,7 +142,12 @@ def confidence_guided_spectral_bisect(
         )
         if split is None:
             return [CGRSBCluster(tag=tag, image_names=sorted(sub_names), result=res)]
-        left_names, right_names, _ = split
+        left_names, right_names, ncut_val = split
+
+        # Pre-filter: skip speculative DA3 child probes on tightly coupled homogeneous graphs
+        # (prevents wasting 3x-7x GPU forward passes on textureless single scenes like `stairs`).
+        if ncut_val > max_ncut_to_probe:
+            return [CGRSBCluster(tag=tag, image_names=sorted(sub_names), result=res)]
 
         res_l = _run_one(left_names, f"{tag}_L")
         res_r = _run_one(right_names, f"{tag}_R")

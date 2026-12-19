@@ -17,19 +17,34 @@ import uuid
 
 MAX_FILE_BYTES = 20 * 1024 * 1024      # 20 MB per uploaded image
 MAX_JOB_BYTES = 150 * 1024 * 1024      # 150 MB total per job
+MAX_IMAGE_PIXELS = 40_000_000          # 40 MP cap (decompression bomb defense)
 
 _VALID_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
 
 
-def verify_image_bytes(payload: bytes, filename: str = "upload") -> None:
-    """Validate that raw uploaded bytes decode as a genuine image (rejects spoofed files)."""
+def verify_image_bytes(
+    payload: bytes,
+    filename: str = "upload",
+    *,
+    max_pixels: int = MAX_IMAGE_PIXELS,
+) -> None:
+    """Validate that raw uploaded bytes decode as a genuine image within safe pixel bounds."""
     from PIL import Image
 
     if not payload:
         raise ValueError(f"File '{filename}' is empty")
     try:
         with Image.open(BytesIO(payload)) as im:
+            w, h = im.size
+            if w <= 0 or h <= 0:
+                raise ValueError(f"Invalid image dimensions: {w}x{h}")
+            if w * h > max_pixels:
+                raise ValueError(
+                    f"File '{filename}' dimensions ({w}x{h} = {w * h:,} px) exceed max_pixels={max_pixels:,}"
+                )
             im.verify()
+    except ValueError:
+        raise
     except Exception as exc:
         raise ValueError(f"File '{filename}' is not a valid image: {exc}") from exc
 
@@ -123,15 +138,21 @@ class ReconstructionJobManager:
         self.max_file_bytes = max_file_bytes
         self.max_job_bytes = max_job_bytes
         self._lock = threading.Lock()
+        self.gpu_lock = threading.Lock()
         self._jobs: dict[str, ReconstructionJob] = {}
+        self._cancelled: set[str] = set()
+        self._db_conn = sqlite3.connect(str(self.db_path), timeout=15.0, check_same_thread=False)
+        self._db_conn.execute("PRAGMA journal_mode=WAL;")
+        self._db_conn.execute("PRAGMA synchronous=NORMAL;")
+        self._db_conn.execute("PRAGMA busy_timeout=15000;")
         self._init_db()
         self._load_persisted_jobs()
         # Single worker guarantees GPU reconstruction runs serially (prevents concurrent VRAM OOM).
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="imc-gpu-worker")
 
     def _init_db(self) -> None:
-        with closing(sqlite3.connect(str(self.db_path))) as conn:
-            conn.execute(
+        with self._lock:
+            self._db_conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS jobs (
                     job_id TEXT PRIMARY KEY,
@@ -141,42 +162,40 @@ class ReconstructionJobManager:
                 )
                 """
             )
-            conn.commit()
+            self._db_conn.commit()
 
     def _persist_job_locked(self, job: ReconstructionJob) -> None:
-        with closing(sqlite3.connect(str(self.db_path))) as conn:
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO jobs (job_id, created_at_utc, status, payload_json)
-                VALUES (?, ?, ?, ?)
-                """,
-                (job.job_id, job.created_at_utc, job.status, job.to_storage_json()),
-            )
-            conn.commit()
+        self._db_conn.execute(
+            """
+            INSERT OR REPLACE INTO jobs (job_id, created_at_utc, status, payload_json)
+            VALUES (?, ?, ?, ?)
+            """,
+            (job.job_id, job.created_at_utc, job.status, job.to_storage_json()),
+        )
+        self._db_conn.commit()
 
     def _delete_persisted_job_locked(self, job_id: str) -> None:
-        with closing(sqlite3.connect(str(self.db_path))) as conn:
-            conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
-            conn.commit()
+        self._db_conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
+        self._db_conn.commit()
 
     def _load_persisted_jobs(self) -> None:
-        with closing(sqlite3.connect(str(self.db_path))) as conn:
-            rows = conn.execute(
+        with self._lock:
+            rows = self._db_conn.execute(
                 "SELECT payload_json FROM jobs ORDER BY created_at_utc DESC"
             ).fetchall()
-        for (raw_json,) in rows:
-            try:
-                job = ReconstructionJob.from_storage_json(raw_json)
-            except Exception:
-                continue
-            # Jobs left queued/running across a server restart cannot resume in-memory futures.
-            if job.status in ("queued", "running"):
-                job.status = "failed"
-                job.stage = "interrupted"
-                job.error = "Job interrupted by server restart"
-                job.finished_at_utc = datetime.now(timezone.utc).isoformat()
-                self._persist_job_locked(job)
-            self._jobs[job.job_id] = job
+            for (raw_json,) in rows:
+                try:
+                    job = ReconstructionJob.from_storage_json(raw_json)
+                except Exception:
+                    continue
+                # Jobs left queued/running across a server restart cannot resume in-memory futures.
+                if job.status in ("queued", "running"):
+                    job.status = "failed"
+                    job.stage = "interrupted"
+                    job.error = "Job interrupted by server restart"
+                    job.finished_at_utc = datetime.now(timezone.utc).isoformat()
+                    self._persist_job_locked(job)
+                self._jobs[job.job_id] = job
 
     def list_jobs(self) -> list[dict[str, Any]]:
         with self._lock:
@@ -187,7 +206,55 @@ class ReconstructionJobManager:
 
     def get_job(self, job_id: str) -> ReconstructionJob | None:
         with self._lock:
-            return self._jobs.get(job_id)
+            job = self._jobs.get(job_id)
+            if job is not None:
+                return job
+            row = self._db_conn.execute(
+                "SELECT payload_json FROM jobs WHERE job_id = ?", (job_id,)
+            ).fetchone()
+            if row is not None:
+                try:
+                    loaded = ReconstructionJob.from_storage_json(row[0])
+                    self._jobs[job_id] = loaded
+                    return loaded
+                except Exception:
+                    return None
+            return None
+
+    def cancel_or_delete_job(self, job_id: str) -> str | None:
+        """Cancel a queued job or delete a completed/failed/cancelled job workspace."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return None
+            if job.status == "queued":
+                self._cancelled.add(job_id)
+                job.status = "cancelled"
+                job.stage = "cancelled"
+                job.finished_at_utc = datetime.now(timezone.utc).isoformat()
+                self._persist_job_locked(job)
+                return "cancelled"
+            if job.status == "running":
+                self._cancelled.add(job_id)
+                return "cancelling"
+            self._jobs.pop(job_id, None)
+            self._cancelled.discard(job_id)
+            self._delete_persisted_job_locked(job_id)
+        shutil.rmtree(self.work_root / job_id, ignore_errors=True)
+        return "deleted"
+
+    def metrics_snapshot(self) -> dict[str, Any]:
+        """Return lightweight job queue counters for observability / Prometheus export."""
+        with self._lock:
+            counts = {"queued": 0, "running": 0, "completed": 0, "failed": 0, "cancelled": 0}
+            for j in self._jobs.values():
+                counts[j.status] = counts.get(j.status, 0) + 1
+            return {
+                **counts,
+                "total": len(self._jobs),
+                "max_queued": self.max_queued,
+                "gpu_locked": self.gpu_lock.locked(),
+            }
 
     def get_cluster_artifact_path(self, job_id: str, cluster_idx: int, kind: str) -> Path | None:
         """Resolve a safe per-cluster artifact path (ply | cameras | transforms | pointcloud)."""
@@ -220,8 +287,21 @@ class ReconstructionJobManager:
             return sum(1 for j in self._jobs.values() if j.status in ("queued", "running"))
 
     def shutdown(self, wait: bool = True) -> None:
-        """Gracefully drain and shut down the single GPU worker executor."""
+        """Gracefully drain and shut down the single GPU worker executor and SQLite connection."""
         self._executor.shutdown(wait=wait)
+        with self._lock:
+            try:
+                self._db_conn.close()
+            except Exception:
+                pass
+
+    def __del__(self) -> None:
+        conn = getattr(self, "_db_conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
     def _evict_stale_jobs_locked(self) -> None:
         if len(self._jobs) <= self.max_jobs_retained:
@@ -284,14 +364,20 @@ class ReconstructionJobManager:
         try:
             img_dir.mkdir(parents=True, exist_ok=True)
             out_dir.mkdir(parents=True, exist_ok=True)
+            filename_map: dict[str, str] = {}
             for idx, (orig_name, payload) in enumerate(image_files):
                 suffix = Path(orig_name).suffix.lower() or ".png"
                 if suffix not in _VALID_IMAGE_SUFFIXES:
                     suffix = ".png"
                 safe_name = f"view_{idx:03d}{suffix}"
                 (img_dir / safe_name).write_bytes(payload)
+                filename_map[safe_name] = Path(orig_name).name
+            (job_dir / "filename_map.json").write_text(
+                json.dumps(filename_map, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
             with self._lock:
                 job.stage = "queued"
+                job.extra["filename_map"] = filename_map
                 self._persist_job_locked(job)
         except Exception:
             with self._lock:
@@ -308,11 +394,14 @@ class ReconstructionJobManager:
         def _worker() -> None:
             t0 = time.perf_counter()
             with self._lock:
+                if job_id in self._cancelled:
+                    return
                 job.status = "running"
                 job.stage = "extracting_features"
                 self._persist_job_locked(job)
             try:
-                res = runner(img_dir, out_dir, method, float(min_score), _update_stage)
+                with self.gpu_lock:
+                    res = runner(img_dir, out_dir, method, float(min_score), _update_stage)
                 with self._lock:
                     job.status = "completed"
                     job.stage = "completed"

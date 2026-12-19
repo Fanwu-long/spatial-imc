@@ -10,18 +10,22 @@ Serves:
 from __future__ import annotations
 
 import asyncio
-from contextlib import closing
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager, closing
 from io import BytesIO
 import json
 import os
 from pathlib import Path
+import secrets
 import sys
 import tempfile
+import threading
 import time
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from spatial_imc import __version__
@@ -478,11 +482,13 @@ def _run_async_reconstruction(
             method="routed_hybrid" if method == "routed_hybrid" else "graph_da3",
             model_id=model_id,
             min_score=min_score,
-            edge_threshold=max(0.30, float(min_score)),
+            edge_threshold=0.45,
             use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation")),
             enable_sparse_ba=(method == "routed_hybrid"),
             binary_ply=True,
             sampling_method="voxel",
+            normal_mode="surface",
+            rescale_intrinsics_to_source=True,
             export_3dgs=True,
         )
         res = run_end_to_end_routed_hybrid(
@@ -568,6 +574,22 @@ def _run_async_reconstruction(
     }
 
 
+async def _read_upload_limited(upload: UploadFile, max_bytes: int, chunk_bytes: int = 1024 * 1024) -> bytes:
+    """Read an uploaded file in chunks and abort immediately if it exceeds ``max_bytes``."""
+    buf = bytearray()
+    while True:
+        chunk = await upload.read(chunk_bytes)
+        if not chunk:
+            break
+        if len(buf) + len(chunk) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File '{upload.filename}' exceeds {max_bytes} byte limit",
+            )
+        buf.extend(chunk)
+    return bytes(buf)
+
+
 def create_app(
     runs_dir: Path | None = None,
     cluster_dir: Path | None = None,
@@ -576,9 +598,60 @@ def create_app(
     active_runs_dir = runs_dir or DEFAULT_RUNS_DIR
     active_cluster_dir = cluster_dir or DEFAULT_CLUSTER_DIR
     job_manager = ReconstructionJobManager(jobs_dir or DEFAULT_JOBS_DIR)
+    api_key = os.environ.get("SPATIAL_IMC_API_KEY", "").strip()
+    rate_limit_per_min = max(1, int(os.environ.get("SPATIAL_IMC_RATE_LIMIT_PER_MIN", "30")))
+    cors_origins = [
+        o.strip()
+        for o in os.environ.get("SPATIAL_IMC_CORS_ORIGINS", "*").split(",")
+        if o.strip()
+    ]
+    rate_lock = threading.Lock()
+    rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+    def _require_auth(request: Request) -> None:
+        if not api_key:
+            return
+        header_key = request.headers.get("x-api-key", "").strip()
+        auth_header = request.headers.get("authorization", "").strip()
+        bearer_key = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+        candidate = header_key or bearer_key
+        if not candidate or not secrets.compare_digest(candidate, api_key):
+            raise HTTPException(status_code=401, detail="Invalid or missing API key")
+
+    def _check_rate_limit(request: Request) -> None:
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with rate_lock:
+            q = rate_buckets[client_ip]
+            while q and q[0] < cutoff:
+                q.popleft()
+            if len(q) >= rate_limit_per_min:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Rate limit exceeded ({rate_limit_per_min} req/min)",
+                )
+            q.append(now)
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            job_manager.shutdown(wait=False)
+
     app = FastAPI(
         title="Spatial-IMC 3D Reconstruction & Match-Graph Studio",
         version=__version__,
+        lifespan=_lifespan,
+    )
+    app.state.job_manager = job_manager
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=("*" not in cors_origins),
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
     )
 
     if STATIC_DIR.is_dir():
@@ -631,6 +704,26 @@ def create_app(
             return {"ready": False, "profile": None}
         return {"ready": True, "profile": json.loads(p.read_text(encoding="utf-8"))}
 
+    @app.get("/api/metrics", response_class=PlainTextResponse)
+    def prometheus_metrics():
+        snap = job_manager.metrics_snapshot()
+        lines = [
+            "# HELP spatial_imc_jobs_total Reconstruction jobs by status",
+            "# TYPE spatial_imc_jobs_total gauge",
+            f'spatial_imc_jobs_total{{status="queued"}} {snap["queued"]}',
+            f'spatial_imc_jobs_total{{status="running"}} {snap["running"]}',
+            f'spatial_imc_jobs_total{{status="completed"}} {snap["completed"]}',
+            f'spatial_imc_jobs_total{{status="failed"}} {snap["failed"]}',
+            f'spatial_imc_jobs_total{{status="cancelled"}} {snap["cancelled"]}',
+            "# HELP spatial_imc_gpu_locked Whether the serialized GPU lock is currently held",
+            "# TYPE spatial_imc_gpu_locked gauge",
+            f'spatial_imc_gpu_locked {1 if snap["gpu_locked"] else 0}',
+            "# HELP spatial_imc_queue_capacity Maximum pending jobs allowed",
+            "# TYPE spatial_imc_queue_capacity gauge",
+            f'spatial_imc_queue_capacity {snap["max_queued"]}',
+        ]
+        return "\n".join(lines) + "\n"
+
     @app.get("/api/cluster/scene/{dataset}/{method}/pointcloud")
     def cluster_scene_pointcloud(dataset: str, method: str):
         valid_methods = ("colmap_sift", "aliked_lightglue", "aliked_lightglue_pruned")
@@ -639,7 +732,7 @@ def create_app(
         cached = active_cluster_dir / dataset / method / "pointcloud_preview.json"
         if not cached.is_file():
             raise HTTPException(status_code=404, detail=f"No 3D preview for {dataset}/{method}")
-        return json.loads(cached.read_text(encoding="utf-8"))
+        return FileResponse(cached, media_type="application/json")
 
     @app.get("/api/diagnostics/graphs")
     def graph_diagnostics():
@@ -664,13 +757,13 @@ def create_app(
             raise HTTPException(status_code=400, detail="Invalid scene or method")
         foundation_cached = ROOT / "benchmarks" / "foundation_4gen" / scene / method / "pointcloud_preview.json"
         if foundation_cached.is_file():
-            return json.loads(foundation_cached.read_text(encoding="utf-8"))
+            return FileResponse(foundation_cached, media_type="application/json")
         cached = active_runs_dir / scene / method / "pointcloud_preview.json"
         if cached.is_file():
-            return json.loads(cached.read_text(encoding="utf-8"))
+            return FileResponse(cached, media_type="application/json")
         cluster_cached = active_cluster_dir / scene / method / "pointcloud_preview.json"
         if cluster_cached.is_file():
-            return json.loads(cluster_cached.read_text(encoding="utf-8"))
+            return FileResponse(cluster_cached, media_type="application/json")
         model_dir = _find_best_model_dir(active_runs_dir, scene, method)
         if model_dir is None:
             raise HTTPException(
@@ -681,7 +774,7 @@ def create_app(
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    @app.post("/api/match/live")
+    @app.post("/api/match/live", dependencies=[Depends(_require_auth), Depends(_check_rate_limit)])
     async def match_live(
         image0: UploadFile = File(...),
         image1: UploadFile = File(...),
@@ -693,23 +786,33 @@ def create_app(
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_m}")
         if not 0.0 <= min_score <= 1.0:
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
-        b0 = await image0.read(MAX_FILE_BYTES + 1)
-        b1 = await image1.read(MAX_FILE_BYTES + 1)
+        b0 = await _read_upload_limited(image0, MAX_FILE_BYTES)
+        b1 = await _read_upload_limited(image1, MAX_FILE_BYTES)
         if not b0 or not b1:
             raise HTTPException(status_code=400, detail="Both image0 and image1 are required")
-        if len(b0) > MAX_FILE_BYTES or len(b1) > MAX_FILE_BYTES:
-            raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_FILE_BYTES} byte limit")
         try:
             verify_image_bytes(b0, image0.filename or "image0")
             verify_image_bytes(b1, image1.filename or "image1")
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        def _guarded_match() -> dict[str, Any]:
+            # Share the exact same GPU lock as ReconstructionJobManager to prevent VRAM OOM.
+            if not job_manager.gpu_lock.acquire(timeout=5.0):
+                raise RuntimeError("GPU busy running a reconstruction job; retry shortly")
+            try:
+                return _run_live_pair_match(b0, b1, method=method, min_score=min_score)
+            finally:
+                job_manager.gpu_lock.release()
+
         try:
-            return await asyncio.to_thread(_run_live_pair_match, b0, b1, method=method, min_score=min_score)
+            return await asyncio.to_thread(_guarded_match)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    @app.post("/api/reconstruct")
+    @app.post("/api/reconstruct", dependencies=[Depends(_require_auth), Depends(_check_rate_limit)])
     async def submit_reconstruction(
         files: list[UploadFile] = File(...),
         method: str = Form("routed_hybrid"),
@@ -726,17 +829,16 @@ def create_app(
         )
         if method not in valid_recon:
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
+        if not 0.0 <= min_score <= 1.0:
+            raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
         if len(files) < 3 or len(files) > 50:
             raise HTTPException(status_code=400, detail="Upload between 3 and 50 images")
         payloads = []
         running_bytes = 0
         for f in files:
-            data = await f.read(MAX_FILE_BYTES + 1)
-            if len(data) > MAX_FILE_BYTES:
-                raise HTTPException(status_code=413, detail=f"File '{f.filename}' exceeds {MAX_FILE_BYTES} bytes")
+            remaining = MAX_JOB_BYTES - running_bytes
+            data = await _read_upload_limited(f, min(MAX_FILE_BYTES, remaining))
             running_bytes += len(data)
-            if running_bytes > MAX_JOB_BYTES:
-                raise HTTPException(status_code=413, detail=f"Total upload exceeds {MAX_JOB_BYTES} byte limit")
             if data:
                 payloads.append((f.filename or "view.png", data))
         try:
@@ -753,53 +855,81 @@ def create_app(
         except RuntimeError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
 
-    @app.get("/api/jobs")
+    @app.get("/api/jobs", dependencies=[Depends(_require_auth)])
     def list_jobs():
         return {"jobs": job_manager.list_jobs()}
 
-    @app.get("/api/jobs/{job_id}")
+    @app.get("/api/jobs/{job_id}", dependencies=[Depends(_require_auth)])
     def get_job(job_id: str):
         job = job_manager.get_job(job_id)
         if job is None:
             raise HTTPException(status_code=404, detail="Job not found")
         return job.to_public_dict()
 
-    @app.get("/api/jobs/{job_id}/pointcloud")
+    @app.delete("/api/jobs/{job_id}", dependencies=[Depends(_require_auth)])
+    def delete_or_cancel_job(job_id: str):
+        outcome = job_manager.cancel_or_delete_job(job_id)
+        if outcome is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return {"job_id": job_id, "action": outcome}
+
+    @app.get("/api/jobs/{job_id}/filename_map.json", dependencies=[Depends(_require_auth)])
+    def get_job_filename_map(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        fmap = job.extra.get("filename_map") if isinstance(job.extra, dict) else None
+        if not isinstance(fmap, dict):
+            raise HTTPException(status_code=404, detail="Filename map not available")
+        return fmap
+
+    @app.get("/api/jobs/{job_id}/fused.ply", dependencies=[Depends(_require_auth)])
+    def export_job_fused_ply(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        diag = job.extra.get("diagnostics") if isinstance(job.extra, dict) else None
+        raw = diag.get("fused_ply_path") if isinstance(diag, dict) else None
+        if not raw or not Path(str(raw)).is_file():
+            raise HTTPException(status_code=404, detail="Sim(3)-fused global PLY not available for this job")
+        return FileResponse(raw, media_type="application/octet-stream", filename=f"{job_id}_fused_global.ply")
+
+    @app.get("/api/jobs/{job_id}/pointcloud", dependencies=[Depends(_require_auth)])
     def get_job_pointcloud(job_id: str):
         path = job_manager.get_cluster_artifact_path(job_id, 0, "pointcloud")
         if path is None:
             raise HTTPException(status_code=404, detail="Point cloud not available")
-        return json.loads(path.read_text(encoding="utf-8"))
+        return FileResponse(path, media_type="application/json")
 
-    @app.get("/api/jobs/{job_id}/export.ply")
+    @app.get("/api/jobs/{job_id}/export.ply", dependencies=[Depends(_require_auth)])
     def export_job_ply(job_id: str):
         path = job_manager.get_cluster_artifact_path(job_id, 0, "ply")
         if path is None:
             raise HTTPException(status_code=404, detail="PLY export not available")
         return FileResponse(path, media_type="application/octet-stream", filename=f"{job_id}.ply")
 
-    @app.get("/api/jobs/{job_id}/cameras.json")
+    @app.get("/api/jobs/{job_id}/cameras.json", dependencies=[Depends(_require_auth)])
     def export_job_cameras(job_id: str):
         path = job_manager.get_cluster_artifact_path(job_id, 0, "cameras")
         if path is None:
             raise HTTPException(status_code=404, detail="Cameras JSON not available")
         return FileResponse(path, media_type="application/json", filename=f"{job_id}_cameras.json")
 
-    @app.get("/api/jobs/{job_id}/bundle.zip")
+    @app.get("/api/jobs/{job_id}/bundle.zip", dependencies=[Depends(_require_auth)])
     def export_job_bundle(job_id: str):
         job = job_manager.get_job(job_id)
         if job is None or not job.bundle_zip_path or not Path(job.bundle_zip_path).is_file():
             raise HTTPException(status_code=404, detail="Multi-cluster bundle not available")
         return FileResponse(job.bundle_zip_path, media_type="application/zip", filename=f"{job_id}_all_clusters.zip")
 
-    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/pointcloud")
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/pointcloud", dependencies=[Depends(_require_auth)])
     def get_job_cluster_pointcloud(job_id: str, cluster_idx: int):
         path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "pointcloud")
         if path is None:
             raise HTTPException(status_code=404, detail="Cluster point cloud not available")
-        return json.loads(path.read_text(encoding="utf-8"))
+        return FileResponse(path, media_type="application/json")
 
-    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/export.ply")
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/export.ply", dependencies=[Depends(_require_auth)])
     def export_job_cluster_ply(job_id: str, cluster_idx: int):
         path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "ply")
         if path is None:
@@ -810,7 +940,7 @@ def create_app(
             filename=f"{job_id}_cluster_{cluster_idx}.ply",
         )
 
-    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/cameras.json")
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/cameras.json", dependencies=[Depends(_require_auth)])
     def export_job_cluster_cameras(job_id: str, cluster_idx: int):
         path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "cameras")
         if path is None:
@@ -821,7 +951,7 @@ def create_app(
             filename=f"{job_id}_cluster_{cluster_idx}_cameras.json",
         )
 
-    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/transforms.json")
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/transforms.json", dependencies=[Depends(_require_auth)])
     def export_job_cluster_transforms(job_id: str, cluster_idx: int):
         path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "transforms")
         if path is None:

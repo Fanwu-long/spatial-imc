@@ -89,14 +89,17 @@ class VisualRetriever:
         model_name: str = "vit_small_patch14_dinov2.lvd142m",
         device: str = "auto",
         image_size: int = 224,
+        allow_fallback: bool = True,
     ) -> None:
         self.model_name = model_name
         self.device_pref = device
         self.image_size = image_size
+        self.allow_fallback = allow_fallback
         self._model: Any = None
         self._transform: Any = None
         self._device: str = "cpu"
         self._backend: str = "uninitialized"
+        self.last_error: str | None = None
 
     @property
     def backend_name(self) -> str:
@@ -120,7 +123,13 @@ class VisualRetriever:
             self._transform = timm.data.create_transform(**cfg, is_training=False)
             self._model = model
             self._backend = f"timm:{self.model_name}"
-        except Exception:
+            self.last_error = None
+        except Exception as exc:
+            self.last_error = f"{type(exc).__name__}: {exc}"
+            if not self.allow_fallback:
+                raise RuntimeError(
+                    f"DINOv2 retriever ({self.model_name}) failed to load and allow_fallback=False: {self.last_error}"
+                ) from exc
             self._model = None
             self._backend = "histogram_fallback"
 

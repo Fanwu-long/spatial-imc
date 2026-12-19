@@ -10,10 +10,14 @@ services:
     environment:
       - IMC_RUNS_DIR=/app/benchmarks/gpu_ablation
       - IMC_CLUSTER_DIR=/app/benchmarks/cluster_13scenes
+      - IMC_JOBS_DIR=/data/spatial_imc_jobs
       - SPATIAL_IMC_SKIP_CUDA_PROBE=1
+      - SPATIAL_IMC_API_KEY=${SPATIAL_IMC_API_KEY:-}
+      - SPATIAL_IMC_CORS_ORIGINS=${SPATIAL_IMC_CORS_ORIGINS:-*}
+      - SPATIAL_IMC_RATE_LIMIT_PER_MIN=${SPATIAL_IMC_RATE_LIMIT_PER_MIN:-30}
     volumes:
       - ./benchmarks:/app/benchmarks:ro
-      - imc_jobs:/tmp/spatial_imc_jobs
+      - imc_dashboard_jobs:/data/spatial_imc_jobs
     restart: unless-stopped
 
   spatial-imc-full:
@@ -23,6 +27,7 @@ services:
       target: full
       args:
         INSTALL_DA3: "1"
+        DA3_REF: ${DA3_REF:-main}
     image: spatial-imc:full
     container_name: spatial-imc-full
     ports:
@@ -30,11 +35,15 @@ services:
     environment:
       - IMC_RUNS_DIR=/app/benchmarks/gpu_ablation
       - IMC_CLUSTER_DIR=/app/benchmarks/cluster_13scenes
-      - HF_HOME=/root/.cache/huggingface
+      - IMC_JOBS_DIR=/data/spatial_imc_jobs
+      - HF_HOME=/home/appuser/.cache/huggingface
+      - SPATIAL_IMC_API_KEY=${SPATIAL_IMC_API_KEY:-}
+      - SPATIAL_IMC_CORS_ORIGINS=${SPATIAL_IMC_CORS_ORIGINS:-*}
+      - SPATIAL_IMC_RATE_LIMIT_PER_MIN=${SPATIAL_IMC_RATE_LIMIT_PER_MIN:-20}
     volumes:
       - ./benchmarks:/app/benchmarks:ro
-      - imc_jobs:/tmp/spatial_imc_jobs
-      - hf_cache:/root/.cache/huggingface
+      - imc_full_jobs:/data/spatial_imc_jobs
+      - hf_cache:/home/appuser/.cache/huggingface
     deploy:
       resources:
         reservations:
@@ -45,5 +54,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  imc_jobs:
+  imc_dashboard_jobs:
+  imc_full_jobs:
   hf_cache:
