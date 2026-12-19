@@ -1,0 +1,40 @@
+{
+  "id": "E08_real_3dgs_end_to_end_closure",
+  "date": "2026-12-20",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Auto-isolating a messy multi-scene photo dump (imc2023_haiper, 54 mixed images across bike/chairs/fountain) via Spatial-IMC v3.8.0 and exporting a pixel-space-sampled DA3 point cloud produces a clean 3DGS model with dramatically better held-out novel-view SSIM/PSNR and upright 3D flythrough geometry than naively feeding all 54 mixed photos into DA3 + 3DGS.",
+  "single_change": "Add zero-compiler pure-PyTorch CUDA 3DGS trainer (scripts/train_3dgs_pytorch.py) with numerically safe SSIM, tile-boundary radius masking, and real-camera-ring SLERP flythrough; switch 3DGS export initialization to pixel-space random sampling (100k pts, conf_thresh=20%).",
+  "invariants": [
+    "Source-resolution intrinsics parity verified (intrinsics_rescaled_frames=0 across 23 frames at 1440x1920)",
+    "Finite-difference gradcheck verified on tiled 3DGS renderer (means diff 1e-6, rgb_logits diff 9e-6)",
+    "Same Gaussian budget (14,000), same eval resolution (176x240), and same loss function for Clean and Naive runs",
+    "Both all-9 and apples-to-apples fountain-3 held-out Naive metrics reported transparently"
+  ],
+  "split": "imc2023_haiper messy dump (54 images: bike 15, chairs 16, fountain 23); holdout_every=6",
+  "acceptance_gate": "Spatial-IMC isolated fountain cluster achieves purity=1.00 and outperforms unpartitioned Naive 3DGS on held-out fountain views in both PSNR and SSIM with visually coherent 3D flythrough frames.",
+  "metrics": {
+    "clean_fountain_purity": 1.0,
+    "clean_num_views": 23,
+    "clean_gaussians": 14000,
+    "clean_train_seconds": 161.83,
+    "clean_final_loss": 0.0425,
+    "clean_test_psnr_db": 13.46,
+    "clean_test_ssim": 0.393,
+    "naive_all9_test_psnr_db": 12.39,
+    "naive_all9_test_ssim": 0.1998,
+    "naive_fountain3_test_psnr_db": 11.32,
+    "naive_fountain3_test_ssim": 0.1967,
+    "naive_final_loss": 0.0832,
+    "psnr_gain_vs_naive_fountain3_db": 2.14,
+    "ssim_multiplier_vs_naive_fountain3": 2.0,
+    "zbuf_single_view_hits_voxel_vs_random": "16868 -> 44437 (2.63x)"
+  },
+  "artifacts": [
+    "scripts/train_3dgs_pytorch.py",
+    "benchmarks/foundation_4gen/e08_real_3dgs_closure.json",
+    "docs/assets/real_3dgs_fountain_compare.png",
+    "docs/assets/fountain_3dgs_flythrough.gif",
+    "docs/media/demo_fountain_3dgs.mp4"
+  ]
+}

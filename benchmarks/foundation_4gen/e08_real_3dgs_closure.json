@@ -1,0 +1,129 @@
+{
+  "experiment_id": "E08_real_3dgs_end_to_end_closure",
+  "dataset": "imc2023_haiper",
+  "input_mixed_photos": 54,
+  "input_scenes": [
+    "bike (15)",
+    "chairs (16)",
+    "fountain (23)"
+  ],
+  "device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "trainer": "scripts/train_3dgs_pytorch.py (zero-compiler pure-PyTorch CUDA 3DGS, DC SH, no densification)",
+  "sampling_fix_note": "Uniform 3D voxel downsampling hollowed out the foreground statue in a 60m outdoor bbox; switching to pixel-space random sampling raised single-view z-buffer hits 2.63x (16,868 -> 44,437).",
+  "clean_spatial_imc": {
+    "cluster": "cluster_1",
+    "num_views": 23,
+    "fountain_purity": 1.0,
+    "init_points3d": 100000,
+    "gaussians_trained": 14000,
+    "resolution_eval": [
+      176,
+      240
+    ],
+    "source_resolution_parity_rescaled_frames": 0,
+    "iterations": 220,
+    "train_seconds": 161.83,
+    "final_loss": 0.0425,
+    "init_test_psnr_db": 13.42,
+    "init_test_ssim": 0.2721,
+    "test_psnr_db": 13.46,
+    "test_ssim": 0.393,
+    "per_test_view": [
+      {
+        "name": "fountain_image_000.png",
+        "psnr_db": 13.04,
+        "ssim": 0.3463
+      },
+      {
+        "name": "fountain_image_056.png",
+        "psnr_db": 12.97,
+        "ssim": 0.3816
+      },
+      {
+        "name": "fountain_image_129.png",
+        "psnr_db": 15.36,
+        "ssim": 0.3907
+      },
+      {
+        "name": "fountain_image_173.png",
+        "psnr_db": 12.48,
+        "ssim": 0.4534
+      }
+    ]
+  },
+  "naive_unpartitioned": {
+    "num_views": 54,
+    "gaussians_trained": 14000,
+    "resolution_eval": [
+      176,
+      240
+    ],
+    "iterations": 180,
+    "train_seconds": 97.72,
+    "final_loss": 0.0832,
+    "init_test_psnr_db": 11.67,
+    "init_test_ssim": 0.1958,
+    "all9_test_psnr_db": 12.39,
+    "all9_test_ssim": 0.1998,
+    "fountain3_test_psnr_db": 11.32,
+    "fountain3_test_ssim": 0.1967,
+    "per_test_view": [
+      {
+        "name": "bike_image_004.png",
+        "psnr_db": 12.53,
+        "ssim": 0.1206
+      },
+      {
+        "name": "bike_image_088.png",
+        "psnr_db": 11.75,
+        "ssim": 0.1045
+      },
+      {
+        "name": "bike_image_137.png",
+        "psnr_db": 12.66,
+        "ssim": 0.2376
+      },
+      {
+        "name": "chairs_image_045.png",
+        "psnr_db": 13.63,
+        "ssim": 0.2606
+      },
+      {
+        "name": "chairs_image_122.png",
+        "psnr_db": 13.72,
+        "ssim": 0.1769
+      },
+      {
+        "name": "chairs_image_160.png",
+        "psnr_db": 13.25,
+        "ssim": 0.3075
+      },
+      {
+        "name": "fountain_image_041.png",
+        "psnr_db": 10.84,
+        "ssim": 0.1653
+      },
+      {
+        "name": "fountain_image_116.png",
+        "psnr_db": 11.55,
+        "ssim": 0.1591
+      },
+      {
+        "name": "fountain_image_166.png",
+        "psnr_db": 11.56,
+        "ssim": 0.2657
+      }
+    ]
+  },
+  "deltas_vs_naive_fountain3": {
+    "psnr_db_gain": 2.14,
+    "ssim_gain": 0.1963,
+    "ssim_multiplier": 2.0,
+    "final_loss_reduction_pct": 48.9
+  },
+  "assets": [
+    "docs/assets/real_3dgs_fountain_compare.png",
+    "docs/assets/fountain_3dgs_flythrough.gif",
+    "docs/media/demo_fountain_3dgs.mp4"
+  ]
+}

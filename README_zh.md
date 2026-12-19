@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/version-v3.8.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20verified-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -103,6 +103,25 @@ flowchart LR
   <img src="docs/assets/ets_3d_turntable.gif" width="49%" alt="ETs 3D 旋转对比"/>
   <img src="docs/assets/stairs_3d_rescue.gif" width="49%" alt="stairs 弱纹理救活对比"/>
 </p>
+
+### 真实混拍图集 → `spatial-imc` → 真实 3DGS 端到端闭环（实验 [`E08`](experiments/E08_real_3dgs_end_to_end_closure.json)）
+
+将 `imc2023_haiper` 的 54 张无序混拍图（`bike` 15 + `chairs` 16 + `fountain` 23）直接丢入系统，`spatial-imc v3.8.0` 自动分离出 **`cluster_1`（`23/23` 张纯 `fountain`，纯度 `1.00`，`1440×1920` 原图内参零失真）**，再用零编译纯 PyTorch CUDA 3DGS 训练器（[`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py)）训练出真实 `14,000` 个各向异性三维高斯，对比“不做分区直接塞进 DA3 + 3DGS”：
+
+![真实混拍到 3DGS 端到端闭环对比](docs/assets/real_3dgs_fountain_compare.png)
+
+<p align="center">
+  <img src="docs/assets/fountain_3dgs_flythrough.gif" width="240" alt="fountain 真实 3DGS 环绕渲染"/>
+  <br/>
+  <sub><b>48 帧 SLERP 真实相机环平滑环绕渲染</b>（<code>14,000</code> 各向异性高斯 · <a href="docs/media/demo_fountain_3dgs.mp4">H.264 MP4</a>）</sub>
+</p>
+
+| 对比管线（同预算 14k 高斯 · `176×240` 评估） | 最终训练 Loss | 留出 `fountain` PSNR | 留出 `fountain` SSIM | 留出全部 9 视图 PSNR / SSIM |
+|---|---:|---:|---:|---:|
+| **未分区混拍 54 图 → DA3 → 3DGS** | `0.0832` | `11.32 dB` | `0.1967` | `12.39 dB` / `0.1998` |
+| **Spatial-IMC 自动隔离 → 3DGS（`E08`）** | **`0.0425`（`-48.9%`）** | **`13.46 dB`（`+2.14 dB`）** | **`0.3930`（`2.00×`）** | — *(纯 `fountain`)* |
+
+> **`E08` 顺手捕获的真实工程坑**：大尺度室外场景（`60m` 包围盒）若用均匀 3D `voxel` 降采样，体素会被远景灌木占据，前景雕像反而被掏空；切换为像素空间 `random` 采样（`100k` 点、`conf_thresh=20%`）后单视角 z-buffer 命中数暴增 **2.63×**（`16,868 → 44,437`）。*边界说明：阴天天空与远墙被 `conf_thresh=20%` 滤除后呈中性灰背景，且零编译版 trainer 仅使用 DC SH、未做高斯分裂致密化。*
 
 ---
 

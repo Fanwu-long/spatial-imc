@@ -204,8 +204,8 @@
         <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val">72 Tests · 7/7 Gate</div>
-        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 原图 3DGS 导出</div>
+        <div class="kpi-val">75 Tests · 8/8 Gate</div>
+        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 真实 3DGS 闭环</div>
       </div>
     </div>
   </section>
@@ -293,7 +293,19 @@
       </div>
       <div class="mini-card">
         <h3 data-i18n="eng_c3_t">端到端工程保障</h3>
-        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（72 项测试方法 + 7/7 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。</p>
+        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（75 项测试方法 + 8/8 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。</p>
+      </div>
+    </div>
+
+    <h3 style="margin:20px 0 10px; font-size:1.05rem; color:#fff;">真实混拍 → 3DGS 端到端闭环（E08 · <code>imc2023_haiper</code> 54 张混拍）</h3>
+    <img class="fig" src="assets/real_3dgs_fountain_compare.png" alt="Real End-to-End 3DGS Fountain Comparison" />
+    <div class="video-frame" style="margin-bottom:14px;">
+      <video controls loop muted playsinline poster="assets/real_3dgs_fountain_compare.png" style="max-height:460px; margin:0 auto;">
+        <source src="media/demo_fountain_3dgs.mp4" type="video/mp4" />
+      </video>
+      <div class="video-caption">
+        <span>Spatial-IMC 自动隔离 23/23 纯 <code>fountain</code>（purity=1.00）→ 14k 各向异性 3DGS：留出 <code>fountain</code> <b>PSNR 13.46 dB / SSIM 0.3930</b>（未分区混拍 11.32 dB / 0.1967，<b>+2.14 dB · 2.00× SSIM</b>）。</span>
+        <a class="pill-btn primary" href="assets/fountain_3dgs_flythrough.gif" download>⬇ 下载环绕 GIF</a>
       </div>
     </div>
 
@@ -350,7 +362,7 @@ const I18N = {
     kpi1: "v3.8.0 统一单入口 4 场景 IMC25（E07 · 超 COLMAP +5.56 / ALIKED+LG +3.68）",
     kpi2: "4 场景原始稠密点（真实表面法线 · 12.25s DA3 前向 · 峰值 ≤3.89 GB）",
     kpi3: "弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）",
-    kpi4: "单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 原图 3DGS 导出",
+    kpi4: "单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 真实 3DGS 闭环",
     vid_title: "1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）",
     vtab_ets: "ETs 多场景混合 (22图)", vtab_stairs: "stairs 弱纹理救活 (51图)", vtab_church: "church+theater 多地标 (76图)",
     dl_ply: "⬇ 下载真实 .PLY 点云样本",
@@ -364,7 +376,7 @@ const I18N = {
     eng_c2_t: "CGRSB（BA 失效时兜底切分器）",
     eng_c2_p: "仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。",
     eng_c3_t: "端到端工程保障",
-    eng_c3_p: "内置 scripts/run_ci.py（72 项测试方法 + 7/7 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。",
+    eng_c3_p: "内置 scripts/run_ci.py（75 项测试方法 + 8/8 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。",
     bench_title: "4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证",
     empty_msg: "0 注册相机 · 0 三维点（传统 SfM 完全崩溃）"
   },
@@ -375,7 +387,7 @@ const I18N = {
     kpi1: "v3.8.0 unified 4-scene macro IMC25 (E07 · +5.56 vs COLMAP, +3.68 vs ALG)",
     kpi2: "Raw dense pts across 4 scenes (true normals · 12.25s DA3 fwd · ≤3.89 GB)",
     kpi3: "Textureless stairs auto-rescued via Path B (E07 canonical · 12.15° med rot)",
-    kpi4: "72 Test Methods · 7/7 Spec Gate · Redis+S3 Scale · Non-Root Docker",
+    kpi4: "75 Test Methods · 8/8 Spec Gate · Redis+S3 Scale · Non-Root Docker",
     vid_title: "1. 720p 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
     vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater (76)",
     dl_ply: "⬇ Download Real .PLY Sample",
@@ -389,7 +401,7 @@ const I18N = {
     eng_c2_t: "CGRSB (Fallback Purity Splitter)",
     eng_c2_p: "Triggered only on Path B (when BA collapses) or unposed graph_da3 mode: controlled unposed ETs ablation jumps 3.68 → 14.13 (RRA@5=100%, conf 1.13 → 3.22).",
     eng_c3_t: "Production CI & Scaling",
-    eng_c3_p: "Includes scripts/run_ci.py (72 test methods + 7/7 Spec Gate + link check), SQLite WAL / Redis+S3 worker scaling, and non-root Docker.",
+    eng_c3_p: "Includes scripts/run_ci.py (75 test methods + 8/8 Spec Gate + link check), SQLite WAL / Redis+S3 worker scaling, and non-root Docker.",
     bench_title: "4. Full 13-Dataset (1,945-Image) Benchmark & CGRSB Proof",
     empty_msg: "0 Registered Cameras · 0 3D Points (SfM Collapsed)"
   }

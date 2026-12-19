@@ -11,7 +11,7 @@
 ![Version](https://img.shields.io/badge/version-v3.8.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20verified-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -97,6 +97,25 @@ flowchart LR
   <img src="docs/assets/ets_3d_turntable.gif" width="49%" alt="ETs 3D turntable comparison"/>
   <img src="docs/assets/stairs_3d_rescue.gif" width="49%" alt="stairs textureless rescue"/>
 </p>
+
+### Real End-to-End 3DGS Closure on a Messy Multi-Scene Photo Dump ([`E08`](experiments/E08_real_3dgs_end_to_end_closure.json))
+
+Fed 54 unordered mixed photos from `imc2023_haiper` (`bike` 15, `chairs` 16, `fountain` 23), `spatial-imc v3.8.0` auto-isolated **`cluster_1` (`23/23` `fountain`, `purity=1.00`, `intrinsics_rescaled_frames=0` at `1440×1920`)** and trained a real 14,000-Gaussian 3DGS model via our zero-compiler pure-PyTorch CUDA trainer ([`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py)) — vs naively feeding all 54 mixed photos into DA3 + 3DGS:
+
+![Real End-to-End 3DGS Closure Comparison](docs/assets/real_3dgs_fountain_compare.png)
+
+<p align="center">
+  <img src="docs/assets/fountain_3dgs_flythrough.gif" width="240" alt="Real fountain 3DGS orbital flythrough"/>
+  <br/>
+  <sub><b>Smooth 48-frame SLERP flythrough</b> rendered from real trained 3DGS (<code>14,000</code> anisotropic Gaussians · <a href="docs/media/demo_fountain_3dgs.mp4">H.264 MP4</a>)</sub>
+</p>
+
+| Pipeline (same 14k Gaussians · `176×240` eval) | Train Loss | Held-Out `fountain` PSNR | Held-Out `fountain` SSIM | Held-Out All-9 PSNR / SSIM |
+|---|---:|---:|---:|---:|
+| **Naive Mixed 54-View → DA3 → 3DGS** | `0.0832` | `11.32 dB` | `0.1967` | `12.39 dB` / `0.1998` |
+| **Spatial-IMC Auto-Isolated → 3DGS (`E08`)** | **`0.0425` (`-48.9%`)** | **`13.46 dB` (`+2.14 dB`)** | **`0.3930` (`2.00×`)** | — *(pure `fountain`)* |
+
+> **Real-world engineering finding caught by `E08`**: Uniform 3D `voxel` downsampling on a `60 m` outdoor bounding box allocated most voxels to distant bushes, hollowing out the foreground hero statue. Switching 3DGS initialization to pixel-space `random` sampling (`100k` pts, `conf_thresh=20%`) raised single-view z-buffer hits **2.63×** (`16,868 → 44,437`). *Honest note: the overcast sky & far wall are omitted by `conf_thresh=20%`, leaving a neutral gray background (no densification / DC SH only in the zero-compiler trainer).*
 
 ---
 
