@@ -2,17 +2,31 @@
   "id": "E08_real_3dgs_end_to_end_closure",
   "date": "2026-12-20",
   "status": "completed",
-  "decision": "accepted",
+  "decision": "hold",
+  "hold_reason": "Pipeline smoke validation succeeded (clean purity=1.00, held-out SSIM 0.2721->0.3930 vs naive 0.1967, gradcheck now committed in tests/test_3dgs_renderer_autograd.py), but formal quality comparison is held pending equal-iteration (220 vs 220), per-view-scaled Gaussian budget, and gsplat baseline rerun.",
   "hypothesis": "Auto-isolating a messy multi-scene photo dump (imc2023_haiper, 54 mixed images across bike/chairs/fountain) via Spatial-IMC v3.8.0 and exporting a pixel-space-sampled DA3 point cloud produces a clean 3DGS model with dramatically better held-out novel-view SSIM/PSNR and upright 3D flythrough geometry than naively feeding all 54 mixed photos into DA3 + 3DGS.",
   "single_change": "Add zero-compiler pure-PyTorch CUDA 3DGS trainer (scripts/train_3dgs_pytorch.py) with numerically safe SSIM, tile-boundary radius masking, and real-camera-ring SLERP flythrough; switch 3DGS export initialization to pixel-space random sampling (100k pts, conf_thresh=20%).",
   "invariants": [
     "Source-resolution intrinsics parity verified (intrinsics_rescaled_frames=0 across 23 frames at 1440x1920)",
-    "Finite-difference gradcheck verified on tiled 3DGS renderer (means diff 1e-6, rgb_logits diff 9e-6)",
-    "Same Gaussian budget (14,000), same eval resolution (176x240), and same loss function for Clean and Naive runs",
+    "Finite-difference torch.autograd.gradcheck committed and enforced in tests/test_3dgs_renderer_autograd.py",
+    "Eval resolution (176x240) and loss function identical between Clean and Naive runs (NOTE: iterations 220 vs 180 and per-view Gaussian density differed — reason for decision=hold)",
     "Both all-9 and apples-to-apples fountain-3 held-out Naive metrics reported transparently"
   ],
   "split": "imc2023_haiper messy dump (54 images: bike 15, chairs 16, fountain 23); holdout_every=6",
-  "acceptance_gate": "Spatial-IMC isolated fountain cluster achieves purity=1.00 and outperforms unpartitioned Naive 3DGS on held-out fountain views in both PSNR and SSIM with visually coherent 3D flythrough frames.",
+  "acceptance_gate": [
+    {"metric": "clean_fountain_purity", "op": "==", "value": 1.0},
+    {"metric": "clean_test_ssim", "op": ">", "value": 0.30}
+  ],
+  "artifact_sha256": {
+    "benchmarks/foundation_4gen/e08_real_3dgs_closure.json": "9314a54851fa0de2"
+  },
+  "metric_sources": {
+    "clean_fountain_purity": "benchmarks/foundation_4gen/e08_real_3dgs_closure.json#/clean_spatial_imc/fountain_purity",
+    "clean_test_psnr_db": "benchmarks/foundation_4gen/e08_real_3dgs_closure.json#/clean_spatial_imc/test_psnr_db",
+    "clean_test_ssim": "benchmarks/foundation_4gen/e08_real_3dgs_closure.json#/clean_spatial_imc/test_ssim",
+    "naive_fountain3_test_psnr_db": "benchmarks/foundation_4gen/e08_real_3dgs_closure.json#/naive_unpartitioned/fountain3_test_psnr_db",
+    "naive_fountain3_test_ssim": "benchmarks/foundation_4gen/e08_real_3dgs_closure.json#/naive_unpartitioned/fountain3_test_ssim"
+  },
   "metrics": {
     "clean_fountain_purity": 1.0,
     "clean_num_views": 23,

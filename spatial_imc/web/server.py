@@ -10,13 +10,15 @@ Serves:
 from __future__ import annotations
 
 import asyncio
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager, closing
 from io import BytesIO
 import json
+import logging
 import os
 from pathlib import Path
 import secrets
+import shutil
 import sys
 import tempfile
 import threading
@@ -613,13 +615,18 @@ def create_app(
         artifact_store = LocalArtifactStore(active_jobs_dir / "artifacts")
     api_key = os.environ.get("SPATIAL_IMC_API_KEY", "").strip()
     rate_limit_per_min = max(1, int(os.environ.get("SPATIAL_IMC_RATE_LIMIT_PER_MIN", "30")))
+    max_rate_limit_ips = max(100, int(os.environ.get("SPATIAL_IMC_MAX_RATE_LIMIT_IPS", "10000")))
     cors_origins = [
         o.strip()
-        for o in os.environ.get("SPATIAL_IMC_CORS_ORIGINS", "*").split(",")
+        for o in os.environ.get("SPATIAL_IMC_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
         if o.strip()
     ]
+    if not api_key:
+        logging.getLogger("spatial_imc.web").warning(
+            "SPATIAL_IMC_API_KEY is unset; API authentication is disabled (bind to 127.0.0.1 for local dev only)."
+        )
     rate_lock = threading.Lock()
-    rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+    rate_buckets: OrderedDict[str, deque[float]] = OrderedDict()
 
     def _require_auth(request: Request) -> None:
         if not api_key:
@@ -633,10 +640,37 @@ def create_app(
 
     def _check_rate_limit(request: Request) -> None:
         client_ip = request.client.host if request.client else "unknown"
+        # Distributed shared rate limit via Redis when available
+        redis_cli = getattr(distributed_queue, "client", None)
+        if redis_cli is not None and hasattr(redis_cli, "incr") and hasattr(redis_cli, "expire"):
+            minute_bucket = int(time.time() // 60)
+            rkey = f"spatial_imc:ratelimit:{client_ip}:{minute_bucket}"
+            try:
+                count = int(redis_cli.incr(rkey))
+                if count == 1:
+                    redis_cli.expire(rkey, 120)
+                if count > rate_limit_per_min:
+                    raise HTTPException(
+                        status_code=429,
+                        detail=f"Rate limit exceeded ({rate_limit_per_min} req/min)",
+                    )
+                return
+            except HTTPException:
+                raise
+            except Exception:
+                pass  # Fallback to bounded local LRU limiter if Redis is transiently unreachable
+
         now = time.monotonic()
         cutoff = now - 60.0
         with rate_lock:
-            q = rate_buckets[client_ip]
+            q = rate_buckets.get(client_ip)
+            if q is None:
+                if len(rate_buckets) >= max_rate_limit_ips:
+                    rate_buckets.popitem(last=False)
+                q = deque()
+                rate_buckets[client_ip] = q
+            else:
+                rate_buckets.move_to_end(client_ip)
             while q and q[0] < cutoff:
                 q.popleft()
             if len(q) >= rate_limit_per_min:
@@ -668,6 +702,13 @@ def create_app(
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
+    try:
+        from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+        trusted_hosts = os.environ.get("SPATIAL_IMC_TRUSTED_PROXIES", "127.0.0.1")
+        app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted_hosts)
+    except Exception:
+        pass
 
     if STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -686,12 +727,23 @@ def create_app(
             "status": "ok",
             "version": __version__,
             "runtime": _detect_runtime(),
-            "runs_dir": str(active_runs_dir),
             "runs_count": len(_load_ablation_runs(active_runs_dir)),
             "cluster_benchmark_ready": cluster_summary.is_file(),
             "foundation_benchmark_ready": (ROOT / "benchmarks" / "foundation_4gen" / "summary.json").is_file(),
             "active_jobs": job_manager.active_count(),
             "total_jobs": len(job_manager.list_jobs()),
+        }
+
+    @app.get("/api/debug/runtime", dependencies=[Depends(_require_auth)])
+    def debug_runtime():
+        return {
+            "status": "ok",
+            "version": __version__,
+            "runs_dir": str(active_runs_dir),
+            "cluster_dir": str(active_cluster_dir),
+            "jobs_dir": str(active_jobs_dir),
+            "distributed": distributed_queue is not None,
+            "rate_limit_ips_cached": len(rate_buckets),
         }
 
     @app.get("/api/foundation/summary")
@@ -848,26 +900,42 @@ def create_app(
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
         if len(files) < 3 or len(files) > 50:
             raise HTTPException(status_code=400, detail="Upload between 3 and 50 images")
-        payloads = []
+        stage_dir = Path(tempfile.mkdtemp(prefix="imc_upload_"))
+        staged_paths: list[tuple[str, Path]] = []
         running_bytes = 0
-        for f in files:
-            remaining = MAX_JOB_BYTES - running_bytes
-            data = await _read_upload_limited(f, min(MAX_FILE_BYTES, remaining))
-            running_bytes += len(data)
-            if data:
-                payloads.append((f.filename or "view.png", data))
-        if distributed_queue is not None and artifact_store is not None:
-            import uuid
-            import zipfile
-            from spatial_imc.web.distributed import DistributedJobSpec
+        try:
+            for idx, f in enumerate(files):
+                remaining = MAX_JOB_BYTES - running_bytes
+                file_limit = min(MAX_FILE_BYTES, remaining)
+                dest = stage_dir / f"up_{idx:03d}.bin"
+                written = 0
+                with dest.open("wb") as out_fh:
+                    while True:
+                        chunk = await f.read(1 << 20)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        if written > file_limit:
+                            raise HTTPException(
+                                status_code=413,
+                                detail=f"Upload exceeds limit (max_file={MAX_FILE_BYTES}B, max_job={MAX_JOB_BYTES}B)",
+                            )
+                        out_fh.write(chunk)
+                if written > 0:
+                    running_bytes += written
+                    staged_paths.append((f.filename or "view.png", dest))
 
-            job_id = uuid.uuid4().hex[:12]
-            with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
-                tmp_zip = Path(tf.name)
-            try:
+            if distributed_queue is not None and artifact_store is not None:
+                import uuid
+                import zipfile
+                from spatial_imc.web.distributed import DistributedJobSpec
+
+                job_id = uuid.uuid4().hex[:12]
+                tmp_zip = stage_dir / "images.zip"
                 fmap: dict[str, str] = {}
                 with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                    for idx, (orig_name, blob) in enumerate(payloads):
+                    for idx, (orig_name, spath) in enumerate(staged_paths):
+                        blob = spath.read_bytes()
                         verify_image_bytes(blob, orig_name)
                         suf = Path(orig_name).suffix.lower() or ".png"
                         if suf not in (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"):
@@ -890,30 +958,27 @@ def create_app(
                     "status": spec.status,
                     "stage": spec.stage,
                     "method": spec.method,
-                    "num_images": len(payloads),
+                    "num_images": len(staged_paths),
                     "backend": "redis",
                     "images_uri": spec.images_uri,
                 }
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            except RuntimeError as exc:
-                raise HTTPException(status_code=429, detail=str(exc)) from exc
-            finally:
-                tmp_zip.unlink(missing_ok=True)
 
-        try:
-            job = job_manager.submit(
-                payloads,
+            job = job_manager.submit_files(
+                staged_paths,
                 method=method,
                 min_score=min_score,
                 validate_images=True,
                 runner=_run_async_reconstruction,
             )
             return job.to_public_dict()
+        except HTTPException:
+            raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
+        finally:
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
     @app.get("/api/jobs", dependencies=[Depends(_require_auth)])
     def list_jobs():

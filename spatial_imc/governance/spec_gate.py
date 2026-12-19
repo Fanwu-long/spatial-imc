@@ -30,6 +30,46 @@ REQUIRED_FIELDS = {
 VALID_STATUS = {"draft", "frozen", "completed"}
 VALID_DECISIONS = {"pending", "accepted", "rejected", "hold"}
 DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[2]
+_OPS = {
+    ">": lambda a, b: a > b,
+    ">=": lambda a, b: a >= b,
+    "<": lambda a, b: a < b,
+    "<=": lambda a, b: a <= b,
+    "==": lambda a, b: abs(a - b) <= 1e-6,
+    "!=": lambda a, b: abs(a - b) > 1e-6,
+}
+
+
+def _resolve_json_pointer(doc: Any, pointer: str) -> Any:
+    """Resolve RFC-6901-style JSON pointer (e.g. ``/metrics/macro_v38_routed_imc25``)."""
+    cur = doc
+    parts = [p for p in pointer.lstrip("#/").split("/") if p]
+    for tok in parts:
+        tok = tok.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, dict):
+            if tok not in cur:
+                raise KeyError(f"Missing key {tok!r} in pointer {pointer!r}")
+            cur = cur[tok]
+        elif isinstance(cur, list):
+            cur = cur[int(tok)]
+        else:
+            raise KeyError(f"Cannot traverse {tok!r} on {type(cur).__name__}")
+    return cur
+
+
+def _eval_acceptance_rule(rule: dict[str, Any], metrics: dict[str, Any]) -> tuple[bool, str]:
+    metric_name = rule.get("metric")
+    op = rule.get("op")
+    target = rule.get("value")
+    if metric_name not in metrics:
+        return False, f"acceptance_gate metric {metric_name!r} missing from metrics"
+    if op not in _OPS:
+        return False, f"unsupported acceptance_gate operator {op!r}"
+    actual = metrics[metric_name]
+    if not isinstance(actual, (int, float)) or not isinstance(target, (int, float)):
+        return False, f"non-numeric acceptance_gate comparison: {actual!r} {op} {target!r}"
+    passed = bool(_OPS[op](float(actual), float(target)))
+    return passed, f"{metric_name}={actual} {op} {target}"
 
 
 def sha256_file(path: Path) -> str:
@@ -69,6 +109,63 @@ def validate_spec(spec: dict[str, Any], repo_root: Path) -> list[str]:
             if not p.exists():
                 errors.append(f"missing declared artifact: {rel}")
 
+    # Content-level verification (when declared):
+    # 1. Exact SHA-256 pinning of artifacts (detects silent tampering/drift)
+    pinned_hashes = spec.get("artifact_sha256")
+    if isinstance(pinned_hashes, dict):
+        for rel, expected_hex in pinned_hashes.items():
+            p = repo_root / rel
+            if not p.is_file():
+                errors.append(f"artifact_sha256 target missing: {rel}")
+                continue
+            actual_hex = sha256_file(p)
+            exp = str(expected_hex).lower().strip()
+            if not actual_hex.lower().startswith(exp) or len(exp) < 12:
+                errors.append(f"artifact_sha256 mismatch for {rel}: expected prefix {exp!r}, got {actual_hex[:16]}...")
+
+    # 2. Cross-check declared metrics against source benchmark JSON files
+    metric_sources = spec.get("metric_sources")
+    if isinstance(metric_sources, dict):
+        for m_key, src_spec in metric_sources.items():
+            if not isinstance(src_spec, str) or "#" not in src_spec:
+                errors.append(f"invalid metric_sources entry for {m_key!r}: expected '<path>#/<pointer>'")
+                continue
+            rel_file, pointer = src_spec.split("#", 1)
+            src_path = repo_root / rel_file
+            if not src_path.is_file():
+                errors.append(f"metric_sources file missing for {m_key!r}: {rel_file}")
+                continue
+            try:
+                src_doc = json.loads(src_path.read_text(encoding="utf-8"))
+                src_val = _resolve_json_pointer(src_doc, pointer)
+            except Exception as exc:
+                errors.append(f"metric_sources lookup failed for {m_key!r} ({src_spec}): {exc}")
+                continue
+            if m_key not in spec["metrics"]:
+                errors.append(f"metric_sources key {m_key!r} missing in spec.metrics")
+                continue
+            declared = spec["metrics"][m_key]
+            if isinstance(src_val, (int, float)) and isinstance(declared, (int, float)):
+                if abs(float(src_val) - float(declared)) > 1e-3:
+                    errors.append(f"metric mismatch for {m_key!r}: spec={declared} vs source={src_val} ({src_spec})")
+            elif src_val != declared:
+                errors.append(f"metric mismatch for {m_key!r}: spec={declared!r} vs source={src_val!r} ({src_spec})")
+
+    # 3. Structured acceptance_gate rule evaluation
+    gate = spec.get("acceptance_gate")
+    if isinstance(gate, dict):
+        ok_rule, desc = _eval_acceptance_rule(gate, spec["metrics"])
+        if spec["decision"] == "accepted" and not ok_rule:
+            errors.append(f"decision=accepted violates structured acceptance_gate: {desc}")
+    elif isinstance(gate, list):
+        for rule in gate:
+            if not isinstance(rule, dict):
+                errors.append(f"invalid structured acceptance_gate rule: {rule!r}")
+                continue
+            ok_rule, desc = _eval_acceptance_rule(rule, spec["metrics"])
+            if spec["decision"] == "accepted" and not ok_rule:
+                errors.append(f"decision=accepted violates structured acceptance_gate: {desc}")
+
     if spec["status"] == "completed" and spec["decision"] == "pending":
         errors.append("completed experiment must record an explicit decision (accepted/rejected/hold)")
     return errors
@@ -94,6 +191,11 @@ def check_directory(specs_dir: Path, repo_root: Path) -> tuple[bool, list[dict[s
         ok = len(errs) == 0
         if not ok:
             all_ok = False
+        content_verified = bool(
+            isinstance(spec.get("artifact_sha256"), dict)
+            and spec.get("artifact_sha256")
+            and (isinstance(spec.get("metric_sources"), dict) or isinstance(spec.get("acceptance_gate"), (dict, list)))
+        )
         results.append(
             {
                 "file": path.name,
@@ -101,6 +203,7 @@ def check_directory(specs_dir: Path, repo_root: Path) -> tuple[bool, list[dict[s
                 "status": spec.get("status"),
                 "decision": spec.get("decision"),
                 "ok": ok,
+                "content_verified": content_verified,
                 "sha256": sha256_file(path)[:12],
                 "errors": errs,
             }

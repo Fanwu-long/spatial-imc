@@ -199,12 +199,23 @@ class MatchGraphEdgePruner:
         self.coef = (res.x[1:] * mask).astype(np.float64)
         return self
 
-    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+    def predict_proba(self, X: np.ndarray, *, strict_active_features: bool = True) -> np.ndarray:
         if self.mean is None or self.scale is None or self.coef is None:
             raise RuntimeError("MatchGraphEdgePruner is not fitted")
         X_arr = np.asarray(X, dtype=np.float64)
         if len(X_arr) == 0:
             return np.empty((0,), dtype=np.float64)
+        if strict_active_features and X_arr.shape[0] >= 4:
+            # Fail fast if an active (non-zero coef) feature was silently zero-filled at inference
+            for i in range(min(X_arr.shape[1], len(self.coef))):
+                if abs(float(self.coef[i])) > 1e-8 and abs(float(self.mean[i])) > 0.1 * max(1.0, float(self.scale[i])):
+                    col = X_arr[:, i]
+                    if np.all(col == 0.0):
+                        fname = EDGE_FEATURE_NAMES[i] if i < len(EDGE_FEATURE_NAMES) else f"col_{i}"
+                        raise ValueError(
+                            f"Active feature {fname!r} (coef={self.coef[i]:.4f}, train_mean={self.mean[i]:.4f}) "
+                            "is identically 0.0 across the batch — refusing silent placeholder inference."
+                        )
         z = ((X_arr - self.mean) / self.scale) @ self.coef + self.intercept
         z = np.clip(z, -40.0, 40.0)
         return 1.0 / (1.0 + np.exp(-z))

@@ -8,10 +8,10 @@
 
 [English](README.md) | **简体中文** | [**在线交互式 3D 与视频展示台**](https://fanwu-long.github.io/spatial-imc/) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Version](https://img.shields.io/badge/version-v3.8.0-0ea5e9)
+![Version](https://img.shields.io/badge/version-v3.8.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20verified-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20valid%20%7C%20E07%E2%80%93E08%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -43,7 +43,7 @@
 本项目不堆空洞术语，每一项改进都有源码实现、单元测试与 RTX 5070 Ti 实测消融支撑：
 
 1. **单调非负 5 维几何 + 拓扑 LODO 边剪枝器（`models/edge_pruner_lodo.json`）**：
-   修复了无约束逻辑回归在共线特征上的符号反转（`log_inliers: -3.19 → +0.95`、`jaccard: -0.19 → +0.10`），**实际生效 5 维且权重全部 $\ge 0$**：`log_inliers`、`inlier_ratio`、`deg_min_norm`、`deg_max_norm`、`common_neighbors_jaccard`；其余 9 维（`log_raw_matches` 共线项，以及历史缓存 `database.db` 未落盘的 DINOv2 余弦 / LightGlue 置信度分位 / spatial spread 等）在兼容 14-D schema 中显式置零。严格 13 折留一法 **`ROC-AUC` `0.8392 → 0.8451`**（`macro-ds ROC = 0.7191`）。*坦白边界：`deg_max_norm > 0` 在 doppelganger 高连通误合并场景上存在语义风险；且单调剪枝在 `lizard_pond` 仍从 `61.77` 降至 `43.77`（优于旧版 `39.63`，但仍为负收益）。*
+   修复了无约束逻辑回归在共线特征上的符号反转（`log_inliers: -3.19 → +0.95`、`jaccard: -0.19 → +0.10`），**实际生效 5 维且权重全部 $\ge 0$**：`log_inliers`、`inlier_ratio`、`deg_min_norm`、`deg_max_norm`、`common_neighbors_jaccard`；其余 9 维显式置零并在 `predict_proba` 内设**活跃特征全零 Fail-Fast 契约守卫**。**三分类 13 折留一法**（剔除 `285` 条 `unknown/outlier` 边，`1.43%`）：**`macro-ds ROC = 0.8713`**（10 集）、**`pooled ROC = 0.9447 [0.9405, 0.9490]`**、**`macro-ds ROC (≥30 真负样本, n=3) = 0.6073`**（`fbk_vineyard 0.7200`、`haiper 0.5885`、`stairs 0.5134`）。*边界说明：`haiper` 剪枝实测确定性回退 `-3.08`（删 163 边），`lizard_pond` 仍为负收益（`61.77 → 43.77`）。*
 2. **Two-Pass Clean BA + 多 BA 子模型完整保留（`orchestrator.py` / `hybrid_pipeline.py`）**：
    在 COLMAP 增量建图**之前**先净化 `two_view_geometries`（`theater+church` 单场景暴涨 **`+8.82` IMC25** 至 `63.75`）；当干扰边把两个物体并进同一连通分量时，自动保留并独立路由**所有有效 BA 子模型**（修复 `ETs` 丢失第二个玩偶簇的问题）。
 3. **CGRSB 置信度谱二分 — *Path B / 无位姿兜底纯度切分器*（`cgrsb.py`）**：
@@ -104,9 +104,9 @@ flowchart LR
   <img src="docs/assets/stairs_3d_rescue.gif" width="49%" alt="stairs 弱纹理救活对比"/>
 </p>
 
-### 真实混拍图集 → `spatial-imc` → 真实 3DGS 端到端闭环（实验 [`E08`](experiments/E08_real_3dgs_end_to_end_closure.json)）
+### 真实混拍图集 → `spatial-imc` → 真实 3DGS 管线冒烟验证（实验 [`E08`](experiments/E08_real_3dgs_end_to_end_closure.json) · `decision: hold`）
 
-将 `imc2023_haiper` 的 54 张无序混拍图（`bike` 15 + `chairs` 16 + `fountain` 23）直接丢入系统，`spatial-imc v3.8.0` 自动分离出 **`cluster_1`（`23/23` 张纯 `fountain`，纯度 `1.00`，`1440×1920` 原图内参零失真）**，再用零编译纯 PyTorch CUDA 3DGS 训练器（[`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py)）训练出真实 `14,000` 个各向异性三维高斯，对比“不做分区直接塞进 DA3 + 3DGS”：
+将 `imc2023_haiper` 的 54 张无序混拍图（`bike` 15 + `chairs` 16 + `fountain` 23）直接丢入系统，`spatial-imc v3.8.0` 自动分离出 **`cluster_1`（`23/23` 张纯 `fountain`，纯度 `1.00`，`1440×1920` 原图内参零失真）**，再用零编译纯 PyTorch CUDA 3DGS 训练器（[`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py)，有限差分 `gradcheck` 已固化于 [`tests/test_3dgs_renderer_autograd.py`](tests/test_3dgs_renderer_autograd.py)）验证端到端闭环：
 
 ![真实混拍到 3DGS 端到端闭环对比](docs/assets/real_3dgs_fountain_compare.png)
 
@@ -116,12 +116,12 @@ flowchart LR
   <sub><b>48 帧 SLERP 真实相机环平滑环绕渲染</b>（<code>14,000</code> 各向异性高斯 · <a href="docs/media/demo_fountain_3dgs.mp4">H.264 MP4</a>）</sub>
 </p>
 
-| 对比管线（同预算 14k 高斯 · `176×240` 评估） | 最终训练 Loss | 留出 `fountain` PSNR | 留出 `fountain` SSIM | 留出全部 9 视图 PSNR / SSIM |
+| 管线（`176×240` 评估 · `14k` 高斯） | 迭代数 | 最终 Loss | 初始 → 最终 `fountain` PSNR | 初始 → 最终 `fountain` SSIM |
 |---|---:|---:|---:|---:|
-| **未分区混拍 54 图 → DA3 → 3DGS** | `0.0832` | `11.32 dB` | `0.1967` | `12.39 dB` / `0.1998` |
-| **Spatial-IMC 自动隔离 → 3DGS（`E08`）** | **`0.0425`（`-48.9%`）** | **`13.46 dB`（`+2.14 dB`）** | **`0.3930`（`2.00×`）** | — *(纯 `fountain`)* |
+| **未分区混拍 54 图 → DA3 → 3DGS** | `180` | `0.0832` | `11.67 → 11.32 dB` *(fountain-3)* | `0.1958 → 0.1967` *(all-9: `12.39 dB / 0.1998`)* |
+| **Spatial-IMC 自动隔离 → 3DGS（`E08`）** | `220` | **`0.0425`** | **`13.42 → 13.46 dB`** | **`0.2721 → 0.3930`** *(train SSIM `0.247 → 0.511`)* |
 
-> **`E08` 顺手捕获的真实工程坑**：大尺度室外场景（`60m` 包围盒）若用均匀 3D `voxel` 降采样，体素会被远景灌木占据，前景雕像反而被掏空；切换为像素空间 `random` 采样（`100k` 点、`conf_thresh=20%`）后单视角 z-buffer 命中数暴增 **2.63×**（`16,868 → 44,437`）。*边界说明：阴天天空与远墙被 `conf_thresh=20%` 滤除后呈中性灰背景，且零编译版 trainer 仅使用 DC SH、未做高斯分裂致密化。*
+> **为何诚实标为 `decision: hold`**：`E08` 已验证端到端打通并捕获了 3D `voxel` 掏空前景雕像的真实坑（改像素空间 `random` 采样后单视角命中数 `16,868 → 44,437`，`2.63×`）；但由于两边迭代数（`220 vs 180`）与每视角高斯预算不等，正式画质对比结论暂缓，待等迭代 + 官方 `gsplat` 基线重跑后转正。
 
 ---
 
@@ -137,6 +137,11 @@ flowchart LR
 | `imc2023_theather_imc2024_church` | 76 | `54.92` | **`63.75`** | **`63.75`**（`crop_fix=2/2`） | **`+8.82`** | `52.00%` | `2.09°` | `7,005,161` | `157.2s` (`3.68s`) | `3.30 GB` |
 | **4 场景宏平均** | **203** | **`43.80`** | **`45.03`** | **`47.48`** | **`+3.68`** | — | — | **`19,819,753`** | **`232.4s` (`12.25s`)** | **`≤3.89 GB`** |
 
+> **实测 COLMAP BA 方差审计**（[`scripts/measure_ba_variance.py`](scripts/measure_ba_variance.py) → [`ba_variance_audit.json`](benchmarks/foundation_4gen/ba_variance_audit.json)，`n=5` 次重复）：
+> - **`ETs`**（未剪枝 `59.46`，删 1 边）：`num_threads=8` 为 **`60.57 ± 1.66`**（范围 `[59.46, 63.16]`，确实存在非确定方差）；**`num_threads=1`** 为 **`63.16 ± 0.00`**（零方差完全复现）。
+> - **`imc2023_haiper`**（未剪枝 `60.82`，删 163 边）：`t=1` 与 `t=8` 均为 **`57.74 ± 0.00`**（确定性 `-3.08` 过剪枝回退，非噪声）。
+> - **默认已切换**：`run_pruned_sfm_from_db` 默认 `num_threads=1` 作为确定性基准口径；更多架构权衡见 [`docs/adr/`](docs/adr/0001-sqlite-wal-and-lease-queue.md)。
+
 > **增益诚实分解（为什么不是“处处提分”？）**：
 > - 由于 IMC25 仅评估位姿，Path A 的位姿条件 DA3 直接复用 BA 位姿，因此 **`DA3` 仅在 `stairs` 上改变 IMC25 分数**（贡献 `+10.89` 单场景 / `+2.72` 宏平均）；另外 3 场景的 DA3 作用是**稠密几何升维与真实表面法线 `.PLY` / 3DGS 导出**。
 > - **Two-Pass Clean BA** 在 `theater+church` 上 **`+8.82`**，但在 `ETs`（`-1.93`）和 `haiper`（`-3.08`）上为**负收益**（另一次独立 BA 复现中 `ETs` 得 `64.94`，反映 COLMAP 多线程初始化方差）。宏平均净增 `+3.68` 由 `theater+church (+2.21)` + `stairs (+2.72)` 抵消 `ETs/haiper (-1.25)` 得到。
@@ -148,7 +153,7 @@ flowchart LR
 
 <br/>
 
-**可复现入口**：[`scripts/run_13scene_monotone_lodo.py`](scripts/run_13scene_monotone_lodo.py) → [`monotone_13scenes_summary.json`](benchmarks/cluster_13scenes/monotone_13scenes_summary.json)（出厂单调 5 维剪枝器，严格 13 折 LODO：`pooled ROC-AUC = 0.8451`、`macro-ds ROC-AUC = 0.7191`、`Rec@FPR20% = 0.799`）。
+**可复现入口**：[`scripts/run_13scene_monotone_lodo.py`](scripts/run_13scene_monotone_lodo.py) → [`monotone_13scenes_summary.json`](benchmarks/cluster_13scenes/monotone_13scenes_summary.json)（三分类标签剔除 `285` 条 `unknown/outlier` 边 [`1.43%`]：**`macro-ds ROC = 0.8713`**、**`pooled ROC = 0.9447 [0.9405, 0.9490]`**、**`macro-ds ROC (≥30 真负样本, n=3) = 0.6073`**、`Rec@FPR20% = 0.9199`；`dioscuri 0.9789`、`lizard_pond 0.9256`、`heritage 0.9885`、`fbk_vineyard 0.7200`、`haiper 0.5885`、`stairs 0.5134`）。
 
 **单调 5 维剪枝器真实 COLMAP BA 复测（4 个关键集）**：
 - `ETs`：`59.46 → 64.94 (+5.48)`（注：见 `E07` 同参数另一运行为 `57.53`，反映多线程 BA 方差）
@@ -202,7 +207,7 @@ flowchart LR
 ```bash
 # 1. 轻量看板、API 与本地 CI 验证（纯 CPU，15 秒完成）
 pip install -e ".[web]"
-python scripts/run_ci.py                    # 全量单元测试 + 7/7 Spec Gate + 链接核验
+python scripts/run_ci.py                    # 全量 86 项测试 + 8/8 Spec Gate + 链接核验
 spatial-imc serve --host 127.0.0.1 --port 8080
 
 # 2. 完整 GPU 视觉与 Depth Anything 3 重建栈

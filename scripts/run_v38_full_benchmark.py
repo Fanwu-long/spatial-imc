@@ -204,24 +204,20 @@ def _compute_pose_metrics(
 
 
 def main() -> None:
-    data_root = Path(os.environ.get("IMC_DATA_ROOT", r"D:\imc_data"))
-    metric_dir = Path(
-        os.environ.get(
-            "IMC_METRIC_DIR",
-            r"C:\Users\Lenovo\Desktop\kaggle-name-that-llm\spatial-intel-kaggle\data\vendor\imc25-utils",
-        )
-    )
-    da3_src = os.environ.get("DA3_SRC_PATH", r"D:\imc_data\third_party\depth-anything-3\src")
-    os.environ.setdefault("HF_HOME", r"D:\hf-cache")
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    data_root = Path(os.environ.get("IMC_DATA_ROOT", str(REPO / "data")))
+    metric_dir = Path(os.environ.get("IMC_METRIC_DIR", str(REPO / "vendor" / "imc25-utils")))
+    da3_src = os.environ.get("DA3_SRC_PATH", "")
+    if "HF_HOME" in os.environ:
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-    ap = argparse.ArgumentParser(description="Run full v3.8.0 RTX 5070 Ti end-to-end benchmark (E07).")
+    ap = argparse.ArgumentParser(description="Run full v3.8.0 end-to-end benchmark (E07).")
     ap.add_argument("--raw-dir", type=Path, default=data_root / "raw")
     ap.add_argument("--cluster-runs-dir", type=Path, default=data_root / "cluster_runs")
-    ap.add_argument("--work-dir", type=Path, default=Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\v38_full_bench"))
+    ap.add_argument("--work-dir", type=Path, default=REPO / "runs" / "v38_full_bench")
     ap.add_argument("--datasets", nargs="+", default=["ETs", "stairs", "imc2023_haiper", "imc2023_theather_imc2024_church"])
     ap.add_argument("--process-res", type=int, default=504)
     ap.add_argument("--edge-threshold", type=float, default=0.45)
+    ap.add_argument("--ba-threads", type=int, default=1, help="COLMAP BA threads (default=1 for deterministic canonical eval).")
     ap.add_argument("--device", default="cuda")
     args = ap.parse_args()
 

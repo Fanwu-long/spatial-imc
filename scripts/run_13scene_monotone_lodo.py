@@ -42,12 +42,14 @@ COLMAP_PAIR_ID_STRIDE = 2147483647
 ACTIVE_5D = {"log_inliers", "inlier_ratio", "deg_min_norm", "deg_max_norm", "common_neighbors_jaccard"}
 
 
-def load_dataset_edges(dataset_name: str, db_path: Path, gt_map: dict[str, str]) -> tuple[list[str], list[EdgeObservation]]:
+def load_dataset_edges(dataset_name: str, db_path: Path, gt_map: dict[str, str]) -> tuple[list[str], list[EdgeObservation], int]:
+    """Load verified match-graph edges with clean 3-class labeling (same=1, cross=0, unknown=dropped)."""
     with closing(sqlite3.connect(str(db_path))) as con:
         id2n = dict(con.execute("SELECT image_id, name FROM images").fetchall())
         raw_m = {int(p): int(r or 0) for p, r in con.execute("SELECT pair_id, rows FROM matches")}
         tvg = list(con.execute("SELECT pair_id, rows, config FROM two_view_geometries"))
     obs: list[EdgeObservation] = []
+    n_unknown = 0
     for pid, inl, cfg_id in tvg:
         if not inl or inl <= 0:
             continue
@@ -55,9 +57,14 @@ def load_dataset_edges(dataset_name: str, db_path: Path, gt_map: dict[str, str])
         n0, n1 = id2n.get(pid // COLMAP_PAIR_ID_STRIDE), id2n.get(pid % COLMAP_PAIR_ID_STRIDE)
         if not n0 or not n1:
             continue
+        # Three-class labeling: unknown/missing-GT/outlier-outlier edges are DROPPED rather than coerced to negative!
+        sc0 = gt_map.get(n0)
+        sc1 = gt_map.get(n1)
+        if sc0 is None or sc1 is None or sc0 == "outliers" or sc1 == "outliers":
+            n_unknown += 1
+            continue
+        same = 1 if sc0 == sc1 else 0
         rm = max(raw_m.get(pid, int(inl)), int(inl))
-        sc0, sc1 = gt_map.get(n0, "outliers"), gt_map.get(n1, "outliers")
-        same = 1 if (sc0 == sc1 and sc0 != "outliers") else 0
         obs.append(
             EdgeObservation(
                 dataset=dataset_name,
@@ -76,7 +83,25 @@ def load_dataset_edges(dataset_name: str, db_path: Path, gt_map: dict[str, str])
                 same_scene=same,
             )
         )
-    return sorted(id2n.values()), obs
+    return sorted(id2n.values()), obs, n_unknown
+
+
+def _bootstrap_roc_ci(y_true: np.ndarray, y_score: np.ndarray, *, n_boot: int = 1000, seed: int = 42) -> list[float] | None:
+    if len(np.unique(y_true)) < 2:
+        return None
+    rng = np.random.default_rng(seed)
+    n = len(y_true)
+    vals = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        yt = y_true[idx]
+        if len(np.unique(yt)) < 2:
+            continue
+        vals.append(float(roc_auc_score(yt, y_score[idx])))
+    if len(vals) < 100:
+        return None
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    return [round(float(lo), 4), round(float(hi), 4)]
 
 
 def score_poses_imc25(
@@ -117,21 +142,18 @@ def score_poses_imc25(
 
 
 def main() -> None:
-    data_root = Path(os.environ.get("IMC_DATA_ROOT", r"D:\imc_data"))
-    metric_dir = Path(
-        os.environ.get(
-            "IMC_METRIC_DIR",
-            r"C:\Users\Lenovo\Desktop\kaggle-name-that-llm\spatial-intel-kaggle\data\vendor\imc25-utils",
-        )
-    )
-    ap = argparse.ArgumentParser(description="Run reproducible 13-dataset monotone 5-D LODO pruner benchmark.")
+    data_root = Path(os.environ.get("IMC_DATA_ROOT", str(REPO / "data")))
+    metric_dir = Path(os.environ.get("IMC_METRIC_DIR", str(REPO / "vendor" / "imc25-utils")))
+    ap = argparse.ArgumentParser(description="Run reproducible 13-dataset monotone 5-D LODO pruner benchmark (3-class labels + bootstrap CIs).")
     ap.add_argument("--raw-dir", type=Path, default=data_root / "raw")
     ap.add_argument("--cluster-runs-dir", type=Path, default=data_root / "cluster_runs")
-    ap.add_argument("--work-dir", type=Path, default=Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\monotone_13s"))
+    ap.add_argument("--work-dir", type=Path, default=REPO / "runs" / "monotone_13s")
     ap.add_argument("--threshold", type=float, default=0.45)
     ap.add_argument("--min-node-degree", type=int, default=3)
     ap.add_argument("--min-rescue-prob", type=float, default=0.20)
     ap.add_argument("--lam", type=float, default=0.05)
+    ap.add_argument("--ba-threads", type=int, default=1, help="COLMAP BA threads (default=1 for deterministic canonical eval).")
+    ap.add_argument("--bootstrap-iters", type=int, default=1000)
     ap.add_argument("--eval-sfm", action="store_true", help="Re-run real COLMAP BA on selected/all pruned datasets.")
     ap.add_argument(
         "--sfm-datasets",
@@ -149,12 +171,16 @@ def main() -> None:
 
     all_obs: list[EdgeObservation] = []
     obs_by_ds: dict[str, tuple[list[str], list[EdgeObservation]]] = {}
+    unknown_by_ds: dict[str, int] = {}
+    total_unknown = 0
     for d in ds_dirs:
         ds = d.name
         gt_ds = gt_all[gt_all["dataset"] == ds]
         gt_map = dict(zip(gt_ds["image"], gt_ds["scene"]))
-        names, obs = load_dataset_edges(ds, d / "aliked_lightglue" / "database.db", gt_map)
+        names, obs, n_unk = load_dataset_edges(ds, d / "aliked_lightglue" / "database.db", gt_map)
         obs_by_ds[ds] = (names, obs)
+        unknown_by_ds[ds] = n_unk
+        total_unknown += n_unk
         all_obs.extend(obs)
 
     X = build_edge_feature_matrix(all_obs)
@@ -165,34 +191,46 @@ def main() -> None:
     oof = np.zeros(len(y), dtype=np.float64)
     per_ds_cv: dict[str, dict[str, Any]] = {}
     rocs: list[float] = []
+    rocs_min30: list[float] = []
     for holdout in sorted(set(dss.tolist())):
         va = dss == holdout
         tr = ~va
         m = MatchGraphEdgePruner().fit_monotone(X[tr], y[tr], feature_mask=mask, lam=args.lam)
         p = m.predict_proba(X[va])
         oof[va] = p
+        neg_cnt = int((y[va] == 0).sum())
         entry: dict[str, Any] = {
             "n_edges": int(va.sum()),
             "pos_edges": int(y[va].sum()),
-            "neg_edges": int((y[va] == 0).sum()),
+            "neg_edges": neg_cnt,
+            "n_unknown_dropped": unknown_by_ds.get(holdout, 0),
         }
         if len(np.unique(y[va])) == 2:
             r = round(float(roc_auc_score(y[va], p)), 4)
             entry["roc_auc"] = r
+            entry["roc_auc_ci95"] = _bootstrap_roc_ci(y[va], p, n_boot=args.bootstrap_iters)
             entry["pr_auc"] = round(float(average_precision_score(y[va], p)), 4)
             entry["f1_at_050"] = round(float(f1_score(y[va], p >= 0.5)), 4)
             rocs.append(r)
+            if neg_cnt >= 30:
+                rocs_min30.append(r)
         else:
-            entry["recall_at_045"] = round(float((p >= args.threshold).mean()), 4)
+            entry["recall_at_threshold"] = round(float((p >= args.threshold).mean()), 4)
         per_ds_cv[holdout] = entry
 
     pos_s, neg_s = oof[y == 1], oof[y == 0]
     summary: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
+        "label_policy": "3-class (same_scene=1, cross_scene=0, unknown/outlier/missing_gt=dropped)",
         "model_family": "monotone_nonneg_logreg_l2",
         "active_features": sorted(ACTIVE_5D),
         "zeroed_features": sorted(set(EDGE_FEATURE_NAMES) - ACTIVE_5D),
         "threshold": args.threshold,
+        "n_unknown_edges_dropped": total_unknown,
+        "unknown_edge_rate": round(total_unknown / max(1, total_unknown + len(all_obs)), 4),
+        "macro_ds_roc_auc_min30neg": round(float(np.mean(rocs_min30)), 4) if rocs_min30 else None,
+        "n_datasets_min30neg": len(rocs_min30),
+        "pooled_roc_auc_ci95": _bootstrap_roc_ci(y, oof, n_boot=args.bootstrap_iters),
         "min_node_degree": args.min_node_degree,
         "min_rescue_prob": args.min_rescue_prob,
         "n_datasets": len(obs_by_ds),
@@ -240,6 +278,7 @@ def main() -> None:
                 image_names=names,
                 pruned_work_dir=args.work_dir / ds / "pruned_sfm",
                 drop_pairs=drop_pairs,
+                num_threads=args.ba_threads,
             )
             pr_poses, pr_mids, _ = extract_ba_poses_from_models(pr_dir)
             pr_score = score_poses_imc25(imc_metric, ds, pr_poses, pr_mids, gt_ds, th_ds, tmp_eval)

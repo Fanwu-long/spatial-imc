@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-web-and-contracts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package with web + distributed extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[web,distributed]"
+
+      - name: Run unit tests, Spec Gate, import contract, and README link audit
+        env:
+          SPATIAL_IMC_SKIP_CUDA_PROBE: "1"
+        run: |
+          python scripts/run_ci.py
+          python -m spatial_imc.cli check-specs --json > spec_gate_report.json
+
+      - name: Upload Spec Gate JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: spec-gate-report-${{ matrix.python-version }}
+          path: spec_gate_report.json
+
+  test-full-cpu-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install full CPU stack (executes torch, gradcheck, and core modules)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[all]"
+
+      - name: Run full test suite and zero-data synthetic smoke test
+        env:
+          SPATIAL_IMC_SKIP_CUDA_PROBE: "1"
+        run: |
+          python scripts/run_ci.py
+          python scripts/run_smoke.py
+
+      - name: Validate Docker Compose distributed profile syntax
+        env:
+          SPATIAL_IMC_API_KEY: ci-dummy-key
+          MINIO_ROOT_USER: ci-dummy-user
+          MINIO_ROOT_PASSWORD: ci-dummy-password
+        run: docker compose --profile distributed config > /dev/null

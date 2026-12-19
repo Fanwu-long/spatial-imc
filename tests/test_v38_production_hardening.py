@@ -391,12 +391,15 @@ class TestMixedAspectCropAndDistributedScaling(unittest.TestCase):
                 self.assertIn("bundle_zip", st["download_urls"])
                 self.assertEqual(client.delete(f"/api/jobs/{jid}").json()["action"], "deleted")
 
-            # Verify retry -> dead-letter queue behavior
+            # Verify exponential-backoff retry -> dead-letter queue behavior
             flaky = q.enqueue(DistributedJobSpec(job_id="flaky1", method="routed_hybrid", min_score=0.25, images_uri="x", max_retries=1))
             def boom(_spec, _cb):
                 raise RuntimeError("transient CUDA hiccup")
             process_one_distributed_job(q, store, worker_id="w1", runner=boom)
             self.assertEqual(q.get_job(flaky.job_id).status, "queued")
+            self.assertEqual(q.queue_depths()["retrying"], 1)
+            # Make backoff due immediately and confirm second crash routes to DLQ
+            q.client.zadd(q.retry_zset, {flaky.job_id: 0.0})
             process_one_distributed_job(q, store, worker_id="w1", runner=boom)
             self.assertEqual(q.get_job(flaky.job_id).status, "dead_letter")
             self.assertEqual(q.queue_depths()["dead_letter"], 1)

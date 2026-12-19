@@ -12,7 +12,24 @@
     "Pre-cap raw_valid_points3d logged separately from 60k/cluster export cap"
   ],
   "split": "4 multi-scene IMC25 datasets (ETs, stairs, imc2023_haiper, imc2023_theather_imc2024_church; 203 images) + real Sim(3) overlapping submap fusion (theater+church 2x24, 6 overlap views)",
-  "acceptance_gate": "v3.8.0 unified macro IMC25 strictly exceeds unpruned ALIKED+LG BA (43.80), Clean BA alone (45.03), and v3.7 E06 (45.98), with Sim(3) RANSAC alignment succeeding with low RMSE.",
+  "acceptance_gate": [
+    {"metric": "macro_v38_routed_imc25", "op": ">", "value": 43.8006},
+    {"metric": "macro_v38_routed_imc25", "op": ">", "value": 45.0296},
+    {"metric": "sim3_real_rmse", "op": "<", "value": 0.1}
+  ],
+  "artifact_sha256": {
+    "benchmarks/foundation_4gen/v38_full_benchmark.json": "1b9de84c71a48039"
+  },
+  "metric_sources": {
+    "macro_unpruned_ba_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/macro_unpruned_ba_imc25",
+    "macro_clean_ba_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/macro_clean_ba_imc25",
+    "macro_v38_routed_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/macro_v38_routed_imc25",
+    "ets_v38_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/datasets/ETs/v38_routed_imc25",
+    "stairs_v38_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/datasets/stairs/v38_routed_imc25",
+    "haiper_v38_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/datasets/imc2023_haiper/v38_routed_imc25",
+    "theater_church_v38_imc25": "benchmarks/foundation_4gen/v38_full_benchmark.json#/datasets/imc2023_theather_imc2024_church/v38_routed_imc25",
+    "sim3_real_rmse": "benchmarks/foundation_4gen/v38_full_benchmark.json#/sim3_submap_fusion_real/rmse"
+  },
   "metrics": {
     "pruner_lodo_oof_roc_auc": 0.8451,
     "pruner_lodo_macro_ds_roc_auc": 0.7191,

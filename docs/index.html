@@ -204,7 +204,7 @@
         <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val">75 Tests · 8/8 Gate</div>
+        <div class="kpi-val">86 Tests · 8/8 Gate</div>
         <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 真实 3DGS 闭环</div>
       </div>
     </div>
@@ -293,7 +293,7 @@
       </div>
       <div class="mini-card">
         <h3 data-i18n="eng_c3_t">端到端工程保障</h3>
-        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（75 项测试方法 + 8/8 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。</p>
+        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（86 项测试含 gradcheck / 混沌测试 + 8/8 Spec Gate + E07/E08 SHA-256 校验），支持 Redis 租约队列与 fail-closed Docker。</p>
       </div>
     </div>
 
@@ -376,7 +376,7 @@ const I18N = {
     eng_c2_t: "CGRSB（BA 失效时兜底切分器）",
     eng_c2_p: "仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。",
     eng_c3_t: "端到端工程保障",
-    eng_c3_p: "内置 scripts/run_ci.py（75 项测试方法 + 8/8 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。",
+    eng_c3_p: "内置 scripts/run_ci.py（86 项测试含 gradcheck / 混沌测试 + 8/8 Spec Gate + E07/E08 SHA-256 校验），支持 Redis 租约队列与 fail-closed Docker。",
     bench_title: "4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证",
     empty_msg: "0 注册相机 · 0 三维点（传统 SfM 完全崩溃）"
   },
@@ -387,7 +387,7 @@ const I18N = {
     kpi1: "v3.8.0 unified 4-scene macro IMC25 (E07 · +5.56 vs COLMAP, +3.68 vs ALG)",
     kpi2: "Raw dense pts across 4 scenes (true normals · 12.25s DA3 fwd · ≤3.89 GB)",
     kpi3: "Textureless stairs auto-rescued via Path B (E07 canonical · 12.15° med rot)",
-    kpi4: "75 Test Methods · 8/8 Spec Gate · Redis+S3 Scale · Non-Root Docker",
+    kpi4: "86 Test Methods · 8/8 Spec Gate · Lease Queue · Non-Root Docker",
     vid_title: "1. 720p 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
     vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater (76)",
     dl_ply: "⬇ Download Real .PLY Sample",
@@ -401,7 +401,7 @@ const I18N = {
     eng_c2_t: "CGRSB (Fallback Purity Splitter)",
     eng_c2_p: "Triggered only on Path B (when BA collapses) or unposed graph_da3 mode: controlled unposed ETs ablation jumps 3.68 → 14.13 (RRA@5=100%, conf 1.13 → 3.22).",
     eng_c3_t: "Production CI & Scaling",
-    eng_c3_p: "Includes scripts/run_ci.py (75 test methods + 8/8 Spec Gate + link check), SQLite WAL / Redis+S3 worker scaling, and non-root Docker.",
+    eng_c3_p: "Includes scripts/run_ci.py (86 tests incl. gradcheck & chaos + 8/8 Spec Gate w/ SHA-256 pinning), at-least-once lease queue, and fail-closed Docker.",
     bench_title: "4. Full 13-Dataset (1,945-Image) Benchmark & CGRSB Proof",
     empty_msg: "0 Registered Cameras · 0 3D Points (SfM Collapsed)"
   }

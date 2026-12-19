@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import random
 import shutil
 import threading
 import time
@@ -41,8 +42,11 @@ class DistributedJobSpec:
     stage: str = "queued"
     created_at_utc: str = field(default_factory=_utc_now)
     updated_at_utc: str = field(default_factory=_utc_now)
+    last_heartbeat_utc: str | None = None
+    idempotency_key: str | None = None
     attempts: int = 0
     max_retries: int = 2
+    next_retry_at_unix: float | None = None
     worker_id: str | None = None
     artifact_uris: dict[str, str] = field(default_factory=dict)
     summary: dict[str, Any] = field(default_factory=dict)
@@ -59,7 +63,7 @@ class DistributedJobSpec:
 
 
 class RedisLike(Protocol):
-    """Minimal subset of ``redis.Redis`` commands used by ``RedisJobQueue``."""
+    """Minimal subset of ``redis.Redis`` commands used by ``RedisJobQueue`` (at-least-once + lease)."""
 
     def hset(self, name: str, key: str, value: str) -> Any: ...
     def hget(self, name: str, key: str) -> str | bytes | None: ...
@@ -67,16 +71,34 @@ class RedisLike(Protocol):
     def hdel(self, name: str, key: str) -> Any: ...
     def rpush(self, name: str, value: str) -> Any: ...
     def lpop(self, name: str) -> str | bytes | None: ...
+    def rpoplpush(self, src: str, dst: str) -> str | bytes | None: ...
+    def lrange(self, name: str, start: int, end: int) -> list[Any]: ...
+    def lrem(self, name: str, count: int, value: str) -> Any: ...
     def llen(self, name: str) -> int: ...
+    def set(self, name: str, value: str, ex: int | None = None) -> Any: ...
+    def exists(self, name: str) -> int: ...
+    def delete(self, name: str) -> int: ...
+    def zadd(self, name: str, mapping: dict[str, float]) -> Any: ...
+    def zrangebyscore(self, name: str, min: float, max: float) -> list[Any]: ...
+    def zrem(self, name: str, *values: str) -> Any: ...
+    def zcard(self, name: str) -> int: ...
 
 
 class InMemoryRedisLike:
-    """Thread-safe in-memory Redis substitute for local CI tests and dry runs."""
+    """Thread-safe in-memory Redis substitute (with TTL leases & sorted sets) for CI & chaos tests."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
         self._lock = threading.Lock()
+        self._clock = clock or time.time
         self._hashes: dict[str, dict[str, str]] = {}
         self._lists: dict[str, deque[str]] = {}
+        self._kv: dict[str, tuple[str, float | None]] = {}
+        self._zsets: dict[str, dict[str, float]] = {}
+
+    def _purge_expired_locked(self, name: str) -> None:
+        entry = self._kv.get(name)
+        if entry is not None and entry[1] is not None and self._clock() >= entry[1]:
+            self._kv.pop(name, None)
 
     def hset(self, name: str, key: str, value: str) -> int:
         with self._lock:
@@ -107,9 +129,103 @@ class InMemoryRedisLike:
             q = self._lists.get(name)
             return q.popleft() if q else None
 
+    def rpoplpush(self, src: str, dst: str) -> str | None:
+        with self._lock:
+            sq = self._lists.get(src)
+            if not sq:
+                return None
+            val = sq.pop()
+            self._lists.setdefault(dst, deque()).appendleft(val)
+            return val
+
+    def lrange(self, name: str, start: int, end: int) -> list[str]:
+        with self._lock:
+            items = list(self._lists.get(name, ()))
+            if end == -1:
+                return items[start:]
+            return items[start : end + 1]
+
+    def lrem(self, name: str, count: int, value: str) -> int:
+        with self._lock:
+            q = self._lists.get(name)
+            if not q:
+                return 0
+            target = str(value)
+            removed = 0
+            out: deque[str] = deque()
+            for item in q:
+                if item == target and (count == 0 or removed < abs(count)):
+                    removed += 1
+                else:
+                    out.append(item)
+            self._lists[name] = out
+            return removed
+
     def llen(self, name: str) -> int:
         with self._lock:
             return len(self._lists.get(name, ()))
+
+    def set(self, name: str, value: str, ex: int | None = None) -> bool:
+        with self._lock:
+            exp = (self._clock() + float(ex)) if ex is not None else None
+            self._kv[name] = (str(value), exp)
+            return True
+
+    def exists(self, name: str) -> int:
+        with self._lock:
+            self._purge_expired_locked(name)
+            return 1 if name in self._kv else 0
+
+    def delete(self, name: str) -> int:
+        with self._lock:
+            return 1 if self._kv.pop(name, None) is not None else 0
+
+    def zadd(self, name: str, mapping: dict[str, float]) -> int:
+        with self._lock:
+            zs = self._zsets.setdefault(name, {})
+            added = 0
+            for member, score in mapping.items():
+                if str(member) not in zs:
+                    added += 1
+                zs[str(member)] = float(score)
+            return added
+
+    def zrangebyscore(self, name: str, min: float, max: float) -> list[str]:
+        with self._lock:
+            zs = self._zsets.get(name, {})
+            hits = [(sc, m) for m, sc in zs.items() if float(min) <= sc <= float(max)]
+            hits.sort(key=lambda x: (x[0], x[1]))
+            return [m for _, m in hits]
+
+    def zrem(self, name: str, *values: str) -> int:
+        with self._lock:
+            zs = self._zsets.get(name, {})
+            removed = 0
+            for v in values:
+                if zs.pop(str(v), None) is not None:
+                    removed += 1
+            return removed
+
+    def zcard(self, name: str) -> int:
+        with self._lock:
+            return len(self._zsets.get(name, {}))
+
+    def incr(self, name: str) -> int:
+        with self._lock:
+            self._purge_expired_locked(name)
+            cur, exp = self._kv.get(name, ("0", None))
+            nxt = int(cur) + 1
+            self._kv[name] = (str(nxt), exp)
+            return nxt
+
+    def expire(self, name: str, seconds: int) -> bool:
+        with self._lock:
+            self._purge_expired_locked(name)
+            if name not in self._kv:
+                return False
+            val, _ = self._kv[name]
+            self._kv[name] = (val, self._clock() + float(seconds))
+            return True
 
 
 def _decode(val: str | bytes | None) -> str | None:
@@ -119,7 +235,9 @@ def _decode(val: str | bytes | None) -> str | None:
 
 
 class RedisJobQueue:
-    """Stateless distributed job queue with retry & dead-letter queue (DLQ) support."""
+    """At-least-once distributed job queue with atomic RPOPLPUSH processing, TTL leases,
+    exponential-backoff delayed retry ZSET, idempotency deduplication, and DLQ.
+    """
 
     def __init__(
         self,
@@ -127,17 +245,46 @@ class RedisJobQueue:
         *,
         namespace: str = "spatial_imc",
         max_queued: int = 64,
+        lease_seconds: int = 300,
+        retry_base_seconds: float = 2.0,
+        retry_max_seconds: float = 60.0,
+        jitter_ratio: float = 0.25,
+        clock: Callable[[], float] | None = None,
     ) -> None:
         self.client = client
         self.ns = namespace
         self.max_queued = max_queued
+        self.lease_seconds = max(1, int(lease_seconds))
+        self.retry_base_seconds = float(retry_base_seconds)
+        self.retry_max_seconds = float(retry_max_seconds)
+        self.jitter_ratio = float(jitter_ratio)
+        self._clock = clock or time.time
         self.jobs_hash = f"{namespace}:jobs"
+        self.idempotency_hash = f"{namespace}:idempotency"
         self.pending_list = f"{namespace}:queue:pending"
+        self.processing_list = f"{namespace}:queue:processing"
+        self.retry_zset = f"{namespace}:queue:retry"
         self.dlq_list = f"{namespace}:queue:dlq"
         self.cancel_hash = f"{namespace}:cancelled"
 
+    def _lease_key(self, job_id: str) -> str:
+        return f"{self.ns}:lease:{job_id}"
+
+    def _compute_backoff(self, attempt: int) -> float:
+        raw = min(self.retry_max_seconds, self.retry_base_seconds * (2.0 ** max(0, attempt - 1)))
+        if self.jitter_ratio <= 0.0:
+            return raw
+        return raw * (1.0 + random.uniform(0.0, self.jitter_ratio))
+
     @classmethod
-    def from_url(cls, redis_url: str, *, namespace: str = "spatial_imc", max_queued: int = 64) -> "RedisJobQueue":
+    def from_url(
+        cls,
+        redis_url: str,
+        *,
+        namespace: str = "spatial_imc",
+        max_queued: int = 64,
+        lease_seconds: int = 300,
+    ) -> "RedisJobQueue":
         try:
             import redis  # type: ignore[import-not-found]
         except ImportError as exc:
@@ -145,15 +292,25 @@ class RedisJobQueue:
                 "redis package is required for distributed mode. Install via: pip install -e '.[distributed]'"
             ) from exc
         client = redis.Redis.from_url(redis_url, decode_responses=True)
-        return cls(client, namespace=namespace, max_queued=max_queued)
+        return cls(client, namespace=namespace, max_queued=max_queued, lease_seconds=lease_seconds)
 
     def enqueue(self, spec: DistributedJobSpec) -> DistributedJobSpec:
-        if int(self.client.llen(self.pending_list)) >= self.max_queued:
+        if spec.idempotency_key:
+            existing_id = _decode(self.client.hget(self.idempotency_hash, spec.idempotency_key))
+            if existing_id:
+                existing = self.get_job(existing_id)
+                if existing is not None:
+                    return existing
+        inflight = int(self.client.llen(self.pending_list)) + int(self.client.zcard(self.retry_zset))
+        if inflight >= self.max_queued:
             raise RuntimeError(f"Distributed queue full (max_queued={self.max_queued})")
         spec.status = "queued"
         spec.stage = "queued"
+        spec.next_retry_at_unix = None
         spec.updated_at_utc = _utc_now()
         self.client.hset(self.jobs_hash, spec.job_id, spec.to_json())
+        if spec.idempotency_key:
+            self.client.hset(self.idempotency_hash, spec.idempotency_key, spec.job_id)
         self.client.rpush(self.pending_list, spec.job_id)
         return spec
 
@@ -194,21 +351,77 @@ class RedisJobQueue:
     def is_cancelled(self, job_id: str) -> bool:
         return _decode(self.client.hget(self.cancel_hash, job_id)) == "1"
 
+    def promote_due_retries(self) -> int:
+        """Move jobs whose exponential-backoff retry timestamp has arrived back to pending."""
+        now_ts = self._clock()
+        due = [_decode(m) for m in self.client.zrangebyscore(self.retry_zset, 0.0, now_ts)]
+        promoted = 0
+        for jid in due:
+            if not jid:
+                continue
+            if self.client.zrem(self.retry_zset, jid):
+                spec = self.get_job(jid)
+                if spec is None or self.is_cancelled(jid) or spec.status == "cancelled":
+                    continue
+                spec.status = "queued"
+                spec.stage = f"retry_queued_{spec.attempts}"
+                spec.next_retry_at_unix = None
+                self.save_job(spec)
+                self.client.rpush(self.pending_list, jid)
+                promoted += 1
+        return promoted
+
+    def renew_lease(self, job_id: str, worker_id: str) -> None:
+        """Extend the visibility-timeout lease key on stage heartbeats."""
+        self.client.set(self._lease_key(job_id), worker_id, ex=self.lease_seconds)
+
+    def reap_expired_leases(self) -> dict[str, list[str]]:
+        """Detect crashed/hung workers whose lease TTL expired and requeue (backoff) or DLQ them."""
+        report: dict[str, list[str]] = {"requeued": [], "dead_letter": [], "cleaned": []}
+        for raw_jid in self.client.lrange(self.processing_list, 0, -1):
+            jid = _decode(raw_jid)
+            if not jid:
+                continue
+            if int(self.client.exists(self._lease_key(jid))):
+                continue
+            self.client.lrem(self.processing_list, 1, jid)
+            spec = self.get_job(jid)
+            if spec is None or self.is_cancelled(jid) or spec.status in ("completed", "cancelled", "dead_letter", "failed"):
+                report["cleaned"].append(jid)
+                continue
+            outcome = self.fail(
+                spec,
+                f"Worker lease expired (worker={spec.worker_id}, timeout={self.lease_seconds}s)",
+                retryable=True,
+                immediate=False,
+            )
+            if outcome == "requeued":
+                report["requeued"].append(jid)
+            else:
+                report["dead_letter"].append(jid)
+        return report
+
     def claim_next(self, worker_id: str) -> DistributedJobSpec | None:
+        """Atomically move a job from pending -> processing and acquire a TTL visibility lease."""
+        self.promote_due_retries()
         while True:
-            jid = _decode(self.client.lpop(self.pending_list))
+            jid = _decode(self.client.rpoplpush(self.pending_list, self.processing_list))
             if jid is None:
                 return None
             spec = self.get_job(jid)
             if spec is None or self.is_cancelled(jid) or spec.status == "cancelled":
+                self.client.lrem(self.processing_list, 1, jid)
+                self.client.delete(self._lease_key(jid))
                 if spec is not None and spec.status != "cancelled":
                     spec.status = "cancelled"
                     spec.stage = "cancelled"
                     self.save_job(spec)
                 continue
+            self.client.set(self._lease_key(jid), worker_id, ex=self.lease_seconds)
             spec.status = "running"
             spec.stage = "claimed"
             spec.worker_id = worker_id
+            spec.last_heartbeat_utc = _utc_now()
             spec.attempts += 1
             self.save_job(spec)
             return spec
@@ -220,23 +433,47 @@ class RedisJobQueue:
         summary: dict[str, Any],
         artifact_uris: dict[str, str],
     ) -> None:
+        self.client.lrem(self.processing_list, 1, spec.job_id)
+        self.client.delete(self._lease_key(spec.job_id))
         spec.status = "completed"
         spec.stage = "completed"
+        spec.last_heartbeat_utc = _utc_now()
+        spec.next_retry_at_unix = None
         spec.summary = dict(summary)
         spec.artifact_uris = dict(artifact_uris)
         spec.error = None
         self.save_job(spec)
 
-    def fail(self, spec: DistributedJobSpec, error_msg: str, *, retryable: bool = True) -> str:
+    def fail(
+        self,
+        spec: DistributedJobSpec,
+        error_msg: str,
+        *,
+        retryable: bool = True,
+        immediate: bool = False,
+    ) -> str:
+        self.client.lrem(self.processing_list, 1, spec.job_id)
+        self.client.delete(self._lease_key(spec.job_id))
         spec.error = error_msg
         if retryable and spec.attempts <= spec.max_retries and not self.is_cancelled(spec.job_id):
-            spec.status = "queued"
-            spec.stage = f"retrying_{spec.attempts}"
-            self.save_job(spec)
-            self.client.rpush(self.pending_list, spec.job_id)
+            if immediate:
+                spec.status = "queued"
+                spec.stage = f"retrying_{spec.attempts}"
+                spec.next_retry_at_unix = None
+                self.save_job(spec)
+                self.client.rpush(self.pending_list, spec.job_id)
+            else:
+                delay = self._compute_backoff(spec.attempts)
+                ready_at = self._clock() + delay
+                spec.status = "queued"
+                spec.stage = f"retry_backoff_{spec.attempts}"
+                spec.next_retry_at_unix = round(ready_at, 3)
+                self.save_job(spec)
+                self.client.zadd(self.retry_zset, {spec.job_id: ready_at})
             return "requeued"
         spec.status = "dead_letter" if spec.attempts > spec.max_retries else "failed"
         spec.stage = spec.status
+        spec.next_retry_at_unix = None
         self.save_job(spec)
         if spec.status == "dead_letter":
             self.client.rpush(self.dlq_list, spec.job_id)
@@ -245,6 +482,8 @@ class RedisJobQueue:
     def queue_depths(self) -> dict[str, int]:
         return {
             "pending": int(self.client.llen(self.pending_list)),
+            "processing": int(self.client.llen(self.processing_list)),
+            "retrying": int(self.client.zcard(self.retry_zset)),
             "dead_letter": int(self.client.llen(self.dlq_list)),
         }
 
@@ -365,7 +604,11 @@ def process_one_distributed_job(
         return False
 
     def _stage(stage_name: str) -> None:
+        if queue.is_cancelled(spec.job_id):
+            raise RuntimeError(f"Job '{spec.job_id}' cancelled before stage '{stage_name}'")
         spec.stage = stage_name
+        spec.last_heartbeat_utc = _utc_now()
+        queue.renew_lease(spec.job_id, worker_id)
         queue.save_job(spec)
 
     try:
@@ -443,7 +686,12 @@ def run_gpu_worker_loop(
             return summary, artifacts
 
     handled = 0
+    last_reap = 0.0
     while max_jobs is None or handled < max_jobs:
+        now = time.monotonic()
+        if now - last_reap >= 15.0:
+            queue.reap_expired_leases()
+            last_reap = now
         did_work = process_one_distributed_job(queue, store, worker_id=wid, runner=_runner)
         if did_work:
             handled += 1

@@ -441,10 +441,14 @@ def run_pruned_sfm_from_db(
     pruned_work_dir: Path,
     drop_pairs: set[tuple[str, str]],
     *,
-    num_threads: int = 8,
+    num_threads: int = 1,
     seed: int = 42,
 ) -> tuple[Path, float]:
-    """Clone COLMAP DB, prune edges flagged by LODO Edge Pruner, and re-run Incremental SfM."""
+    """Clone COLMAP DB, prune edges flagged by LODO Edge Pruner, and re-run Incremental SfM.
+
+    Defaults to ``num_threads=1`` for deterministic canonical reproducibility; pass
+    higher thread counts explicitly for throughput-oriented runs.
+    """
     import pycolmap
 
     if pruned_work_dir.exists():

@@ -8,10 +8,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Interactive 3D & Video Showcase**](https://fanwu-long.github.io/spatial-imc/) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Version](https://img.shields.io/badge/version-v3.8.0-0ea5e9)
+![Version](https://img.shields.io/badge/version-v3.8.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20verified-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20valid%20%7C%20E07%E2%80%93E08%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -42,7 +42,7 @@ Real-world photo dumps from smartphones, drones, and inspection robots are rarel
 
 Every claim below is backed by code, unit/contract tests, and measured RTX 5070 Ti ablations:
 
-1. **Monotone Non-Negative 5-D Geometric+Topology LODO Edge Pruner (`models/edge_pruner_lodo.json`)** — Eliminated collinear sign inversions (`log_inliers: -3.19 → +0.95`, `jaccard: -0.19 → +0.10`). **Only 5 dims are active (all weights $\ge 0$)**: `log_inliers`, `inlier_ratio`, `deg_min_norm`, `deg_max_norm`, `common_neighbors_jaccard`; the other 9 schema dims (collinear `log_raw_matches` plus DINOv2 cosine / LightGlue confidence quantiles / spatial spreads not stored in cached `database.db`) are explicitly zeroed. Strict 13-dataset LODO **`ROC-AUC` `0.8392 → 0.8451`** (`macro-ds ROC = 0.7191`). *Honest caveats: `deg_max_norm > 0` risks keeping high-degree doppelganger hubs; on `lizard_pond`, monotone pruning still drops `61.77 → 43.77` (`+4.14` vs legacy `39.63`, still negative vs unpruned).*
+1. **Monotone Non-Negative 5-D Geometric+Topology LODO Edge Pruner (`models/edge_pruner_lodo.json`)** — Eliminated collinear sign inversions (`log_inliers: -3.19 → +0.95`, `jaccard: -0.19 → +0.10`). **Only 5 dims are active (all weights $\ge 0$)**: `log_inliers`, `inlier_ratio`, `deg_min_norm`, `deg_max_norm`, `common_neighbors_jaccard`; the other 9 schema dims are zeroed and guarded by a fail-fast active-feature contract in `predict_proba`. **3-class 13-dataset LODO** (`285` unknown/outlier edges dropped, `1.43%`): **`macro-ds ROC = 0.8713`** (`10` datasets), **`pooled ROC = 0.9447 [0.9405, 0.9490]`**, **`macro-ds ROC (≥30 true neg, n=3) = 0.6073`** (`fbk_vineyard 0.7200`, `haiper 0.5885`, `stairs 0.5134`). *Honest caveats: `deg_max_norm > 0` risks keeping high-degree doppelganger hubs; on `haiper`, pruning deterministically regresses `-3.08` (`163` edges dropped); on `lizard_pond`, pruning drops `61.77 → 43.77`.*
 2. **Two-Pass Clean BA + Multi-BA Sub-Model Preservation (`orchestrator.py` / `hybrid_pipeline.py`)** — Prunes `two_view_geometries` *before* COLMAP incremental BA (`theater+church`: **`+8.82` IMC25** to `63.75`), and routes *every* valid coherent BA sub-model when doppelganger edges merge two scenes into one graph component (preserving both `10+9` `ETs` clusters).
 3. **CGRSB Confidence-Guided Bisection — *Path B / Unposed Fallback Purity Splitter* (`cgrsb.py`)** — **Honest scoping**: in default `routed_hybrid`, `ETs / haiper / theater+church` satisfy BA coverage ≥40% and take Path A directly, so **CGRSB does NOT drive the `47.48` headline**. It is invoked on demand only when BA collapses (Path B) or in unposed `graph_da3` mode, guarded by an **NCut pre-filter (`max_ncut_to_probe=0.85`)**. *Controlled unposed ablation* ([`cgrsb_and_sim3_ablation.json`](benchmarks/foundation_4gen/cgrsb_and_sim3_ablation.json), `DA3-BASE 504px`, Path A disabled): `ETs` without CGRSB **`3.68` (`RRA@5=43.2%`, `6.20°`, `conf=1.13`)** → with CGRSB **`14.13` (`RRA@5=100%`, `1.35°`, `w_conf=3.22`, `2.85×`)**.
 4. **Exact Mixed-Aspect Batch Center-Crop Intrinsics Inversion (`ply_exporter.py` / `da3_reconstructor.py`)** — Mirrors DA3's exact `InputProcessor` resize, 14px divisibility, and batch `(min_w, min_h)` center-crop transforms to invert `(fx, fy, cx, cy)` back to full original photo resolution—eliminating up to 33% focal-length distortion on mixed landscape/portrait batches (`resolution_mismatches=0`, `2/2` clusters compensated on `theater+church`).
@@ -98,9 +98,9 @@ flowchart LR
   <img src="docs/assets/stairs_3d_rescue.gif" width="49%" alt="stairs textureless rescue"/>
 </p>
 
-### Real End-to-End 3DGS Closure on a Messy Multi-Scene Photo Dump ([`E08`](experiments/E08_real_3dgs_end_to_end_closure.json))
+### Real End-to-End 3DGS Pipeline Smoke Validation ([`E08`](experiments/E08_real_3dgs_end_to_end_closure.json) · `decision: hold`)
 
-Fed 54 unordered mixed photos from `imc2023_haiper` (`bike` 15, `chairs` 16, `fountain` 23), `spatial-imc v3.8.0` auto-isolated **`cluster_1` (`23/23` `fountain`, `purity=1.00`, `intrinsics_rescaled_frames=0` at `1440×1920`)** and trained a real 14,000-Gaussian 3DGS model via our zero-compiler pure-PyTorch CUDA trainer ([`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py)) — vs naively feeding all 54 mixed photos into DA3 + 3DGS:
+Fed 54 unordered mixed photos from `imc2023_haiper` (`bike` 15, `chairs` 16, `fountain` 23), `spatial-imc v3.8.0` auto-isolated **`cluster_1` (`23/23` `fountain`, `purity=1.00`, `intrinsics_rescaled_frames=0` at `1440×1920`)** and trained a real 14,000-Gaussian 3DGS model via our zero-compiler pure-PyTorch CUDA trainer ([`scripts/train_3dgs_pytorch.py`](scripts/train_3dgs_pytorch.py), finite-difference `gradcheck` verified in [`tests/test_3dgs_renderer_autograd.py`](tests/test_3dgs_renderer_autograd.py)):
 
 ![Real End-to-End 3DGS Closure Comparison](docs/assets/real_3dgs_fountain_compare.png)
 
@@ -110,39 +110,54 @@ Fed 54 unordered mixed photos from `imc2023_haiper` (`bike` 15, `chairs` 16, `fo
   <sub><b>Smooth 48-frame SLERP flythrough</b> rendered from real trained 3DGS (<code>14,000</code> anisotropic Gaussians · <a href="docs/media/demo_fountain_3dgs.mp4">H.264 MP4</a>)</sub>
 </p>
 
-| Pipeline (same 14k Gaussians · `176×240` eval) | Train Loss | Held-Out `fountain` PSNR | Held-Out `fountain` SSIM | Held-Out All-9 PSNR / SSIM |
+| Pipeline (`176×240` eval · `14k` Gaussians) | Iters | Train Loss | Init → Final `fountain` PSNR | Init → Final `fountain` SSIM |
 |---|---:|---:|---:|---:|
-| **Naive Mixed 54-View → DA3 → 3DGS** | `0.0832` | `11.32 dB` | `0.1967` | `12.39 dB` / `0.1998` |
-| **Spatial-IMC Auto-Isolated → 3DGS (`E08`)** | **`0.0425` (`-48.9%`)** | **`13.46 dB` (`+2.14 dB`)** | **`0.3930` (`2.00×`)** | — *(pure `fountain`)* |
+| **Naive Mixed 54-View → DA3 → 3DGS** | `180` | `0.0832` | `11.67 → 11.32 dB` *(fountain-3)* | `0.1958 → 0.1967` *(all-9: `12.39 dB / 0.1998`)* |
+| **Spatial-IMC Auto-Isolated → 3DGS (`E08`)** | `220` | **`0.0425`** | **`13.42 → 13.46 dB`** | **`0.2721 → 0.3930`** *(train SSIM `0.247 → 0.511`)* |
 
-> **Real-world engineering finding caught by `E08`**: Uniform 3D `voxel` downsampling on a `60 m` outdoor bounding box allocated most voxels to distant bushes, hollowing out the foreground hero statue. Switching 3DGS initialization to pixel-space `random` sampling (`100k` pts, `conf_thresh=20%`) raised single-view z-buffer hits **2.63×** (`16,868 → 44,437`). *Honest note: the overcast sky & far wall are omitted by `conf_thresh=20%`, leaving a neutral gray background (no densification / DC SH only in the zero-compiler trainer).*
+> **Why `decision: hold` (methodological rigor)**: `E08` validates end-to-end pipeline wiring and exposed the 3D `voxel` vs pixel-space `random` sampling issue (`16,868 → 44,437` single-view z-buffer hits, `2.63×`). Formal quality comparison is **held** pending equal-iteration (`220 vs 220`), per-view-scaled Gaussian budget, and an official `gsplat` baseline rerun.
 
 ---
 
 ## 4. Verified Benchmarks (RTX 5070 Ti · Official IMC25 Scorer)
 
-### Unified End-to-End `v3.8.0` 4-Scene Benchmark ([`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json) · `DA3-BASE 504px`)
+### Split Reporting: Table A (Pose Accuracy) vs Table B (Dense Geometry & Systems) · [`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json)
 
-| Dataset | Images | Unpruned BA | Clean BA (5-D Mono) | **`v3.8.0` Routed Hybrid** | Δ vs Unpruned | `RRA@5°` | Med. Rot. Err. | Raw Dense Pts | **Wall Time (DA3 Fwd)** | Peak VRAM |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ETs` | 22 | `59.46` | `57.53` | **`57.53`** (`10+9` dual) | **`-1.93`** | `100.0%` | `0.30°` | `1,872,321` | `16.9s` (`2.27s`) | `2.19 GB` |
-| `stairs` | 51 | `0.00` | `1.10` | **`10.89`** (auto Path B) | **`+10.89`** | `19.49%` | `12.15°` | `4,772,833` | `21.6s` (`2.56s`) | `3.89 GB` |
-| `imc2023_haiper` | 54 | `60.82` | `57.74` | **`57.74`** | **`-3.08`** | `88.28%` | `0.30°` | `6,169,438` | `36.7s` (`3.74s`) | `3.12 GB` |
-| `imc2023_theather_imc2024_church` | 76 | `54.92` | **`63.75`** | **`63.75`** (`crop_fix=2/2`) | **`+8.82`** | `52.00%` | `2.09°` | `7,005,161` | `157.2s` (`3.68s`) | `3.30 GB` |
-| **4-Scene Macro Mean** | **203** | **`43.80`** | **`45.03`** | **`47.48`** | **`+3.68`** | — | — | **`19,819,753`** | **`232.4s` (`12.25s`)** | **`≤3.89 GB`** |
+**Table A — Camera Pose Accuracy (Official IMC25 Scorer · single-run `E07` reference at `num_threads=8`)**
 
-> **Honest Gain Decomposition**:
-> - Because IMC25 scores camera poses only, Path A pose-conditioned DA3 preserves BA poses verbatim—so **DA3 changes IMC25 solely on `stairs`** (`+10.89` scene / `+2.72` macro). On the other 3 scenes, DA3 provides dense geometry, true surface normals, and 3DGS assets.
-> - **Two-Pass Clean BA** gains **`+8.82`** on `theater+church`, but is **negative on `ETs` (`-1.93`) and `haiper` (`-3.08`)** (a separate COLMAP run on `ETs` scored `64.94`, reflecting multithreaded BA variance). Net `+3.68` macro comes from `theater+church (+2.21)` + `stairs (+2.72)` minus `ETs/haiper (-1.25)`.
-> - **Canonical `stairs` score**: **`10.89`** (`E07 v3.8.0`). Historical parallel runs: `13.46` (`E04` standalone `graph_partitioned_da3 504px`) and `9.09` (`E06 392px`).
-> - **Wall time vs GPU time**: End-to-end time is dominated by CPU COLMAP BA (`157.2s` on `theater+church`), while DA3 GPU forward takes **`12.25s`** total across all 4 scenes.
+| Dataset | Images | Unpruned BA | Clean BA (5-D Mono) | `v3.8` Routed | Routed − Clean | `RRA@5°` | Med. Rot. Err. |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ETs` | 22 | `59.46` | `57.53` | `57.53` (`10+9` dual) | `0.00` | `100.0%` | `0.30°` |
+| `stairs` | 51 | `0.00` | `1.10` | **`10.89`** (auto Path B) | **`+9.79`** | `19.49%` | `12.15°` |
+| `imc2023_haiper` | 54 | `60.82` | `57.74` | `57.74` | `0.00` | `88.28%` | `0.30°` |
+| `imc2023_theather_imc2024_church` | 76 | `54.92` | **`63.75`** | `63.75` (`crop_fix=2/2`) | `0.00` | `52.00%` | `2.09°` |
+| **4-Scene Macro Mean** | **203** | **`43.80`** | **`45.03`** | **`47.48`** | **`+2.45`** *(stairs only)* | — | — |
+
+**Table B — Dense Geometry, Surface Normals, Latency & VRAM (`DA3-BASE 504px`, RTX 5070 Ti)**
+
+| Dataset | Route Selected | Raw Valid Dense Pts | Exported PLY Pts | Wall Time (DA3 Fwd) | Peak VRAM |
+|---|---|---:|---:|---:|---:|
+| `ETs` | Path A (pose-conditioned DA3 ×2) | `1,872,321` | `113,254` | `16.9s` (`2.27s`) | `2.19 GB` |
+| `stairs` | Path B (unposed DA3 rescue) | `4,772,833` | `60,000` | `21.6s` (`2.56s`) | `3.89 GB` |
+| `imc2023_haiper` | Path A (pose-conditioned DA3 ×2) | `6,169,438` | `120,000` | `36.7s` (`3.74s`) | `3.12 GB` |
+| `imc2023_theather_imc2024_church` | Path A (pose-conditioned DA3 ×2) | `7,005,161` | `106,828` | `157.2s` (`3.68s`) | `3.30 GB` |
+| **Total (4 Scenes)** | — | **`19,819,753`** | **`400,082`** | **`232.4s` (`12.25s`)** | **`≤3.89 GB`** |
+
+**Measured COLMAP BA Variance Audit ([`scripts/measure_ba_variance.py`](scripts/measure_ba_variance.py) → [`ba_variance_audit.json`](benchmarks/foundation_4gen/ba_variance_audit.json), `n=5` repeats)**
+
+| Dataset | Unpruned | `multithread_t8` (`mean ± std`, range) | **`deterministic_t1`** (`mean ± std`, range) | Interpretation |
+|---|---:|---:|---:|---|
+| `ETs` (`1` edge dropped) | `59.46` | `60.57 ± 1.66` (`[59.46, 63.16]`) | **`63.16 ± 0.00`** (`[63.16, 63.16]`) | `t=8` introduces real nondeterministic variance; `t=1` is bit-for-bit reproducible |
+| `imc2023_haiper` (`163` edges dropped) | `60.82` | `57.74 ± 0.00` (`[57.74, 57.74]`) | **`57.74 ± 0.00`** (`[57.74, 57.74]`) | Real deterministic `-3.08` regression from over-pruning, not noise |
+
+> `run_pruned_sfm_from_db` now defaults to **`num_threads=1`** for deterministic canonical runs (opt-in higher threads for throughput). Canonical `stairs` score: **`10.89`** (`E07`; legacy parallel runs: `13.46` in `E04`, `9.09` in `E06`).
 
 <details>
 <summary>Expand: Full 13-Dataset Cluster Benchmark (1,945 real photos) · Monotone Re-Run & Legacy Snapshot</summary>
 
 <br/>
 
-**Reproducible Runner**: [`scripts/run_13scene_monotone_lodo.py`](scripts/run_13scene_monotone_lodo.py) → [`monotone_13scenes_summary.json`](benchmarks/cluster_13scenes/monotone_13scenes_summary.json) (shipped 5-D monotone pruner, strict 13-fold LODO: `pooled ROC-AUC = 0.8451`, `macro-ds ROC-AUC = 0.7191`, `Rec@FPR20% = 0.799`).
+**Reproducible Runner**: [`scripts/run_13scene_monotone_lodo.py`](scripts/run_13scene_monotone_lodo.py) → [`monotone_13scenes_summary.json`](benchmarks/cluster_13scenes/monotone_13scenes_summary.json) (3-class labels dropping `285` unknown/outlier edges [`1.43%`]: **`macro-ds ROC = 0.8713`**, **`pooled ROC = 0.9447 [0.9405, 0.9490]`**, **`macro-ds ROC (≥30 true neg, n=3) = 0.6073`**, `Rec@FPR20% = 0.9199`; `dioscuri 0.9789`, `lizard_pond 0.9256`, `heritage 0.9885`, `fbk_vineyard 0.7200`, `haiper 0.5885`, `stairs 0.5134`).
 
 **Real COLMAP BA Re-Eval (Monotone 5-D Safe Pruner, 4 key scenes)**:
 - `ETs`: `59.46 → 64.94 (+5.48)` *(cf. `57.53` in `E07` run — multithreaded BA variance)*
@@ -191,7 +206,7 @@ Fed 54 unordered mixed photos from `imc2023_haiper` (`bike` 15, `chairs` 16, `fo
 ```bash
 # 1. Lightweight CPU dashboard, API & local CI (15 seconds)
 pip install -e ".[web]"
-python scripts/run_ci.py                    # Unit/API tests + 7/7 Spec Gate + link audit
+python scripts/run_ci.py                    # Unit/API/autograd/chaos tests + 8/8 Spec Gate + link audit
 spatial-imc serve --host 127.0.0.1 --port 8080
 
 # 2. Full GPU vision & Depth Anything 3 stack
@@ -224,4 +239,5 @@ ns-train splatfacto --data gs_workspace
 ## 6. Licenses & Documentation
 
 - Repository code: [MIT License](LICENSE). Commercial third-party model inventory (`DA3-SMALL/BASE`, `DINOv2`, `ALIKED`, `LightGlue`): [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-- Deep architecture diagrams & paper lineage: [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md) · Experiment governance: [`WORKFLOW.md`](WORKFLOW.md).
+- Deep architecture diagrams & paper lineage: [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md) · Architecture Decision Records: [`docs/adr/`](docs/adr/0001-sqlite-wal-and-lease-queue.md) · Experiment governance: [`WORKFLOW.md`](WORKFLOW.md).
+- Reproducible zero-data smoke test: `python scripts/run_smoke.py` · Compose security: set `SPATIAL_IMC_API_KEY` (and `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` for `--profile distributed`).
