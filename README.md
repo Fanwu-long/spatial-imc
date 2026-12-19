@@ -7,8 +7,8 @@ Multi-scene 3D reconstruction from unordered photo collections using graph-parti
 Given a raw folder of mixed photos—multiple landmarks, near-duplicate distractors, outlier images, and textureless interiors—`spatial-imc` separates scenes automatically and exports dense RGB `.ply` point clouds and calibrated `cameras.json` poses.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-45%20passing-2ea043)
-![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
+![Tests](https://img.shields.io/badge/tests-60%20passing%20(Py%203.10%20%26%203.14)-2ea043)
+![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
 
 ![Spatial-IMC Multi-Scene 3D Reconstruction Cover](docs/assets/imc_studio_cover.png)
 
@@ -75,6 +75,19 @@ Both `COLMAP SIFT` (`0/51` views) and `ALIKED + LightGlue` (`0.00`) fail on repe
 ![CGRSB Spectral Bisection on ETs](docs/assets/cgrsb_visual_proof.png)
 
 ![Spatial-IMC System Architecture](docs/assets/architecture_v35_pipeline.png)
+
+```mermaid
+flowchart LR
+    IN["Unordered Photos<br/>(Mixed + Outliers)"] --> S1["Stage 1: DINOv2 + ALIKED + LightGlue<br/>+ COLMAP Sparse BA"]
+    S1 --> S2["Stage 2: Connectivity-Safe LODO Pruner<br/>+ Iterative Tarjan Cut + Spectral Split"]
+    S2 --> R{"Router: BA Reg ≥ 40%<br/>& Sparse Pts ≥ 200?"}
+    R -- "Yes (Path A)" --> PA["Pose-Conditioned DA3 Lift<br/>Preserves 0.29° BA Poses"]
+    R -- "No (Path B)" --> PB["CGRSB Closed-Loop (c₀ < 2.4 → Fiedler<br/>→ Gain ≥ 1.12×) + Unposed DA3 Rescue"]
+    PA --> OUT["Multi-Cluster Delivery<br/>Binary .PLY (+Normals) · transforms.json<br/>COLMAP sparse_txt · bundle.zip"]
+    PB --> OUT
+```
+
+*Full algorithm & FastAPI GPU-serialized service diagrams live in [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md).*
 
 ---
 
@@ -167,17 +180,48 @@ Measured on RTX 5070 Ti (`12 GB` VRAM, CUDA 12.8, `DA3-BASE 504px`, end-to-end i
 
 ---
 
-## Web Service, Docker, `.PLY` Export & Quickstart
+## Web Service, Docker, `.PLY` / 3DGS Export & 30-Second Quickstart
 
-`spatial-imc` includes a hardened FastAPI service ([`spatial_imc/web/server.py`](spatial_imc/web/server.py)) with a GPU-serialized single-worker queue (`max_queued=8`, `20 MB`/file upload limit, `150 MB`/job limit, stale workspace cleanup), non-blocking pair matching (`asyncio.to_thread`), multi-stage Docker (`--target dashboard` for CPU dashboard vs. `--target full` for vision/GPU runtime), and `POST /api/reconstruct` wired directly to our graph-partitioned `routed_hybrid` + `CGRSB` pipeline.
+`spatial-imc` ships a unified production orchestrator ([`orchestrator.py`](spatial_imc/foundation/orchestrator.py)) shared by both the CLI and hardened FastAPI service ([`server.py`](spatial_imc/web/server.py)):
+- **SQLite-persisted GPU-serialized queue** (`max_queued=8`, atomic admission control, `20 MB`/file & `150 MB`/job caps, Pillow image verification, stale workspace eviction)
+- **Full multi-cluster export**: per-cluster voxel-downsampled **Binary `.PLY` with view-consistent normals**, `cameras.json`, **Nerfstudio / 3DGS `transforms.json`**, **COLMAP `sparse_txt/`**, and unified **`bundle.zip`** (`/api/jobs/{job_id}/bundle.zip`)
+- **Automatic CUDA OOM resolution fallback** (`504 → 392 → 280`) and multi-stage Docker (`--target dashboard` CPU vs. `--target full --build-arg INSTALL_DA3=1` GPU with NVIDIA passthrough in `docker-compose.yml`).
+
+### Which Mode Should I Use?
+
+| Mode (`--method`) | Best For | Hardware | Outputs |
+|---|---|---|---|
+| **`routed_hybrid`** *(Default)* | Mixed real-world photos (landmarks + distractors + weak-texture rooms) | CUDA GPU (≥ 8 GB) | Binary `.PLY` (+normals), `cameras.json`, `transforms.json`, `sparse_txt/`, `bundle.zip` |
+| **`graph_da3`** | Fast multi-scene dense preview without running COLMAP BA | CUDA GPU (≥ 6 GB) | Same multi-cluster bundle (unposed DA3 + CGRSB) |
+| **`aliked_lightglue`** | Sparse high-precision SfM only (no foundation depth model needed) | CUDA GPU / CPU | Binary `.PLY` + `cameras.json` |
+| **`colmap_sift`** | Classical deterministic SfM baseline on textured scenes | CPU-only | Binary `.PLY` + `cameras.json` |
+
+### Quickstart
 
 ```bash
-pip install -e ".[web]"                     # lightweight web dashboard & API
-pip install -e ".[all]"                     # full vision + foundation reconstruction stack
-python scripts/run_ci.py                    # 45 unit/API tests + 5/5 Spec Gate + link check
-spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
+# 1. Lightweight web dashboard, benchmark API & CI verification (CPU-only, < 15s)
+pip install -e ".[web]"
+python scripts/run_ci.py                    # Unit/API tests + 6/6 Spec Gate + link check
 spatial-imc serve --host 127.0.0.1 --port 8080
+
+# 2. Full GPU vision + Depth Anything 3 reconstruction stack
+pip install -e ".[all]"
+pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"
+spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
 ```
+
+### Downstream 3DGS / Nerfstudio / Blender Integration
+
+Every reconstructed cluster in `out_3d/clusters/cluster_k/` (or `bundle.zip` from `GET /api/jobs/{job_id}/bundle.zip`) is directly consumable downstream:
+- **MeshLab / CloudCompare / Blender**: open `model.ply` directly (compact little-endian binary PLY with RGB colors and view-consistent unit normals).
+- **Nerfstudio / gsplat / 3DGS (Turnkey Bridge)**: assemble a clean, outlier-free 3DGS training workspace in one command using [`scripts/export_to_3dgs.py`](scripts/export_to_3dgs.py):
+
+```bash
+python scripts/export_to_3dgs.py --cluster-dir out_3d/clusters/cluster_0 --images-dir <scene_dir> --out-dir gs_workspace
+ns-train splatfacto --data gs_workspace
+```
+
+> **Engineering highlights (`v3.7.0`)**: Two-Pass Clean BA (connectivity-safe LODO pruning purges doppelganger edges *before* COLMAP BA), Umeyama **Sim(3)** overlapping submap fusion (`split_cluster_with_overlap` + `merge_overlapping_submap_poses`) for large single scenes, and **Capture-and-Verify QA Radar** flagging weak-connectivity cameras & single-edge bridges in both CLI JSON and the 3D Web Studio UI.
 
 <details>
 <summary>Project Structure & References</summary>
@@ -188,19 +232,21 @@ spatial-imc serve --host 127.0.0.1 --port 8080
 spatial-imc/
 ├── spatial_imc/
 │   ├── foundation/
-│   │   ├── da3_reconstructor.py        # Depth Anything 3 unposed & pose-conditioned dense lift + .PLY export
+│   │   ├── orchestrator.py             # Unified Two-Pass Clean BA + Capture QA orchestrator (CLI + API)
+│   │   ├── da3_reconstructor.py        # Depth Anything 3 + voxel sampling + Binary PLY + 3DGS export
 │   │   ├── cgrsb.py                    # Confidence-Guided Recursive Spectral Bisection
-│   │   └── hybrid_pipeline.py          # Tarjan weak-bridge partitioner & topology router
-│   ├── graph_ml/edge_pruner.py         # LODO calibrated match-graph edge pruner
+│   │   └── hybrid_pipeline.py          # Iterative Tarjan cut, Sim(3) submap fusion & topology router
+│   ├── graph_ml/edge_pruner.py         # LODO calibrated + connectivity-safe match-graph edge pruner
 │   ├── matching/                       # ALIKED & confidence-gated LightGlue matchers
 │   ├── retrieval/dinov2_retriever.py   # DINOv2 top-K visual retrieval
-│   ├── reconstruction/                 # Cluster benchmark, ablation runner & .PLY exporter
-│   ├── web/server.py                   # FastAPI reconstruction service & 3D web frontend
-│   └── cli.py                          # CLI: serve | check-specs | reconstruct
-├── docs/                               # GitHub Pages interactive 3D showcase (index.html) & visual assets
-├── experiments/                        # Machine-checked experiment ledgers (E01–E04)
-├── benchmarks/                         # Saved 4-generation GPU and cluster evaluation logs
-└── tests/                              # 40 unit & API contract tests
+│   ├── reconstruction/                 # Cluster benchmark, ablation runner, Binary PLY & 3DGS exporters
+│   ├── web/                            # FastAPI server, SQLite-persisted GPU job manager & 3D Studio UI
+│   └── cli.py                          # CLI: serve | reconstruct | ablate | check-specs
+├── scripts/                            # CI runner, E06 benchmark & turnkey 3DGS bridge (export_to_3dgs.py)
+├── docs/                               # GitHub Pages 3D showcase, ENGINEERING_DESIGN.md & CI workflow template
+├── experiments/                        # Machine-checked experiment ledgers (E01–E06)
+├── benchmarks/                         # Saved 4-generation GPU and 13-scene cluster logs
+└── tests/                              # 60 unit, contract, persistence & API tests
 ```
 
 - **Depth Anything 3** (ByteDance-Seed, ICLR 2026) — [`da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py)

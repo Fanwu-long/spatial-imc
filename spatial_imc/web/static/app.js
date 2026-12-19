@@ -304,25 +304,48 @@ async function refreshJobs() {
   const list = document.getElementById("jobs-list");
   const jobs = data.jobs || [];
   if (!jobs.length) return;
-  list.innerHTML = jobs.map((j) => `
+  list.innerHTML = jobs.map((j) => {
+    const clusters = Array.isArray(j.clusters) ? j.clusters : [];
+    const clusterRows = clusters.length > 1
+      ? `<div class="diag-list" style="margin-top:0.55rem;">${clusters.map((c) => `
+          <div class="controls-inline" style="font-size:0.82rem;opacity:0.95;">
+            <span><strong>${c.cluster}</strong> (${c.route || "da3"}, ${c.num_images} imgs, ${c.exported_points3d} pts)</span>
+            ${c.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${j.job_id}/clusters/${c.index}/pointcloud', 'Job ${j.job_id} · ${c.cluster}')">View 3D</button>` : ""}
+            ${c.has_ply ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/clusters/${c.index}/export.ply" download>.PLY</a>` : ""}
+            ${c.has_transforms ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/clusters/${c.index}/transforms.json" download>3DGS JSON</a>` : ""}
+          </div>
+        `).join("")}</div>`
+      : "";
+    const qa = j.capture_qa || null;
+    const qaBlock = qa
+      ? `<div style="margin-top:0.45rem;font-size:0.8rem;opacity:0.95;">
+           <span class="badge ${qa.status === "healthy" ? "ok" : "accent"}">Capture QA: ${String(qa.status || "").toUpperCase()} · ${qa.coverage_score}%</span>
+           ${(qa.recommendations || []).slice(0, 2).map((r) => `<div class="muted" style="margin-top:0.2rem;">• ${r}</div>`).join("")}
+         </div>`
+      : "";
+    return `
     <div class="diag-item">
-      <h4>Job ${j.job_id} · ${j.method} · <span class="${j.status === "completed" ? "delta-pos" : ""}">${j.status.toUpperCase()} (${j.stage})</span></h4>
+      <h4>Job ${j.job_id} · ${j.method}${j.frontend_mode ? ` (${j.frontend_mode})` : ""} · <span class="${j.status === "completed" ? "delta-pos" : ""}">${j.status.toUpperCase()} (${j.stage})</span></h4>
       <div class="diag-kv">
         <span>Images: <strong>${j.registered_images}/${j.num_images}</strong></span>
+        <span>Clusters: <strong>${j.num_clusters ?? clusters.length}</strong></span>
         <span>3D Points: <strong>${j.num_points3d}</strong></span>
-        <span>Reproj: <strong>${fmtNum(j.mean_reprojection_error, 3)} px</strong></span>
         <span>Elapsed: <strong>${fmtNum(j.elapsed_seconds, 2)} s</strong></span>
       </div>
+      ${qaBlock}
       ${j.error ? `<div class="delta-neg" style="margin-top:0.3rem;font-size:0.8rem;">${j.error}</div>` : ""}
       ${j.status === "completed" ? `
         <div class="controls-inline" style="margin-top:0.6rem;">
           ${j.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${j.job_id}/pointcloud', 'Job ${j.job_id}')">View 3D</button>` : ""}
-          ${j.has_ply ? `<a class="btn primary" href="/api/jobs/${j.job_id}/export.ply" download>Download .PLY</a>` : ""}
+          ${j.has_bundle ? `<a class="btn primary" href="/api/jobs/${j.job_id}/bundle.zip" download>Download All Clusters (.ZIP)</a>` : ""}
+          ${j.has_ply ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/export.ply" download>Primary .PLY</a>` : ""}
           ${j.has_cameras ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/cameras.json" download>cameras.json</a>` : ""}
         </div>
+        ${clusterRows}
       ` : ""}
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   if (jobs.some((j) => j.status === "queued" || j.status === "running")) {
     setTimeout(refreshJobs, 2000);

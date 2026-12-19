@@ -1,10 +1,10 @@
 # Multi-stage Dockerfile for Spatial-IMC:
 #   - target `dashboard`: lightweight web dashboard, benchmark API, and diagnostics (fast build, CPU-only)
-#   - target `full`:      complete reconstruction runtime (FastAPI + PyTorch + pycolmap + Kornia + timm)
+#   - target `full`:      complete GPU-ready reconstruction runtime (FastAPI + PyTorch + pycolmap + Kornia + timm + optional DA3)
 #
 # Build examples:
 #   docker build --target dashboard -t spatial-imc:dashboard .
-#   docker build --target full      -t spatial-imc:full .
+#   docker build --target full --build-arg INSTALL_DA3=1 -t spatial-imc:full .
 
 FROM python:3.12-slim AS base
 
@@ -35,8 +35,14 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 CMD ["uvicorn", "spatial_imc.web.server:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS full
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -e ".[all]"
+ARG INSTALL_DA3=0
+RUN apt-get update && apt-get install -y --no-install-recommends git && \
+    rm -rf /var/lib/apt/lists/* && \
+    pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -e ".[all]" && \
+    if [ "$INSTALL_DA3" = "1" ]; then \
+      pip install --no-cache-dir --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"; \
+    fi
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

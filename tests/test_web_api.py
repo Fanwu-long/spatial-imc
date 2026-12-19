@@ -169,6 +169,90 @@ class WebApiTests(unittest.TestCase):
                 status, _ = _get(app, "/api/scene/demo_scene/invalid_method/pointcloud")
                 self.assertEqual(status, 400)
 
+    def test_routed_hybrid_preview_and_multi_cluster_job_endpoints(self):
+        import sqlite3
+        from contextlib import closing
+        import zipfile
+        from spatial_imc.reconstruction.ply_exporter import write_binary_ply
+        import numpy as np
+
+        with tempfile.TemporaryDirectory() as tmp:
+            jobs_dir = Path(tmp) / "jobs"
+            jobs_dir.mkdir(parents=True)
+            c0_ply = jobs_dir / "c0.ply"
+            c1_ply = jobs_dir / "c1.ply"
+            c1_tr = jobs_dir / "c1_transforms.json"
+            c0_pc = jobs_dir / "c0_pc.json"
+            bundle = jobs_dir / "bundle.zip"
+            write_binary_ply(c0_ply, np.zeros((4, 3), dtype=np.float32))
+            write_binary_ply(c1_ply, np.ones((5, 3), dtype=np.float32))
+            c1_tr.write_text(json.dumps({"frames": [{"file_path": "images/v0.png"}]}), encoding="utf-8")
+            c0_pc.write_text(json.dumps({"num_points_total": 4, "points": [], "colors": [], "cameras": []}), encoding="utf-8")
+            with zipfile.ZipFile(bundle, "w") as zf:
+                zf.write(c0_ply, arcname="cluster_0/model.ply")
+                zf.write(c1_ply, arcname="cluster_1/model.ply")
+
+            # Seed persisted SQLite job so create_app() loads it automatically
+            db_path = jobs_dir / "jobs.sqlite3"
+            with closing(sqlite3.connect(str(db_path))) as conn:
+                conn.execute(
+                    "CREATE TABLE jobs (job_id TEXT PRIMARY KEY, created_at_utc TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL)"
+                )
+                payload = {
+                    "job_id": "job_multi_01",
+                    "status": "completed",
+                    "stage": "completed",
+                    "method": "routed_hybrid",
+                    "num_images": 8,
+                    "min_score": 0.25,
+                    "created_at_utc": "2026-12-19T00:00:00+00:00",
+                    "registered_images": 7,
+                    "num_points3d": 9,
+                    "frontend_mode": "aliked_lightglue_clean_ba",
+                    "ply_path": str(c0_ply),
+                    "pointcloud_path": str(c0_pc),
+                    "bundle_zip_path": str(bundle),
+                    "clusters": [
+                        {"cluster": "cluster_0", "route": "ba_pose_conditioned_da3", "num_images": 4, "exported_points3d": 4, "ply_path": str(c0_ply), "pointcloud_path": str(c0_pc)},
+                        {"cluster": "cluster_1", "route": "unposed_da3_rescue", "num_images": 3, "exported_points3d": 5, "ply_path": str(c1_ply), "transforms_path": str(c1_tr)},
+                    ],
+                    "extra": {"diagnostics": {"capture_qa": {"status": "healthy", "coverage_score": 100.0, "recommendations": ["OK"]}}},
+                }
+                conn.execute(
+                    "INSERT INTO jobs VALUES (?, ?, ?, ?)",
+                    ("job_multi_01", payload["created_at_utc"], "completed", json.dumps(payload)),
+                )
+                conn.commit()
+
+            with patch("spatial_imc.web.server._detect_runtime", return_value=MOCK_RUNTIME):
+                app = create_app(jobs_dir=jobs_dir)
+
+                status, body = _get(app, "/api/scene/ETs/routed_hybrid/pointcloud")
+                self.assertEqual(status, 200)
+                self.assertIn("points", json.loads(body))
+
+                status, body = _get(app, "/api/jobs/job_multi_01")
+                self.assertEqual(status, 200)
+                pub = json.loads(body)
+                self.assertEqual(pub["num_clusters"], 2)
+                self.assertTrue(pub["has_bundle"])
+                self.assertEqual(pub["capture_qa"]["status"], "healthy")
+
+                status, body = _get(app, "/api/jobs/job_multi_01/clusters/1/export.ply")
+                self.assertEqual(status, 200)
+                self.assertIn(b"format binary_little_endian 1.0", body)
+
+                status, body = _get(app, "/api/jobs/job_multi_01/clusters/1/transforms.json")
+                self.assertEqual(status, 200)
+                self.assertIn("frames", json.loads(body))
+
+                status, body = _get(app, "/api/jobs/job_multi_01/bundle.zip")
+                self.assertEqual(status, 200)
+                self.assertTrue(body.startswith(b"PK"))
+
+                status, _ = _get(app, "/api/jobs/job_multi_01/clusters/9/export.ply")
+                self.assertEqual(status, 404)
+
 
 if __name__ == "__main__":
     unittest.main()

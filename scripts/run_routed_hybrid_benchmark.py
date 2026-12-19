@@ -243,31 +243,33 @@ def score_imc25(
 
 
 def main() -> None:
+    data_root = Path(os.environ.get("IMC_DATA_ROOT", "./data/imc25"))
     ap = argparse.ArgumentParser(description="Run reproducible E06 Topology-Routed Hybrid + CGRSB benchmark.")
-    ap.add_argument("--raw-dir", type=Path, default=Path(r"D:\imc_data\raw"))
-    ap.add_argument("--cluster-runs-dir", type=Path, default=Path(r"D:\imc_data\cluster_runs"))
-    ap.add_argument("--work-dir", type=Path, default=Path(r"D:\imc_data\routed_hybrid_runs"))
+    ap.add_argument("--raw-dir", type=Path, default=data_root / "raw", help="IMC25 raw images & CSV directory (or set IMC_DATA_ROOT)")
+    ap.add_argument("--cluster-runs-dir", type=Path, default=data_root / "cluster_runs", help="Precomputed sparse cluster runs directory")
+    ap.add_argument("--work-dir", type=Path, default=data_root / "routed_hybrid_runs", help="Output working directory")
     ap.add_argument(
         "--imc-metric-dir",
         type=Path,
-        default=Path(r"C:\Users\Lenovo\Desktop\kaggle-name-that-llm\spatial-intel-kaggle\data\vendor\imc25-utils"),
+        default=Path(os.environ.get("IMC_METRIC_DIR", str(data_root / "vendor" / "imc25-utils"))),
+        help="Directory containing official IMC25 metric.py (or set IMC_METRIC_DIR)",
     )
     ap.add_argument("--datasets", nargs="+", default=["ETs", "stairs", "imc2023_haiper", "imc2023_theather_imc2024_church"])
     ap.add_argument("--model", default="depth-anything/DA3-BASE")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--process-res", type=int, default=392)
-    ap.add_argument("--da3-src-path", type=str, default=r"D:\imc_data\third_party\depth-anything-3\src")
+    ap.add_argument("--da3-src-path", type=str, default=os.environ.get("DA3_SRC_PATH", ""), help="Optional local Depth-Anything-3 src path")
     ap.add_argument("--use-cgrsb", action="store_true", default=True)
     ap.add_argument("--no-cgrsb", dest="use_cgrsb", action="store_false")
     args = ap.parse_args()
 
-    os.environ.setdefault("HF_HOME", r"D:\hf-cache")
-    sys.path.insert(0, str(args.imc_metric_dir))
+    if args.imc_metric_dir.is_dir():
+        sys.path.insert(0, str(args.imc_metric_dir))
     import metric as imc_metric
 
     gt_all = pd.read_csv(args.raw_dir / "train_labels.csv")
     th_all = pd.read_csv(args.raw_dir / "train_thresholds.csv")
-    da3_src = args.da3_src_path if Path(args.da3_src_path).is_dir() else None
+    da3_src = args.da3_src_path if args.da3_src_path and Path(args.da3_src_path).is_dir() else None
     cfg = DA3Config(
         model_id=args.model,
         process_res=args.process_res,

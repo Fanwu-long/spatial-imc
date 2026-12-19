@@ -25,7 +25,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from spatial_imc import __version__
-from spatial_imc.web.job_manager import MAX_FILE_BYTES, ReconstructionJobManager
+from spatial_imc.web.job_manager import (
+    MAX_FILE_BYTES,
+    MAX_JOB_BYTES,
+    ReconstructionJobManager,
+    verify_image_bytes,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -449,7 +454,7 @@ def _run_async_reconstruction(
     min_score: float,
     update_stage,
 ) -> dict[str, Any]:
-    """Execute end-to-end 3D SfM reconstruction for uploaded user photos and export PLY."""
+    """Execute end-to-end 3D SfM/Foundation reconstruction for uploaded photos and export PLY + 3DGS."""
     from spatial_imc.reconstruction.cluster_benchmark import (
         run_aliked_lightglue_scene,
         run_colmap_sift_scene,
@@ -459,62 +464,52 @@ def _run_async_reconstruction(
 
     image_names = sorted(p.name for p in img_dir.iterdir() if p.is_file())
     if method in ("routed_hybrid", "graph_da3", "da3_foundation", "da3_small", "da3_base"):
-        from spatial_imc.foundation.da3_reconstructor import DA3Config
-        from spatial_imc.foundation.hybrid_pipeline import (
-            RoutingPolicy,
-            partition_match_graph_to_clusters,
-            run_routed_hybrid_3d,
+        from spatial_imc.foundation.orchestrator import (
+            OrchestratorConfig,
+            run_end_to_end_routed_hybrid,
         )
 
-        update_stage("building_match_graph")
-        model_id = "depth-anything/DA3-BASE" if method in ("routed_hybrid", "graph_da3", "da3_base") else "depth-anything/DA3-SMALL"
-        edges: list[tuple[str, str]] = []
-        edge_weights: dict[tuple[str, str], float] = {}
-        try:
-            retriever = VisualRetriever(device="auto")
-            embs = retriever.embed_images([img_dir / n for n in image_names])
-            from spatial_imc.retrieval.dinov2_retriever import select_topk_pairs
-
-            cands, _ = select_topk_pairs(embs, image_names, top_k=min(15, max(1, len(image_names) - 1)))
-            for c in cands:
-                key = (c.name0, c.name1) if c.name0 < c.name1 else (c.name1, c.name0)
-                edges.append(key)
-                edge_weights[key] = float(max(0.0, c.similarity))
-        except Exception:
-            for i in range(len(image_names)):
-                for j in range(i + 1, len(image_names)):
-                    edges.append((image_names[i], image_names[j]))
-                    edge_weights[(image_names[i], image_names[j])] = 1.0
-
-        part = partition_match_graph_to_clusters(
-            image_names,
-            edges,
-            [edge_weights[e] for e in edges],
-            score_threshold=min_score,
-            min_cluster_size=min(3, len(image_names)),
+        model_id = (
+            "depth-anything/DA3-BASE"
+            if method in ("routed_hybrid", "graph_da3", "da3_base")
+            else "depth-anything/DA3-SMALL"
         )
-        if not part.clusters:
-            part.clusters = [list(image_names)]
-            part.outliers = []
-
-        update_stage("foundation_3d_inference")
-        bench, _ = run_routed_hybrid_3d(
+        orch_cfg = OrchestratorConfig(
+            method="routed_hybrid" if method == "routed_hybrid" else "graph_da3",
+            model_id=model_id,
+            min_score=min_score,
+            edge_threshold=max(0.30, float(min_score)),
+            use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation")),
+            enable_sparse_ba=(method == "routed_hybrid"),
+            binary_ply=True,
+            sampling_method="voxel",
+            export_3dgs=True,
+        )
+        res = run_end_to_end_routed_hybrid(
             "user_upload",
             img_dir,
-            part,
             out_dir / "foundation",
-            edge_weights=edge_weights,
-            cfg=DA3Config(model_id=model_id),
-            policy=RoutingPolicy(use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation"))),
+            cfg=orch_cfg,
+            stage_callback=update_stage,
         )
+        bench = res.benchmark
         primary = bench.cluster_results[0] if bench.cluster_results else {}
+        primary_ply = primary.get("ply_path")
+        primary_cams = primary.get("cameras_path") or (
+            str(Path(primary_ply).with_name("cameras.json")) if primary_ply else None
+        )
         return {
             "registered_images": int(sum(bench.cluster_sizes)),
             "num_points3d": bench.total_points3d,
             "mean_reprojection_error": None,
-            "ply_path": primary.get("ply_path"),
-            "cameras_path": str(Path(primary["ply_path"]).with_name("cameras.json")) if primary.get("ply_path") else None,
+            "frontend_mode": res.frontend_mode,
+            "ply_path": primary_ply,
+            "cameras_path": primary_cams,
+            "transforms_path": primary.get("transforms_path"),
             "pointcloud_path": primary.get("pointcloud_path"),
+            "bundle_zip_path": res.bundle_zip_path,
+            "clusters": bench.cluster_results,
+            "diagnostics": res.diagnostics,
         }
 
     update_stage("matching_and_sfm")
@@ -538,23 +533,38 @@ def _run_async_reconstruction(
     if models_dir.is_dir():
         cands = sorted(p for p in models_dir.iterdir() if p.is_dir())
         if cands:
-            best_dir = max(cands, key=lambda c: (c / "points3D.bin").stat().st_size if (c / "points3D.bin").is_file() else 0)
+            best_dir = max(
+                cands,
+                key=lambda c: (c / "points3D.bin").stat().st_size if (c / "points3D.bin").is_file() else 0,
+            )
     if best_dir is None:
         return {"registered_images": 0, "num_points3d": 0, "mean_reprojection_error": None}
 
     ply_path = out_dir / "reconstruction.ply"
     cam_path = out_dir / "cameras.json"
     pc_path = out_dir / "pointcloud_preview.json"
-    summary = export_colmap_model_to_ply(best_dir, ply_path, cam_path)
+    summary = export_colmap_model_to_ply(best_dir, ply_path, cam_path, binary=True)
     pc = _extract_pointcloud_from_model(best_dir, max_points=3000)
     pc_path.write_text(json.dumps(pc), encoding="utf-8")
     return {
         "registered_images": summary["num_cameras"],
         "num_points3d": summary["num_points3d"],
         "mean_reprojection_error": summary["mean_reprojection_error"],
+        "frontend_mode": method,
         "ply_path": str(ply_path),
         "cameras_path": str(cam_path),
         "pointcloud_path": str(pc_path),
+        "clusters": [
+            {
+                "cluster": "cluster_0",
+                "route": method,
+                "num_images": summary["num_cameras"],
+                "exported_points3d": summary["num_points3d"],
+                "ply_path": str(ply_path),
+                "cameras_path": str(cam_path),
+                "pointcloud_path": str(pc_path),
+            }
+        ],
     }
 
 
@@ -642,6 +652,7 @@ def create_app(
     @app.get("/api/scene/{scene}/{method}/pointcloud")
     def scene_pointcloud(scene: str, method: str, max_points: int = 3000):
         valid_m = (
+            "routed_hybrid",
             "colmap_sift",
             "sift_lightglue",
             "aliked_lightglue",
@@ -689,6 +700,11 @@ def create_app(
         if len(b0) > MAX_FILE_BYTES or len(b1) > MAX_FILE_BYTES:
             raise HTTPException(status_code=413, detail=f"Image exceeds {MAX_FILE_BYTES} byte limit")
         try:
+            verify_image_bytes(b0, image0.filename or "image0")
+            verify_image_bytes(b1, image1.filename or "image1")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        try:
             return await asyncio.to_thread(_run_live_pair_match, b0, b1, method=method, min_score=min_score)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -713,15 +729,23 @@ def create_app(
         if len(files) < 3 or len(files) > 50:
             raise HTTPException(status_code=400, detail="Upload between 3 and 50 images")
         payloads = []
+        running_bytes = 0
         for f in files:
             data = await f.read(MAX_FILE_BYTES + 1)
             if len(data) > MAX_FILE_BYTES:
                 raise HTTPException(status_code=413, detail=f"File '{f.filename}' exceeds {MAX_FILE_BYTES} bytes")
+            running_bytes += len(data)
+            if running_bytes > MAX_JOB_BYTES:
+                raise HTTPException(status_code=413, detail=f"Total upload exceeds {MAX_JOB_BYTES} byte limit")
             if data:
                 payloads.append((f.filename or "view.png", data))
         try:
             job = job_manager.submit(
-                payloads, method=method, min_score=min_score, runner=_run_async_reconstruction
+                payloads,
+                method=method,
+                min_score=min_score,
+                validate_images=True,
+                runner=_run_async_reconstruction,
             )
             return job.to_public_dict()
         except ValueError as exc:
@@ -742,24 +766,71 @@ def create_app(
 
     @app.get("/api/jobs/{job_id}/pointcloud")
     def get_job_pointcloud(job_id: str):
-        job = job_manager.get_job(job_id)
-        if job is None or not job.pointcloud_path or not Path(job.pointcloud_path).is_file():
+        path = job_manager.get_cluster_artifact_path(job_id, 0, "pointcloud")
+        if path is None:
             raise HTTPException(status_code=404, detail="Point cloud not available")
-        return json.loads(Path(job.pointcloud_path).read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
 
     @app.get("/api/jobs/{job_id}/export.ply")
     def export_job_ply(job_id: str):
-        job = job_manager.get_job(job_id)
-        if job is None or not job.ply_path or not Path(job.ply_path).is_file():
+        path = job_manager.get_cluster_artifact_path(job_id, 0, "ply")
+        if path is None:
             raise HTTPException(status_code=404, detail="PLY export not available")
-        return FileResponse(job.ply_path, media_type="application/octet-stream", filename=f"{job_id}.ply")
+        return FileResponse(path, media_type="application/octet-stream", filename=f"{job_id}.ply")
 
     @app.get("/api/jobs/{job_id}/cameras.json")
     def export_job_cameras(job_id: str):
-        job = job_manager.get_job(job_id)
-        if job is None or not job.cameras_path or not Path(job.cameras_path).is_file():
+        path = job_manager.get_cluster_artifact_path(job_id, 0, "cameras")
+        if path is None:
             raise HTTPException(status_code=404, detail="Cameras JSON not available")
-        return FileResponse(job.cameras_path, media_type="application/json", filename=f"{job_id}_cameras.json")
+        return FileResponse(path, media_type="application/json", filename=f"{job_id}_cameras.json")
+
+    @app.get("/api/jobs/{job_id}/bundle.zip")
+    def export_job_bundle(job_id: str):
+        job = job_manager.get_job(job_id)
+        if job is None or not job.bundle_zip_path or not Path(job.bundle_zip_path).is_file():
+            raise HTTPException(status_code=404, detail="Multi-cluster bundle not available")
+        return FileResponse(job.bundle_zip_path, media_type="application/zip", filename=f"{job_id}_all_clusters.zip")
+
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/pointcloud")
+    def get_job_cluster_pointcloud(job_id: str, cluster_idx: int):
+        path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "pointcloud")
+        if path is None:
+            raise HTTPException(status_code=404, detail="Cluster point cloud not available")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/export.ply")
+    def export_job_cluster_ply(job_id: str, cluster_idx: int):
+        path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "ply")
+        if path is None:
+            raise HTTPException(status_code=404, detail="Cluster PLY not available")
+        return FileResponse(
+            path,
+            media_type="application/octet-stream",
+            filename=f"{job_id}_cluster_{cluster_idx}.ply",
+        )
+
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/cameras.json")
+    def export_job_cluster_cameras(job_id: str, cluster_idx: int):
+        path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "cameras")
+        if path is None:
+            raise HTTPException(status_code=404, detail="Cluster cameras JSON not available")
+        return FileResponse(
+            path,
+            media_type="application/json",
+            filename=f"{job_id}_cluster_{cluster_idx}_cameras.json",
+        )
+
+    @app.get("/api/jobs/{job_id}/clusters/{cluster_idx}/transforms.json")
+    def export_job_cluster_transforms(job_id: str, cluster_idx: int):
+        path = job_manager.get_cluster_artifact_path(job_id, cluster_idx, "transforms")
+        if path is None:
+            raise HTTPException(status_code=404, detail="Cluster 3DGS transforms.json not available")
+        return FileResponse(
+            path,
+            media_type="application/json",
+            filename=f"{job_id}_cluster_{cluster_idx}_transforms.json",
+        )
 
     return app
 

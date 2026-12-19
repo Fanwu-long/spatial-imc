@@ -25,6 +25,12 @@ submissions/
 *.db-wal
 *.db-shm
 *.db-journal
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+reconstruct_out/
+out_3d/
+gs_workspace/
 *.npy
 *.npz
 *.parquet

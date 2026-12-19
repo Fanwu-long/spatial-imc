@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatial-imc"
-version = "3.5.0"
-description = "Multi-scene 3D reconstruction with graph-partitioned Depth Anything 3, CGRSB spectral bisection, LODO edge pruning, and FastAPI .PLY export."
+version = "3.7.0"
+description = "Multi-scene 3D reconstruction with unified topology-routed Depth Anything 3, CGRSB spectral bisection, connectivity-safe LODO edge pruning, Binary PLY/3DGS export, and FastAPI service."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

@@ -8,6 +8,195 @@ from typing import Any
 import numpy as np
 
 
+def voxel_downsample_pointcloud(
+    points: np.ndarray,
+    colors: np.ndarray | None = None,
+    normals: np.ndarray | None = None,
+    *,
+    max_points: int = 60_000,
+    voxel_size: float | None = None,
+) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """Spatially uniform NumPy voxel-grid downsampling preserving geometry & normals.
+
+    Avoids the near-camera oversampling / far-field holes caused by uniform random
+    subsampling. When ``voxel_size`` is omitted and ``len(points) > max_points``,
+    adaptively estimates a grid pitch from the robust scene bounding box so the
+    output density stays spatially uniform within the target point budget.
+    """
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    n = len(pts)
+    cols = np.asarray(colors, dtype=np.uint8).reshape(-1, 3) if colors is not None else None
+    nrms = np.asarray(normals, dtype=np.float32).reshape(-1, 3) if normals is not None else None
+    if n == 0 or (voxel_size is None and (max_points <= 0 or n <= max_points)):
+        return pts, cols, nrms
+
+    if voxel_size is None:
+        lo = np.percentile(pts, 1, axis=0)
+        hi = np.percentile(pts, 99, axis=0)
+        extent = np.maximum(hi - lo, 1e-6)
+        # Estimate surface pitch from 2D-manifold scaling (points lie mainly on surfaces)
+        area_proxy = float(
+            extent[0] * extent[1] + extent[1] * extent[2] + extent[0] * extent[2]
+        )
+        pitch = float(np.sqrt(max(area_proxy, 1e-9) / max(float(max_points), 1.0))) * 0.45
+        pitch = max(pitch, float(np.max(extent)) / 4096.0, 1e-6)
+    else:
+        pitch = max(float(voxel_size), 1e-9)
+
+    origin = pts.min(axis=0)
+    idx_out: np.ndarray | None = None
+    for _ in range(6):
+        q = np.floor((pts - origin) / pitch).astype(np.int64)
+        # Hash 3D integer voxel keys deterministically via structured view
+        q_contig = np.ascontiguousarray(q)
+        view = q_contig.view(np.dtype((np.void, q_contig.dtype.itemsize * 3))).ravel()
+        _, first_idx = np.unique(view, return_index=True)
+        if max_points <= 0 or len(first_idx) <= max_points or voxel_size is not None:
+            idx_out = np.sort(first_idx)
+            break
+        # Gently widen voxel pitch proportional to sqrt(overshoot) for 2D surface density
+        ratio = float(len(first_idx)) / float(max_points)
+        pitch *= max(1.15, float(np.sqrt(ratio)))
+        idx_out = np.sort(first_idx)
+
+    assert idx_out is not None
+    if max_points > 0 and len(idx_out) > max_points:
+        rng = np.random.default_rng(42)
+        pick = np.sort(rng.choice(len(idx_out), size=max_points, replace=False))
+        idx_out = idx_out[pick]
+
+    pts_out = pts[idx_out]
+    cols_out = cols[idx_out] if cols is not None else None
+    nrms_out = nrms[idx_out] if nrms is not None else None
+    return pts_out, cols_out, nrms_out
+
+
+def export_nerfstudio_transforms(
+    cameras: list[dict[str, Any]],
+    out_path: Path,
+    *,
+    image_prefix: str = "images",
+) -> dict[str, Any]:
+    """Export camera poses in Nerfstudio / 3DGS ``transforms.json`` convention (OpenGL c2w).
+
+    Converts OpenCV/COLMAP world-to-camera ``(R_w2c, t_w2c)`` matrices to
+    camera-to-world 4x4 matrices with Y/Z axis flip (``diag(1, -1, -1, 1)``)
+    expected by Nerfstudio, gsplat, and Blender importers.
+    """
+    cv_to_gl = np.diag([1.0, -1.0, -1.0, 1.0])
+    frames: list[dict[str, Any]] = []
+    for cam in cameras:
+        r_w2c = np.asarray(cam["rotation_matrix"], dtype=np.float64).reshape(3, 3)
+        t_w2c = np.asarray(cam["translation_vector"], dtype=np.float64).reshape(3)
+        c2w = np.eye(4, dtype=np.float64)
+        c2w[:3, :3] = r_w2c.T
+        c2w[:3, 3] = -r_w2c.T @ t_w2c
+        c2w_gl = c2w @ cv_to_gl
+        frame: dict[str, Any] = {
+            "file_path": f"{image_prefix}/{cam['image']}" if image_prefix else str(cam["image"]),
+            "transform_matrix": [[round(float(v), 6) for v in row] for row in c2w_gl],
+        }
+        for key in ("fl_x", "fl_y", "cx", "cy", "w", "h"):
+            if key in cam and cam[key] is not None:
+                frame[key] = cam[key]
+        frames.append(frame)
+
+    payload: dict[str, Any] = {
+        "camera_model": "OPENCV",
+        "frames": frames,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return payload
+
+
+def _rotmat_to_qvec(r_mat: np.ndarray) -> np.ndarray:
+    """Convert a 3x3 rotation matrix to COLMAP Hamilton quaternion ``[qw, qx, qy, qz]``."""
+    r = np.asarray(r_mat, dtype=np.float64).reshape(3, 3)
+    tr = float(r[0, 0] + r[1, 1] + r[2, 2])
+    if tr > 0.0:
+        s = np.sqrt(tr + 1.0) * 2.0
+        qw = 0.25 * s
+        qx = (r[2, 1] - r[1, 2]) / s
+        qy = (r[0, 2] - r[2, 0]) / s
+        qz = (r[1, 0] - r[0, 1]) / s
+    elif r[0, 0] > r[1, 1] and r[0, 0] > r[2, 2]:
+        s = np.sqrt(1.0 + r[0, 0] - r[1, 1] - r[2, 2]) * 2.0
+        qw = (r[2, 1] - r[1, 2]) / s
+        qx = 0.25 * s
+        qy = (r[0, 1] + r[1, 0]) / s
+        qz = (r[0, 2] + r[2, 0]) / s
+    elif r[1, 1] > r[2, 2]:
+        s = np.sqrt(1.0 + r[1, 1] - r[0, 0] - r[2, 2]) * 2.0
+        qw = (r[0, 2] - r[2, 0]) / s
+        qx = (r[0, 1] + r[1, 0]) / s
+        qy = 0.25 * s
+        qz = (r[1, 2] + r[2, 1]) / s
+    else:
+        s = np.sqrt(1.0 + r[2, 2] - r[0, 0] - r[1, 1]) * 2.0
+        qw = (r[1, 0] - r[0, 1]) / s
+        qx = (r[0, 2] + r[2, 0]) / s
+        qy = (r[1, 2] + r[2, 1]) / s
+        qz = 0.25 * s
+    q = np.array([qw, qx, qy, qz], dtype=np.float64)
+    if q[0] < 0:
+        q = -q
+    norm = float(np.linalg.norm(q))
+    return q / norm if norm > 1e-12 else np.array([1.0, 0.0, 0.0, 0.0])
+
+
+def export_colmap_text_model(
+    cameras: list[dict[str, Any]],
+    points: np.ndarray,
+    colors: np.ndarray | None,
+    out_dir: Path,
+) -> dict[str, str]:
+    """Export cameras & points into standard COLMAP text format (3DGS / Nerfstudio ready)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cam_lines = ["# Camera list with one line of data per camera:", "#   CAMERA_ID, MODEL, WIDTH, HEIGHT, PARAMS[]"]
+    img_lines = ["# Image list with two lines of data per image:", "#   IMAGE_ID, QW, QX, QY, QZ, TX, TY, TZ, CAMERA_ID, NAME"]
+
+    for idx, cam in enumerate(cameras, start=1):
+        w = int(cam.get("w") or 504)
+        h = int(cam.get("h") or 504)
+        fx = float(cam.get("fl_x") or max(w, h) * 1.1)
+        fy = float(cam.get("fl_y") or fx)
+        cx = float(cam.get("cx") if cam.get("cx") is not None else w / 2.0)
+        cy = float(cam.get("cy") if cam.get("cy") is not None else h / 2.0)
+        cam_lines.append(f"{idx} PINHOLE {w} {h} {fx:.6f} {fy:.6f} {cx:.6f} {cy:.6f}")
+
+        r_w2c = np.asarray(cam["rotation_matrix"], dtype=np.float64).reshape(3, 3)
+        t_w2c = np.asarray(cam["translation_vector"], dtype=np.float64).reshape(3)
+        qw, qx, qy, qz = _rotmat_to_qvec(r_w2c)
+        img_lines.append(
+            f"{idx} {qw:.8f} {qx:.8f} {qy:.8f} {qz:.8f} "
+            f"{t_w2c[0]:.8f} {t_w2c[1]:.8f} {t_w2c[2]:.8f} {idx} {cam['image']}"
+        )
+        img_lines.append("")
+
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    cols = (
+        np.asarray(colors, dtype=np.uint8).reshape(-1, 3)
+        if colors is not None and len(colors) == len(pts)
+        else np.full((len(pts), 3), 220, dtype=np.uint8)
+    )
+    pt_lines = ["# 3D point list with one line of data per point:", "#   POINT3D_ID, X, Y, Z, R, G, B, ERROR, TRACK[]"]
+    for idx, ((x, y, z), (r, g, b)) in enumerate(zip(pts, cols), start=1):
+        pt_lines.append(f"{idx} {x:.6f} {y:.6f} {z:.6f} {int(r)} {int(g)} {int(b)} 0.0")
+
+    cameras_txt = out_dir / "cameras.txt"
+    images_txt = out_dir / "images.txt"
+    points_txt = out_dir / "points3D.txt"
+    cameras_txt.write_text("\n".join(cam_lines) + "\n", encoding="utf-8")
+    images_txt.write_text("\n".join(img_lines) + "\n", encoding="utf-8")
+    points_txt.write_text("\n".join(pt_lines) + "\n", encoding="utf-8")
+    return {
+        "cameras_txt": str(cameras_txt),
+        "images_txt": str(images_txt),
+        "points3d_txt": str(points_txt),
+    }
+
+
 def write_ascii_ply(path: Path, points: np.ndarray, colors: np.ndarray | None = None) -> int:
     """Write ``(N, 3)`` XYZ points and optional ``(N, 3)`` uint8 RGB colors to a standard PLY file."""
     pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)

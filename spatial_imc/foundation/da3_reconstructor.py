@@ -21,7 +21,13 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from spatial_imc.reconstruction.ply_exporter import write_ascii_ply
+from spatial_imc.reconstruction.ply_exporter import (
+    export_colmap_text_model,
+    export_nerfstudio_transforms,
+    voxel_downsample_pointcloud,
+    write_ascii_ply,
+    write_binary_ply,
+)
 
 _DA3_MODEL_CACHE: dict[tuple[str, str], Any] = {}
 
@@ -39,6 +45,10 @@ class DA3Config:
     use_ray_pose: bool = False
     ref_view_strategy: str = "saddle_balanced"
     da3_src_path: str | None = None
+    binary_ply: bool = True
+    sampling_method: str = "voxel"  # "voxel" | "random"
+    export_3dgs: bool = True
+    oom_fallback_resolutions: tuple[int, ...] = (392, 280)
 
 
 @dataclass
@@ -56,6 +66,9 @@ class DA3ReconstructionResult:
     ply_path: str | None = None
     cameras_path: str | None = None
     pointcloud_path: str | None = None
+    transforms_path: str | None = None
+    colmap_txt_dir: str | None = None
+    effective_process_res: int | None = None
     poses_w2c: dict[str, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
 
 
@@ -95,7 +108,14 @@ def load_da3_model(
         return _DA3_MODEL_CACHE[key], dev
 
     _ensure_da3_importable(da3_src_path)
-    from depth_anything_3.api import DepthAnything3
+    try:
+        from depth_anything_3.api import DepthAnything3
+    except ImportError as exc:
+        raise ImportError(
+            "Depth Anything 3 (`depth_anything_3`) is not installed. Install it via:\n"
+            "  pip install git+https://github.com/ByteDance-Seed/Depth-Anything-3.git\n"
+            "or point DA3_SRC_PATH=/path/to/Depth-Anything-3/src."
+        ) from exc
 
     model = DepthAnything3.from_pretrained(model_id)
     model = model.to(device=torch.device(dev)).eval()
@@ -103,7 +123,7 @@ def load_da3_model(
     return model, dev
 
 
-def unproject_depth_to_world_points(
+def unproject_depth_to_world_points_with_normals(
     depths: np.ndarray,
     intrinsics: np.ndarray,
     extrinsics_w2c: np.ndarray,
@@ -112,22 +132,9 @@ def unproject_depth_to_world_points(
     *,
     conf_thresh_percentile: float = 40.0,
     max_points: int = 60_000,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Lift multi-view depth maps to a world-space ``(M, 3)`` RGB point cloud.
-
-    Args:
-        depths: ``(N, H, W)`` predicted depth maps.
-        intrinsics: ``(N, 3, 3)`` pinhole intrinsic matrices matching ``(H, W)``.
-        extrinsics_w2c: ``(N, 3, 4)`` or ``(N, 4, 4)`` world-to-camera matrices
-            in OpenCV/COLMAP convention (``p_cam = R @ p_world + t``).
-        images_rgb: Optional ``(N, H, W, 3)`` uint8 RGB images.
-        conf: Optional ``(N, H, W)`` per-pixel confidence maps.
-        conf_thresh_percentile: Drop pixels below this global confidence percentile.
-        max_points: Deterministic uniform cap on exported 3D points.
-
-    Returns:
-        ``(points_xyz, colors_rgb)`` with shapes ``(M, 3)`` float64 and ``(M, 3)`` uint8.
-    """
+    sampling_method: str = "voxel",
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Lift multi-view depth maps to world-space ``(M, 3)`` RGB points + view-consistent unit normals."""
     depths_arr = np.asarray(depths, dtype=np.float64)
     if depths_arr.ndim != 3:
         raise ValueError(f"Expected depths shape (N, H, W), got {depths_arr.shape}")
@@ -147,6 +154,7 @@ def unproject_depth_to_world_points(
     xs, ys = np.meshgrid(np.arange(width, dtype=np.float64), np.arange(height, dtype=np.float64))
     all_pts: list[np.ndarray] = []
     all_cols: list[np.ndarray] = []
+    all_nrms: list[np.ndarray] = []
 
     for i in range(n_views):
         d = depths_arr[i]
@@ -178,6 +186,11 @@ def unproject_depth_to_world_points(
         if len(p_world) == 0:
             continue
 
+        cam_center = -r_w2c.T @ t_w2c
+        view_vecs = cam_center[None, :] - p_world
+        vnorm = np.linalg.norm(view_vecs, axis=1, keepdims=True)
+        nrm = np.where(vnorm > 1e-8, view_vecs / np.clip(vnorm, 1e-8, None), np.array([[0.0, 0.0, 1.0]]))
+
         if images_rgb is not None:
             rgb = np.asarray(images_rgb[i], dtype=np.uint8)[valid][finite_mask]
         else:
@@ -185,12 +198,18 @@ def unproject_depth_to_world_points(
 
         all_pts.append(p_world)
         all_cols.append(rgb)
+        all_nrms.append(nrm.astype(np.float32))
 
     if not all_pts:
-        return np.empty((0, 3), dtype=np.float64), np.empty((0, 3), dtype=np.uint8)
+        return (
+            np.empty((0, 3), dtype=np.float64),
+            np.empty((0, 3), dtype=np.uint8),
+            np.empty((0, 3), dtype=np.float32),
+        )
 
     pts = np.vstack(all_pts)
     cols = np.vstack(all_cols)
+    nrms = np.vstack(all_nrms)
 
     # Remove extreme statistical outliers so PLY & 3D studio views stay crisp.
     median = np.median(pts, axis=0)
@@ -200,14 +219,48 @@ def unproject_depth_to_world_points(
         keep = dists <= p95 * 2.5
         pts = pts[keep]
         cols = cols[keep]
+        nrms = nrms[keep]
 
     if max_points > 0 and len(pts) > max_points:
-        rng = np.random.default_rng(42)
-        idx = rng.choice(len(pts), size=max_points, replace=False)
-        idx.sort()
-        pts = pts[idx]
-        cols = cols[idx]
+        if sampling_method == "voxel":
+            pts, cols_ds, nrms_ds = voxel_downsample_pointcloud(
+                pts, cols, nrms, max_points=max_points
+            )
+            assert cols_ds is not None and nrms_ds is not None
+            cols, nrms = cols_ds, nrms_ds
+        else:
+            rng = np.random.default_rng(42)
+            idx = rng.choice(len(pts), size=max_points, replace=False)
+            idx.sort()
+            pts = pts[idx]
+            cols = cols[idx]
+            nrms = nrms[idx]
 
+    return pts, cols, nrms
+
+
+def unproject_depth_to_world_points(
+    depths: np.ndarray,
+    intrinsics: np.ndarray,
+    extrinsics_w2c: np.ndarray,
+    images_rgb: np.ndarray | None = None,
+    conf: np.ndarray | None = None,
+    *,
+    conf_thresh_percentile: float = 40.0,
+    max_points: int = 60_000,
+    sampling_method: str = "voxel",
+) -> tuple[np.ndarray, np.ndarray]:
+    """Lift multi-view depth maps to a world-space ``(M, 3)`` RGB point cloud."""
+    pts, cols, _ = unproject_depth_to_world_points_with_normals(
+        depths=depths,
+        intrinsics=intrinsics,
+        extrinsics_w2c=extrinsics_w2c,
+        images_rgb=images_rgb,
+        conf=conf,
+        conf_thresh_percentile=conf_thresh_percentile,
+        max_points=max_points,
+        sampling_method=sampling_method,
+    )
     return pts, cols
 
 
@@ -287,22 +340,40 @@ def reconstruct_cluster_da3(
     if dev.startswith("cuda") and torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
 
+    candidate_res = [int(cfg.process_res)] + [
+        int(r) for r in cfg.oom_fallback_resolutions if int(r) < int(cfg.process_res)
+    ]
+    prediction = None
+    effective_res = candidate_res[0]
     t0 = time.perf_counter()
-    prediction = model.inference(
-        [str(p) for p in paths],
-        extrinsics=input_extrinsics,
-        intrinsics=input_intrinsics,
-        align_to_input_ext_scale=input_extrinsics is not None,
-        process_res=cfg.process_res,
-        process_res_method=cfg.process_res_method,
-        use_ray_pose=cfg.use_ray_pose,
-        ref_view_strategy=cfg.ref_view_strategy,
-    )
+    for r_idx, res_px in enumerate(candidate_res):
+        effective_res = res_px
+        try:
+            prediction = model.inference(
+                [str(p) for p in paths],
+                extrinsics=input_extrinsics,
+                intrinsics=input_intrinsics,
+                align_to_input_ext_scale=input_extrinsics is not None,
+                process_res=res_px,
+                process_res_method=cfg.process_res_method,
+                use_ray_pose=cfg.use_ray_pose,
+                ref_view_strategy=cfg.ref_view_strategy,
+            )
+            break
+        except RuntimeError as exc:
+            is_oom = "out of memory" in str(exc).lower()
+            if is_oom and dev.startswith("cuda") and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+                if r_idx + 1 < len(candidate_res):
+                    continue
+            raise
+    assert prediction is not None
     elapsed = time.perf_counter() - t0
 
     peak_vram_gb = None
     if dev.startswith("cuda") and torch.cuda.is_available():
         peak_vram_gb = round(float(torch.cuda.max_memory_allocated()) / (1024**3), 3)
+        torch.cuda.empty_cache()
 
     exts = np.asarray(prediction.extrinsics, dtype=np.float64)
     ixts = np.asarray(prediction.intrinsics, dtype=np.float64)
@@ -310,8 +381,8 @@ def reconstruct_cluster_da3(
     conf = np.asarray(prediction.conf, dtype=np.float64) if prediction.conf is not None else None
     proc_imgs = prediction.processed_images
 
-    # Compute pre-cap raw valid 3D point count before uniform random PLY downsampling
-    raw_pts, raw_cols = unproject_depth_to_world_points(
+    # Compute pre-cap raw valid 3D point count before voxel/random downsampling
+    raw_pts, raw_cols, raw_nrms = unproject_depth_to_world_points_with_normals(
         depths=depths,
         intrinsics=ixts,
         extrinsics_w2c=exts,
@@ -322,42 +393,73 @@ def reconstruct_cluster_da3(
     )
     raw_valid_points3d = int(len(raw_pts))
     if cfg.max_points > 0 and raw_valid_points3d > cfg.max_points:
-        rng = np.random.default_rng(42)
-        sel = rng.choice(raw_valid_points3d, size=cfg.max_points, replace=False)
-        sel.sort()
-        pts, cols = raw_pts[sel], raw_cols[sel]
+        if cfg.sampling_method == "voxel":
+            pts, cols_ds, nrms_ds = voxel_downsample_pointcloud(
+                raw_pts, raw_cols, raw_nrms, max_points=cfg.max_points
+            )
+            assert cols_ds is not None and nrms_ds is not None
+            cols, nrms = cols_ds, nrms_ds
+        else:
+            rng = np.random.default_rng(42)
+            sel = rng.choice(raw_valid_points3d, size=cfg.max_points, replace=False)
+            sel.sort()
+            pts, cols, nrms = raw_pts[sel], raw_cols[sel], raw_nrms[sel]
     else:
-        pts, cols = raw_pts, raw_cols
+        pts, cols, nrms = raw_pts, raw_cols, raw_nrms
 
     ply_path = out_dir / "model.ply"
     cameras_path = out_dir / "cameras.json"
     pointcloud_path = out_dir / "pointcloud.json"
-    n_written = write_ascii_ply(ply_path, pts, cols)
+    if cfg.binary_ply:
+        n_written = write_binary_ply(ply_path, pts, cols, normals=nrms)
+    else:
+        n_written = write_ascii_ply(ply_path, pts, cols)
 
+    _, depth_h, depth_w = depths.shape
     poses_w2c: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     camera_records: list[dict[str, Any]] = []
     camera_centers: list[tuple[str, np.ndarray]] = []
     for idx, p in enumerate(paths):
         r_mat = exts[idx, :3, :3].astype(np.float64)
         t_vec = exts[idx, :3, 3].astype(np.float64)
+        k_mat = ixts[idx]
         poses_w2c[p.name] = (r_mat, t_vec)
         center = -r_mat.T @ t_vec
         camera_centers.append((p.name, center))
         camera_records.append(
             {
                 "image": p.name,
+                "w": int(depth_w),
+                "h": int(depth_h),
+                "fl_x": round(float(k_mat[0, 0]), 4),
+                "fl_y": round(float(k_mat[1, 1]), 4),
+                "cx": round(float(k_mat[0, 2]), 4),
+                "cy": round(float(k_mat[1, 2]), 4),
                 "center": [round(float(v), 6) for v in center],
                 "rotation_matrix": [round(float(v), 6) for v in r_mat.reshape(-1)],
                 "translation_vector": [round(float(v), 6) for v in t_vec.reshape(-1)],
             }
         )
 
+    transforms_path: Path | None = None
+    colmap_txt_dir: Path | None = None
+    if cfg.export_3dgs:
+        transforms_path = out_dir / "transforms.json"
+        export_nerfstudio_transforms(camera_records, transforms_path)
+        colmap_txt_dir = out_dir / "sparse_txt"
+        export_colmap_text_model(camera_records, pts, cols, colmap_txt_dir)
+
     mean_conf = round(float(np.nanmean(conf)), 4) if conf is not None else None
     summary = {
         "backend": "depth_anything_3",
         "model_id": cfg.model_id,
         "pose_conditioned": input_extrinsics is not None,
+        "effective_process_res": effective_res,
+        "ply_format": "binary_little_endian" if cfg.binary_ply else "ascii",
+        "sampling_method": cfg.sampling_method,
         "ply_path": str(ply_path),
+        "transforms_path": str(transforms_path) if transforms_path else None,
+        "colmap_txt_dir": str(colmap_txt_dir) if colmap_txt_dir else None,
         "raw_valid_points3d": raw_valid_points3d,
         "exported_points3d": n_written,
         "num_points3d": n_written,
@@ -384,5 +486,8 @@ def reconstruct_cluster_da3(
         ply_path=str(ply_path),
         cameras_path=str(cameras_path),
         pointcloud_path=str(pointcloud_path),
+        transforms_path=str(transforms_path) if transforms_path else None,
+        colmap_txt_dir=str(colmap_txt_dir) if colmap_txt_dir else None,
+        effective_process_res=effective_res,
         poses_w2c=poses_w2c,
     )

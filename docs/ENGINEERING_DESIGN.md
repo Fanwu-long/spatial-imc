@@ -1,46 +1,116 @@
-# Spatial-IMC v3.5 · Engineering Architecture, Paper Lineage & Baseline-to-SOTA Story
+# Spatial-IMC v3.7 · Engineering Architecture, Paper Lineage & Production Deployment
 
 ## 1. The Scientific Problem: Unstructured Multi-Scene SfM & "Visual Doppelgangers"
 
-Real-world 3D reconstruction from unorganized photo collections (drone surveys, crowd-sourced heritage photos, multi-room robotic inspection) faces two opposing failure modes simultaneously:
+Real-world 3D reconstruction from unorganized photo collections (drone surveys, crowd-sourced heritage photos, multi-room robotic inspection, 3DGS ingest pipelines) faces two opposing failure modes simultaneously:
 
-1. **Fragmentation Collapse (Low Recall)**: Under wide baselines, illumination shifts, or repetitive architecture (e.g., `stairs`), hand-crafted features lose correspondences. The match graph shatters into single-edge **bridges** and fragile **articulation hubs**, causing incremental Structure-from-Motion (SfM) to fail initialization (`0 / 51` registered views).
-2. **Doppelganger Over-Merging (False Precision)**: Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*), modern learned matchers achieve such high recall that visually deceptive, physically distinct structures (e.g., twin sculptures `ET` vs. `another_ET`, or symmetric architectural splits `stairs_split_1` vs. `stairs_split_2`) accumulate geometrically consistent RANSAC inliers across scenes—collapsing separate 3D worlds into one distorted coordinate frame and destroying multi-scene clustering scores.
+1. **Fragmentation Collapse (Low Recall)**: Under wide baselines, illumination shifts, or repetitive textureless architecture (e.g., `stairs`), hand-crafted and learned sparse matchers lose correspondences. The match graph shatters into fragile **bridges** and **articulation hubs**, causing incremental Structure-from-Motion (SfM) to fail initialization (`0 / 51` registered views).
+2. **Doppelganger Over-Merging & Cross-Scene Attention Collapse**: Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*), high-recall matchers merge physically distinct structures (`ET` vs. `another_ET`), while feed-forward 3D foundation transformers (**Depth Anything 3**, **VGGT**) assume every input photo belongs to one scene—merging mixed photo dumps into a single corrupted coordinate frame (`ETs = 0.00` IMC25) and scaling VRAM quadratically.
 
 ---
 
 ## 2. Baseline → Modern SOTA → Frontier Landscape
 
-| Paradigm | Representative Papers | Role in `Spatial-IMC v3.5` | Strengths & Failure Modes |
+| Paradigm | Representative Papers | Role in `Spatial-IMC v3.6` | Strengths & Failure Modes |
 |---|---|---|---|
 | **Classical Baseline** | **COLMAP + SIFT** (*Schönberger & Frahm, CVPR 2016*) | Implemented baseline (`colmap_sift`) | Sub-pixel accuracy on textured scenes; collapses on repetitive `stairs` (`0/51`) and $O(N^2)$ exhaustive scaling. |
 | **Global Visual Retrieval** | **DINOv2** (*Oquab et al., TMLR 2024*) | Implemented (`spatial_imc/retrieval/dinov2_retriever.py`) | Compresses $O(N^2)$ pairs to $O(N \cdot K)$ top-25 candidates and provides semantic cosine similarity. |
 | **Learned Sparse SOTA** | **ALIKED** (*Zhao et al., IEEE TIM 2023*) + **LightGlue** (*Lindenberger et al., ICCV 2023*) | Implemented (`spatial_imc/matching/aliked_matcher.py`, `lightglue_matcher.py`) | Adaptive early-exit attention boosts registration (`haiper` 54/54, `theater_church` +10.48), but amplifies doppelganger cross-scene false edges without graph pruning. |
-| **Visual Disambiguation (LODO ML)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | 14-D multi-modal edge classifier (DINOv2 cosine + LightGlue confidence quantiles + RANSAC geometry + Jaccard common-neighbor topology) evaluated via strict 13-dataset LODO CV (ROC-AUC 0.8392; documented net macro `-0.41` trade-off due to `lizard_pond` over-pruning). |
-| **3D Foundation + Topology Routing** | **Depth Anything 3** (*2025/2026*), **VGGT** (*CVPR 2025*), **MASt3R** (*ECCV 2024*) | Implemented (`spatial_imc/foundation/da3_reconstructor.py`, `cgrsb.py`, `hybrid_pipeline.py`) | Topology-partitioned & CGRSB-verified feed-forward 3D lifting (`run_routed_hybrid_3d`): Path A feeds BA `input_extrinsics` into DA3 when BA succeeds; Path B rescues textureless scenes (`stairs`) via unposed DA3. |
+| **Visual Disambiguation (LODO ML)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | 14-D multi-modal edge classifier (DINOv2 cosine + LightGlue quantiles + RANSAC geometry + Jaccard topology) with **connectivity-safe degree-floor protection** (`min_node_degree=3`, `min_rescue_prob=0.20`). |
+| **3D Foundation + CGRSB + Topology Routing** | **Depth Anything 3** (*ICLR 2026*), **VGGT** (*CVPR 2025*) | Unified Orchestrator (`spatial_imc/foundation/orchestrator.py`, `hybrid_pipeline.py`, `cgrsb.py`, `da3_reconstructor.py`) | BA-coherent clusters route directly to Path A (pose-conditioned DA3 lift); collapsed clusters route to Path B (CGRSB confidence-verified spectral bisection + unposed DA3 rescue). |
 
 ---
 
-## 3. Why Our 4-Stage Engineering Architecture Improves Over Traditional Pipelines
+## 3. Unified Algorithm & Topology-Routed Dataflow (`v3.7`)
+
+Both `spatial-imc reconstruct` (CLI) and `POST /api/reconstruct` (FastAPI) execute the exact same unified orchestrator (`spatial_imc/foundation/orchestrator.py`):
+
+```mermaid
+flowchart TB
+    IN["Unordered Multi-Scene Photos<br/>(Mixed Landmarks · Doppelgangers · Outliers · Textureless Interiors)"]
+
+    subgraph S1["Stage 1 · Retrieval, Matching & Sparse BA"]
+        RET["DINOv2 Top-K Retrieval<br/>O(N²) → O(N·K)"]
+        MAT["ALIKED + LightGlue + RANSAC<br/>14-D Verified Edge Observations"]
+        BA["COLMAP Incremental Sparse BA<br/>Single-Model Coherent (R, t, K)"]
+        RET --> MAT --> BA
+    end
+
+    subgraph S2["Stage 2 · Connectivity-Safe Graph Partitioning"]
+        PRUNE["LODO 14-D Edge Pruner<br/>Degree-Floor Safe (min_deg=3, rescue≥0.20)"]
+        TARJAN["Iterative Tarjan Weak-Bridge Cut<br/>+ Spectral VRAM Split (max_cluster_size=64)"]
+        PRUNE --> TARJAN
+    end
+
+    OUTLIER(["Rejected Outliers / Noise"])
+    TARJAN -. "component < min_size" .-> OUTLIER
+
+    ROUTER{"Topology Router (Per Cluster)<br/>BA Registered ≥ 40% AND Sparse Pts ≥ 200 ?"}
+
+    subgraph PA["Path A · BA Pose-Conditioned DA3 Dense Lift"]
+        DA3_A["Inject Single-Model BA Extrinsics & Intrinsics<br/>Preserves 0.29° BA Accuracy · Skips Redundant CGRSB"]
+    end
+
+    subgraph PB["Path B · CGRSB Confidence-Guided Spectral Rescue"]
+        DA3_B["Unposed DA3 Probe<br/>Read Mean Geometric Confidence c₀"]
+        GATE{"c₀ < 2.4 ?"}
+        SPEC["Fiedler Normalized-Cut Bisection<br/>Reconstruct (C_L, C_R) & Measure Gain c_split / c₀"]
+        ACC{"Gain ≥ 1.12× ?"}
+        KEEP["Accept Cluster & Reuse DA3 Output"]
+        DA3_B --> GATE
+        GATE -- "Yes" --> SPEC --> ACC
+        ACC -- "Yes (Recurse)" --> DA3_B
+        ACC -- "No (Revert & Clean Temp)" --> KEEP
+        GATE -- "No (Pure)" --> KEEP
+    end
+
+    OUT["Multi-Cluster 3D Asset Delivery<br/>Voxel-Downsampled Binary .PLY (+Normals) · cameras.json · 3DGS transforms.json · COLMAP sparse_txt · bundle.zip"]
+
+    IN --> S1 --> S2 --> ROUTER
+    ROUTER -- "Yes (Textured / Coherent BA)" --> PA --> OUT
+    ROUTER -- "No (Textureless / BA Collapse)" --> PB --> OUT
+```
+
+---
+
+## 4. Production FastAPI & GPU-Serialized Service Architecture
 
 ```mermaid
 flowchart LR
-    IMG[Unorganized Photos<br/>13-Scene / User Upload] --> RET[Stage 1 · DINOv2 Retrieval<br/>O(N·K) Top-25 Candidates]
-    RET --> MATCH[Stage 2 · ALIKED + LightGlue<br/>GPU Singleton Cache · Early-Exit]
-    MATCH --> VER[Stage 3 · RANSAC Verification<br/>+ 14-D Edge Feature Extraction]
-    VER --> PRUNE[Stage 4 · LODO Match-Graph Pruner<br/>Prune Doppelganger / Outlier Edges]
-    PRUNE --> SFM[COLMAP Incremental SfM<br/>+ largest-first Non-Overlap Export]
-    SFM --> PLY[.PLY 3D Point Cloud<br/>+ cameras.json + 3D Web Studio]
-```
+    CLIENT["Client<br/>Web 3D Studio · CLI · Downstream 3DGS Pipeline"]
 
-1. **Speed & Scalability**: Replacing $O(N^2)$ exhaustive matching with `DINOv2` top-$K$ retrieval + GPU singleton model caching (`MODEL_CACHE`) avoids reloading weights per request and scales smoothly to 200+ image landmark collections.
-2. **Simultaneous High Recall & High Clustering Purity**: `ALIKED + LightGlue` recovers difficult wide-baseline views (`haiper` 42 → 54/54, `theater_church` 55 → 74/76), while `MatchGraphEdgePruner` removes cross-scene doppelganger edges before bundle adjustment.
-3. **Observability & Spec-Driven Discipline**: Instead of opaque black-box failures, `spatial_imc.diagnostics.match_graph` quantitatively flags bridges & articulation hubs, while `spatial_imc.governance.spec_gate` enforces pre-registered single-variable hypotheses and preserves negative experiments (`E02`).
+    subgraph API["FastAPI Ingestion & Control Plane"]
+        VAL["Validation & Quota Guard<br/>20 MB/file · 150 MB/job · Pillow Image Verification"]
+        MATCH["POST /api/match/live<br/>asyncio.to_thread Non-Blocking Pair Matcher"]
+        SUBMIT["POST /api/reconstruct<br/>Atomic Queue Admission (max_queued=8)"]
+        SERVE["GET /api/jobs/{id}/clusters/{k}/* & /bundle.zip<br/>Per-Cluster 3D Preview, Binary .PLY & 3DGS Export"]
+    end
+
+    subgraph EXEC["GPU Serialized Execution Plane"]
+        DB[("SQLite Job Store<br/>jobs.sqlite3 (Survives Restarts)")]
+        WORKER["Single GPU Worker (max_workers=1)<br/>Singleton Model Cache + OOM Res Fallback (504→392→280)"]
+        ORCH["Unified Orchestrator<br/>orchestrator.py → hybrid_pipeline.py → da3_reconstructor.py"]
+        DB <--> WORKER --> ORCH
+    end
+
+    subgraph ART["Artifacts & Downstream Ecosystem"]
+        WS[("Bounded Job Workspaces<br/>LRU Stale Eviction")]
+        ECO["3DGS / Nerfstudio / Blender / MeshLab / CloudCompare"]
+        WS --> ECO
+    end
+
+    CLIENT --> VAL
+    VAL --> MATCH
+    VAL --> SUBMIT --> DB
+    CLIENT --> SERVE --> WS
+    ORCH --> WS
+```
 
 ---
 
-## 4. Production Deployment & Real-World Engineering Applications
+## 5. Production Deployment & Real-World Engineering Applications
 
-- **3D Gaussian Splatting (3DGS) / NeRF Upstream Ingestion**: Raw phone/drone photo dumps are uploaded to `POST /api/reconstruct` (or `spatial-imc` CLI), automatically separated into clean scenes with distractors rejected, and exported as standard **`.ply` point clouds + `cameras.json`** camera extrinsics ready for 3DGS, MeshLab, CloudCompare, or Blender.
-- **Field Capture QA ("Capture-and-Verify")**: Engineers inspect live 3D sparse previews and match-graph bridges in the browser before leaving the site, immediately catching under-covered angles.
-- **Containerized Microservice Delivery**: Ships with `pyproject.toml`, `Dockerfile` (with `/api/health` readiness probe), `docker-compose.yml`, `Makefile`, and Slurm cluster templates (`scripts/run_107_imc.sbatch`).
+- **3D Gaussian Splatting (3DGS) & Nerfstudio Upstream Ingestion**: Upload raw phone/drone photo dumps to `POST /api/reconstruct` (or `spatial-imc reconstruct`), automatically separate mixed scenes via **Two-Pass Clean BA** (LODO pruning before COLMAP BA), reject distractors, and download `bundle.zip` containing per-cluster **Binary `.PLY` (XYZ + RGB + view-consistent normals)**, **Nerfstudio `transforms.json`** (OpenGL c2w), and **COLMAP `sparse_txt/{cameras,images,points3D}.txt`** — ready for 1-line conversion via `scripts/export_to_3dgs.py`.
+- **Field Capture QA ("Capture-and-Verify")**: `compute_capture_qa` inspects the surviving match graph for single-edge bridges, degree-≤2 weak cameras, and isolated outliers, surfacing a 0–100% coverage score and concrete retake recommendations directly in the FastAPI response and Web 3D Studio UI.
+- **Large Single-Scene Scaling**: `split_cluster_with_overlap` + `merge_overlapping_submap_poses` (Umeyama **Sim(3)** alignment) partitions oversized single scenes into bounded-VRAM overlapping submaps and fuses poses/points back into one unified coordinate frame.
+- **Consumer-GPU Containerized Delivery**: Ships with `pyproject.toml`, multi-stage `Dockerfile` (`--target dashboard` CPU vs. `--target full --build-arg INSTALL_DA3=1` GPU), NVIDIA GPU passthrough in `docker-compose.yml`, GitHub Actions CI template (`docs/github_actions_ci.yml`), and Slurm templates (`scripts/run_107_imc.sbatch`).

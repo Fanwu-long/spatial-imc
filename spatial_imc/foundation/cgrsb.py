@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import shutil
 from typing import Callable, Sequence
 
 import numpy as np
@@ -136,8 +137,13 @@ def confidence_guided_spectral_bisect(
         gain = c_weighted / max(c_parent, 1e-6)
 
         if gain < min_conf_gain_ratio:
+            # Clean up rejected tentative split artifacts to prevent disk leaks.
+            for sub_tag in (f"{tag}_L", f"{tag}_R"):
+                shutil.rmtree(out_dir / sub_tag, ignore_errors=True)
             return [CGRSBCluster(tag=tag, image_names=sorted(sub_names), result=res)]
 
+        # Parent was accepted for splitting; reclaim its superseded temp directory.
+        shutil.rmtree(out_dir / tag, ignore_errors=True)
         return _recurse(left_names, depth + 1, f"{tag}_L", precomputed=res_l) + _recurse(
             right_names, depth + 1, f"{tag}_R", precomputed=res_r
         )

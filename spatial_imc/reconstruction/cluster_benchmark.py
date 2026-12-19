@@ -209,7 +209,7 @@ def run_colmap_sift_scene(
     return models_dir, round(time.perf_counter() - t0, 3)
 
 
-def run_aliked_lightglue_scene(
+def build_aliked_lightglue_match_db(
     dataset_name: str,
     scene_dir: Path,
     image_names: list[str],
@@ -222,12 +222,12 @@ def run_aliked_lightglue_scene(
     max_keypoints: int = 2048,
     min_score: float = 0.25,
     device: str = "cuda",
-    num_threads: int = 8,
     seed: int = 42,
-) -> tuple[Path, Path, list[EdgeObservation], float]:
-    """Run DINOv2 retrieval + ALIKED + LightGlue + COLMAP verification + SfM.
+) -> tuple[Path, list[EdgeObservation], float]:
+    """Run DINOv2 retrieval + ALIKED + LightGlue + COLMAP geometric verification (no BA yet).
 
-    Returns ``(models_dir, db_path, verified_edge_observations, elapsed_seconds)``.
+    Allows downstream orchestrators to run connectivity-safe LODO edge pruning
+    BEFORE COLMAP incremental BA (Two-Pass Clean BA) without wasting an unpruned BA pass.
     """
     import pycolmap
 
@@ -235,8 +235,6 @@ def run_aliked_lightglue_scene(
         shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     db_path = work_dir / "database.db"
-    models_dir = work_dir / "models"
-    models_dir.mkdir(parents=True, exist_ok=True)
 
     t0 = time.perf_counter()
     pycolmap.set_random_seed(seed)
@@ -244,7 +242,7 @@ def run_aliked_lightglue_scene(
     # 1. Visual Retrieval for top-K candidate pairs
     image_paths = [scene_dir / name for name in image_names]
     embeddings = retriever.embed_images(image_paths, batch_size=16)
-    candidates, sim_mat = select_topk_pairs(
+    candidates, _ = select_topk_pairs(
         embeddings, image_names, top_k=top_k, exhaustive_below=30
     )
 
@@ -276,7 +274,6 @@ def run_aliked_lightglue_scene(
         im_obj = pycolmap.Image(name=name, camera_id=cam_id)
         im_id = db.write_image(im_obj)
         img_id_by_name[name] = im_id
-        # COLMAP expects (N, 2) or (N, 6) float32 keypoints
         if len(f.keypoints):
             k6 = np.zeros((len(f.keypoints), 6), dtype=np.float32)
             k6[:, :2] = f.keypoints
@@ -372,6 +369,49 @@ def run_aliked_lightglue_scene(
                     same_scene=same,
                 )
             )
+
+    return db_path, edge_obs, round(time.perf_counter() - t0, 3)
+
+
+def run_aliked_lightglue_scene(
+    dataset_name: str,
+    scene_dir: Path,
+    image_names: list[str],
+    work_dir: Path,
+    *,
+    retriever: VisualRetriever,
+    gt_scene_by_image: dict[str, str],
+    top_k: int = 25,
+    max_image_size: int = 1024,
+    max_keypoints: int = 2048,
+    min_score: float = 0.25,
+    device: str = "cuda",
+    num_threads: int = 8,
+    seed: int = 42,
+) -> tuple[Path, Path, list[EdgeObservation], float]:
+    """Run DINOv2 retrieval + ALIKED + LightGlue + COLMAP verification + SfM.
+
+    Returns ``(models_dir, db_path, verified_edge_observations, elapsed_seconds)``.
+    """
+    import pycolmap
+
+    t0 = time.perf_counter()
+    db_path, edge_obs, _ = build_aliked_lightglue_match_db(
+        dataset_name=dataset_name,
+        scene_dir=scene_dir,
+        image_names=image_names,
+        work_dir=work_dir,
+        retriever=retriever,
+        gt_scene_by_image=gt_scene_by_image,
+        top_k=top_k,
+        max_image_size=max_image_size,
+        max_keypoints=max_keypoints,
+        min_score=min_score,
+        device=device,
+        seed=seed,
+    )
+    models_dir = work_dir / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
 
     # 7. Run unpruned COLMAP Incremental SfM
     mapping = pycolmap.IncrementalPipelineOptions()

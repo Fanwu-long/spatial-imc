@@ -8,8 +8,8 @@
 输入一个混杂了多个地点、相似干扰物、离群废片和弱纹理室内的无序照片文件夹，`spatial-imc` 会自动拆出纯净子场景并重建出稠密彩色三维点云与精确相机轨迹，同时避免传统 SfM 在弱纹理场景崩塌、以及前馈三维大模型在混杂场景下把多个物体揉成一团的问题。
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-45%20passing-2ea043)
-![Spec Gate](https://img.shields.io/badge/spec--gate-5%2F5%20verified-1f6feb)
+![Tests](https://img.shields.io/badge/tests-60%20passing%20(Py%203.10%20%26%203.14)-2ea043)
+![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
 
 ![Spatial-IMC 多场景三维重建工程封面](docs/assets/imc_studio_cover.png)
 
@@ -77,6 +77,19 @@
 
 ![Spatial-IMC 系统整体架构图](docs/assets/architecture_v35_pipeline.png)
 
+```mermaid
+flowchart LR
+    IN["无序混杂照片<br/>(多地标 + 离群图)"] --> S1["Stage 1: DINOv2 + ALIKED + LightGlue<br/>+ COLMAP 稀疏 BA"]
+    S1 --> S2["Stage 2: 保底连通度 LODO 剪枝<br/>+ 迭代 Tarjan 弱桥切割 + 谱分块"]
+    S2 --> R{"拓扑路由: BA 注册率≥40%<br/>且稀疏点≥200?"}
+    R -- "是 (Path A)" --> PA["BA 位姿条件注入 DA3<br/>保留 0.29° 精度 + 稠密升维"]
+    R -- "否 (Path B)" --> PB["CGRSB 置信度闭环 (c₀<2.4→谱二分<br/>→增益≥1.12×) + 无位姿 DA3 救活"]
+    PA --> OUT["多场景资产交付<br/>Binary .PLY (+法线) · transforms.json<br/>COLMAP sparse_txt · bundle.zip"]
+    PB --> OUT
+```
+
+*完整算法闭环图与 FastAPI GPU 串行服务架构图详见 [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md)。*
+
 ---
 
 ## 实测量化结果
@@ -137,14 +150,45 @@
 
 ---
 
-## 工程部署、Docker、`.PLY` 导出与快速运行
+## 工程部署、Docker、`.PLY` / 3DGS 导出与 30 秒快速上手
 
-本项目已封装为标准可安装 Python 包、多阶段 Docker（`--target dashboard` 轻量看板 / `--target full` 完整重建环境）与加固后的 **FastAPI 后端**（单 Worker GPU 串行队列、队列上限 8、单文件 20 MB / 单任务 150 MB 限制、非阻塞 `asyncio.to_thread` 匹配、`POST /api/reconstruct` 已接入真实的图切分 + `CGRSB` 路由管线）。
+本项目通过统一编排器（[`orchestrator.py`](spatial_imc/foundation/orchestrator.py)）打通 CLI 与加固版 **FastAPI 服务**（[`server.py`](spatial_imc/web/server.py)）：
+- **SQLite 持久化 + 单 Worker GPU 串行队列**：重启不丢任务状态、原子入队（消除并发竞态，`max_queued=8`）、单图 20 MB / 单任务 150 MB 限额、Pillow 图像真伪校验与过期工作区自动清理；
+- **全量多场景资产交付**：默认输出体素均匀下采样 + 视角一致法线的 **Binary `.PLY`**、`cameras.json`、**Nerfstudio / 3DGS 标准 `transforms.json`**、**COLMAP `sparse_txt/`** 及全簇打包 **`bundle.zip`**（`GET /api/jobs/{job_id}/bundle.zip`）；
+- **显存保护与容器化**：支持 CUDA OOM 自动降分辨率回退（`504 → 392 → 280`），多阶段 Docker（`--target dashboard` 轻量看板 / `--target full --build-arg INSTALL_DA3=1` GPU 全栈）并在 `docker-compose.yml` 中配置 NVIDIA GPU 透传。
+
+### 模式选择指南（不知道选哪个看这里）
+
+| 模式（`--method`） | 适用场景 | 硬件需求 | 导出产物 |
+|---|---|---|---|
+| **`routed_hybrid`** *（默认推荐）* | 真实无序混拍（多地标 + 相似干扰 + 弱纹理室内） | CUDA GPU（≥ 8 GB） | Binary `.PLY`（含法线）、`cameras.json`、`transforms.json`、`sparse_txt/`、`bundle.zip` |
+| **`graph_da3`** | 无需稀疏 BA 的极速多场景稠密预览 | CUDA GPU（≥ 6 GB） | 同上（图切分 + CGRSB + 无位姿 DA3） |
+| **`aliked_lightglue`** | 仅需稀疏高精度 SfM 位姿与点云 | CUDA GPU / CPU | Binary `.PLY` + `cameras.json` |
+| **`colmap_sift`** | 纹理丰富场景的传统经典基线 | 纯 CPU | Binary `.PLY` + `cameras.json` |
+
+### 快速运行
 
 ```bash
-pip install -e ".[web]"                     # 轻量看板与 API
-pip install -e ".[all]"                     # 完整视觉与三维基础模型重建栈
-python scripts/run_ci.py                    # 45 项单测 + 5/5 Spec Gate + 链接核验
-spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
+# 1. 轻量看板、API 与本地 CI 验证（纯 CPU，15 秒完成）
+pip install -e ".[web]"
+python scripts/run_ci.py                    # 单元/API 契约测试 + 6/6 Spec Gate + 链接核验
 spatial-imc serve --host 127.0.0.1 --port 8080
+
+# 2. 完整 GPU 视觉与 Depth Anything 3 重建栈
+pip install -e ".[all]"
+pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"
+spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
 ```
+
+### 下游 3DGS / Nerfstudio / Blender 一键联动
+
+重建完成后，每个纯净子场景位于 `out_3d/clusters/cluster_k/`（或通过 `/api/jobs/{job_id}/bundle.zip` 一键下载）：
+- **MeshLab / CloudCompare / Blender**：直接拖入 `model.ply`（小端二进制 + RGB + 视角一致法线）；
+- **Nerfstudio / gsplat / 3DGS 一键桥接**：运行 [`scripts/export_to_3dgs.py`](scripts/export_to_3dgs.py) 自动过滤离群废片并生成可直接训练的 3DGS 工作区：
+
+```bash
+python scripts/export_to_3dgs.py --cluster-dir out_3d/clusters/cluster_0 --images-dir <scene_dir> --out-dir gs_workspace
+ns-train splatfacto --data gs_workspace
+```
+
+> **`v3.7.0` 工程落地亮点**：支持 **Two-Pass Clean BA**（在 COLMAP 增量建图前先执行保底连通度 LODO 剪枝净化 `two_view_geometries`）、超大单场景 **重叠谱分块 + Umeyama Sim(3) 融合**（`split_cluster_with_overlap` + `merge_overlapping_submap_poses`），以及 **外业质检雷达（Capture-and-Verify QA）** 自动在 API 与 3D Studio 前端标出弱连通视角、单边桥与补拍建议。
