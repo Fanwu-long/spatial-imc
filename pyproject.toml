@@ -37,6 +37,10 @@ foundation = [
     "imageio>=2.34",
     "huggingface-hub>=0.24",
 ]
+distributed = [
+    "redis>=5.0",
+    "boto3>=1.34",
+]
 all = [
     "spatial-imc[web,vision,foundation]",
 ]

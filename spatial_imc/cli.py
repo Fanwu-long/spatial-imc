@@ -2,6 +2,7 @@
 
 Subcommands:
     spatial-imc serve        Launch the FastAPI + 3D Canvas Studio
+    spatial-imc worker       Run a stateless Redis-backed GPU worker daemon
     spatial-imc reconstruct  Run 3D reconstruction (routed_hybrid | graph_da3 | naive_da3 | aliked_lightglue | colmap_sift)
     spatial-imc ablate       Run COLMAP SIFT vs SIFT+LightGlue scene ablation
     spatial-imc check-specs  Validate spec-driven experiment records & artifacts
@@ -40,6 +41,20 @@ def _run_serve(args: argparse.Namespace) -> int:
     else:
         app = create_app(runs_dir=args.runs_dir)
         uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
+def _run_worker(args: argparse.Namespace) -> int:
+    from spatial_imc.web.distributed import run_gpu_worker_loop
+
+    handled = run_gpu_worker_loop(
+        args.redis_url,
+        work_root=args.work_root,
+        worker_id=args.worker_id,
+        poll_interval=args.poll_interval,
+        max_jobs=args.max_jobs,
+    )
+    print(f"Worker exited cleanly after handling {handled} job(s).")
     return 0
 
 
@@ -116,6 +131,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_serve.add_argument("--reload", action="store_true", help="Enable auto-reload for development")
     p_serve.set_defaults(handler=_run_serve)
+
+    p_worker = subparsers.add_parser("worker", help="Run a Redis-backed distributed GPU reconstruction worker")
+    p_worker.add_argument("--redis-url", default="redis://127.0.0.1:6379/0", help="Redis URL")
+    p_worker.add_argument("--work-root", type=Path, default=Path("/data/spatial_imc_jobs"), help="Local artifact root fallback")
+    p_worker.add_argument("--worker-id", default=None, help="Explicit worker identity")
+    p_worker.add_argument("--poll-interval", type=float, default=1.0, help="Queue poll interval (seconds)")
+    p_worker.add_argument("--max-jobs", type=int, default=None, help="Stop after N jobs (useful for testing)")
+    p_worker.set_defaults(handler=_run_worker)
 
     p_recon = subparsers.add_parser(
         "reconstruct", help="Run multi-scene 3D reconstruction (routed_hybrid | graph_da3 | naive_da3)"

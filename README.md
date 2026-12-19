@@ -8,7 +8,7 @@ Given a raw folder of mixed photos—multiple landmarks, near-duplicate distract
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
+![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-1f6feb)
 
 ![Spatial-IMC Multi-Scene 3D Reconstruction Cover](docs/assets/imc_studio_cover.png)
 
@@ -256,3 +256,15 @@ spatial-imc/
 - **COLMAP** (Schönberger & Frahm, CVPR 2016) — [`cluster_benchmark.py`](spatial_imc/reconstruction/cluster_benchmark.py)
 
 </details>
+
+
+---
+
+## `v3.8.0` Production Hardening & Verified E07 Benchmark (RTX 5070 Ti)
+
+Experiment **[`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json)** ([`v38_full_benchmark.json`](benchmarks/foundation_4gen/v38_full_benchmark.json)) executes the unified `v3.8.0` pipeline end-to-end on real IMC25 datasets (`DA3-BASE 504px`, monotone non-negative LODO pruner, real COLMAP Two-Pass Clean BA, true depth-gradient surface normals, exact mixed-aspect batch center-crop intrinsics inversion, and multi-BA-submodel routing):
+
+- **4-Scene Macro IMC25**: Unpruned BA **`43.80`** → Two-Pass Clean BA **`45.03`** (`theater+church` **`54.92 → 63.75`**, `+8.82`) → **`v3.8.0` Routed Hybrid `47.48`** (`ETs 57.53 / RRA@5=100%`, `stairs 10.89 / medRot=12.15°`, `haiper 57.74`, `theater+church 63.75` with `2/2` mixed-aspect crop-compensated clusters).
+- **Dense Geometry**: **`19,819,753`** raw valid pre-cap 3D points with true surface unit normals in **`12.25s`** total DA3 GPU forward time (peak VRAM `≤ 3.89 GB`).
+- **Real Sim(3) Overlapping Submap Fusion** (`theater+church` 2×24 views, 6 overlap): `aligned=True`, `RANSAC inliers=4/6`, `scale=1.1478`, `rmse=0.0202`, `merged_cameras=42`, `fused_points3d=100,000` (`5.75s`).
+- **Production & Horizontal Scaling**: Opt-in `RedisJobQueue` + `S3/MinIO` `ArtifactStore` + `spatial-imc worker` (`docker-compose.yml --profile distributed`), SQLite WAL mode, shared `gpu_lock` guarding `/api/match/live`, API-key auth, per-IP rate limiting, chunked upload limits, `DELETE /api/jobs/{id}`, Prometheus `/api/metrics`, decompression-bomb protection, Zip-Slip protection, non-root Dockerfile, `.dockerignore`, and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

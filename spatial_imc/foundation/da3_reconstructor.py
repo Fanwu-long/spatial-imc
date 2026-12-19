@@ -23,8 +23,10 @@ from typing import Any, Sequence
 import numpy as np
 
 from spatial_imc.reconstruction.ply_exporter import (
+    compute_da3_batch_preprocess_params,
     export_colmap_text_model,
     export_nerfstudio_transforms,
+    invert_da3_intrinsics_to_source,
     rescale_camera_record,
     voxel_downsample_pointcloud,
     write_ascii_ply,
@@ -563,6 +565,24 @@ def reconstruct_cluster_da3(
     else:
         source_sizes = [None] * len(paths)
 
+    preproc_params: list[dict[str, int]] | None = None
+    mixed_aspect_crop_applied = False
+    if cfg.rescale_intrinsics_to_source and all(sz is not None for sz in source_sizes):
+        preproc_params = compute_da3_batch_preprocess_params(
+            [sz for sz in source_sizes if sz is not None],
+            process_res=effective_res,
+            process_res_method=cfg.process_res_method,
+        )
+        # Only use exact crop-offset inversion when the predicted depth shape matches DA3's batch shape
+        if preproc_params and (
+            preproc_params[0]["batch_w"] == depth_w and preproc_params[0]["batch_h"] == depth_h
+        ):
+            mixed_aspect_crop_applied = any(
+                item["crop_left"] > 0 or item["crop_top"] > 0 for item in preproc_params
+            )
+        else:
+            preproc_params = None
+
     for idx, p in enumerate(paths):
         r_mat = exts[idx, :3, :3].astype(np.float64)
         t_vec = exts[idx, :3, 3].astype(np.float64)
@@ -582,9 +602,10 @@ def reconstruct_cluster_da3(
             "rotation_matrix": [round(float(v), 6) for v in r_mat.reshape(-1)],
             "translation_vector": [round(float(v), 6) for v in t_vec.reshape(-1)],
         }
-        src_sz = source_sizes[idx]
-        if src_sz is not None:
-            rec_cam = rescale_camera_record(rec_cam, src_sz[0], src_sz[1])
+        if preproc_params is not None:
+            rec_cam = invert_da3_intrinsics_to_source(rec_cam, preproc_params[idx])
+        elif source_sizes[idx] is not None:
+            rec_cam = rescale_camera_record(rec_cam, source_sizes[idx][0], source_sizes[idx][1])
         camera_records.append(rec_cam)
 
     transforms_path: Path | None = None
@@ -601,6 +622,8 @@ def reconstruct_cluster_da3(
         "model_id": cfg.model_id,
         "pose_conditioned": input_extrinsics is not None,
         "effective_process_res": effective_res,
+        "mixed_aspect_crop_compensated": mixed_aspect_crop_applied,
+        "normal_mode": cfg.normal_mode,
         "ply_format": "binary_little_endian" if cfg.binary_ply else "ascii",
         "sampling_method": cfg.sampling_method,
         "ply_path": str(ply_path),

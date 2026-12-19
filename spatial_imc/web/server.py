@@ -594,10 +594,23 @@ def create_app(
     runs_dir: Path | None = None,
     cluster_dir: Path | None = None,
     jobs_dir: Path | None = None,
+    distributed_queue: Any | None = None,
+    artifact_store: Any | None = None,
 ) -> FastAPI:
     active_runs_dir = runs_dir or DEFAULT_RUNS_DIR
     active_cluster_dir = cluster_dir or DEFAULT_CLUSTER_DIR
-    job_manager = ReconstructionJobManager(jobs_dir or DEFAULT_JOBS_DIR)
+    active_jobs_dir = jobs_dir or DEFAULT_JOBS_DIR
+    job_manager = ReconstructionJobManager(active_jobs_dir)
+    if distributed_queue is None and os.environ.get("SPATIAL_IMC_QUEUE_BACKEND", "sqlite").lower() == "redis":
+        from spatial_imc.web.distributed import RedisJobQueue, build_artifact_store_from_env
+
+        distributed_queue = RedisJobQueue.from_url(os.environ.get("SPATIAL_IMC_REDIS_URL", "redis://127.0.0.1:6379/0"))
+        if artifact_store is None:
+            artifact_store = build_artifact_store_from_env(active_jobs_dir / "artifacts")
+    elif distributed_queue is not None and artifact_store is None:
+        from spatial_imc.web.distributed import LocalArtifactStore
+
+        artifact_store = LocalArtifactStore(active_jobs_dir / "artifacts")
     api_key = os.environ.get("SPATIAL_IMC_API_KEY", "").strip()
     rate_limit_per_min = max(1, int(os.environ.get("SPATIAL_IMC_RATE_LIMIT_PER_MIN", "30")))
     cors_origins = [
@@ -646,6 +659,8 @@ def create_app(
         lifespan=_lifespan,
     )
     app.state.job_manager = job_manager
+    app.state.distributed_queue = distributed_queue
+    app.state.artifact_store = artifact_store
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
@@ -841,6 +856,51 @@ def create_app(
             running_bytes += len(data)
             if data:
                 payloads.append((f.filename or "view.png", data))
+        if distributed_queue is not None and artifact_store is not None:
+            import uuid
+            import zipfile
+            from spatial_imc.web.distributed import DistributedJobSpec
+
+            job_id = uuid.uuid4().hex[:12]
+            with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
+                tmp_zip = Path(tf.name)
+            try:
+                fmap: dict[str, str] = {}
+                with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                    for idx, (orig_name, blob) in enumerate(payloads):
+                        verify_image_bytes(blob, orig_name)
+                        suf = Path(orig_name).suffix.lower() or ".png"
+                        if suf not in (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"):
+                            suf = ".png"
+                        safe_n = f"view_{idx:03d}{suf}"
+                        zf.writestr(safe_n, blob)
+                        fmap[safe_n] = Path(orig_name).name
+                    zf.writestr("filename_map.json", json.dumps(fmap, ensure_ascii=False))
+                uri = artifact_store.upload_file(tmp_zip, f"inputs/{job_id}/images.zip")
+                spec = distributed_queue.enqueue(
+                    DistributedJobSpec(
+                        job_id=job_id,
+                        method=method,
+                        min_score=float(min_score),
+                        images_uri=uri,
+                    )
+                )
+                return {
+                    "job_id": spec.job_id,
+                    "status": spec.status,
+                    "stage": spec.stage,
+                    "method": spec.method,
+                    "num_images": len(payloads),
+                    "backend": "redis",
+                    "images_uri": spec.images_uri,
+                }
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            except RuntimeError as exc:
+                raise HTTPException(status_code=429, detail=str(exc)) from exc
+            finally:
+                tmp_zip.unlink(missing_ok=True)
+
         try:
             job = job_manager.submit(
                 payloads,
@@ -857,10 +917,47 @@ def create_app(
 
     @app.get("/api/jobs", dependencies=[Depends(_require_auth)])
     def list_jobs():
+        if distributed_queue is not None:
+            return {
+                "backend": "redis",
+                "jobs": [
+                    {
+                        "job_id": s.job_id,
+                        "status": s.status,
+                        "stage": s.stage,
+                        "method": s.method,
+                        "worker_id": s.worker_id,
+                        "attempts": s.attempts,
+                        "artifact_uris": s.artifact_uris,
+                        "summary": s.summary,
+                        "error": s.error,
+                    }
+                    for s in distributed_queue.list_jobs()
+                ],
+            }
         return {"jobs": job_manager.list_jobs()}
 
     @app.get("/api/jobs/{job_id}", dependencies=[Depends(_require_auth)])
     def get_job(job_id: str):
+        if distributed_queue is not None:
+            spec = distributed_queue.get_job(job_id)
+            if spec is None:
+                raise HTTPException(status_code=404, detail="Job not found")
+            presigned = {
+                k: artifact_store.presign_get(u) for k, u in spec.artifact_uris.items()
+            } if artifact_store is not None else {}
+            return {
+                "job_id": spec.job_id,
+                "status": spec.status,
+                "stage": spec.stage,
+                "method": spec.method,
+                "worker_id": spec.worker_id,
+                "attempts": spec.attempts,
+                "artifact_uris": spec.artifact_uris,
+                "download_urls": presigned,
+                "summary": spec.summary,
+                "error": spec.error,
+            }
         job = job_manager.get_job(job_id)
         if job is None:
             raise HTTPException(status_code=404, detail="Job not found")
@@ -868,6 +965,11 @@ def create_app(
 
     @app.delete("/api/jobs/{job_id}", dependencies=[Depends(_require_auth)])
     def delete_or_cancel_job(job_id: str):
+        if distributed_queue is not None:
+            outcome = distributed_queue.request_cancel(job_id)
+            if outcome is None:
+                raise HTTPException(status_code=404, detail="Job not found")
+            return {"job_id": job_id, "action": outcome}
         outcome = job_manager.cancel_or_delete_job(job_id)
         if outcome is None:
             raise HTTPException(status_code=404, detail="Job not found")

@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E07_v38_monotone_clean_ba_and_crop",
+  "model_id": "depth-anything/DA3-BASE",
+  "process_res": 504,
+  "pruner_family": "monotone_nonneg_logreg_l2",
+  "pruner_lodo_oof_roc_auc": 0.8451,
+  "pruner_lodo_macro_ds_roc_auc": 0.7191,
+  "edge_threshold": 0.45,
+  "normal_mode": "surface",
+  "datasets": {
+    "ETs": {
+      "dataset": "ETs",
+      "total_images": 22,
+      "edges_total": 82,
+      "edges_kept": 81,
+      "edges_dropped": 1,
+      "unpruned_ba_imc25": 59.4595,
+      "clean_ba_imc25": 57.5342,
+      "clean_ba_delta_vs_unpruned": -1.9253,
+      "clean_ba_seconds": 2.721,
+      "v38_routed_imc25": 57.5342,
+      "v38_maa": 40.38,
+      "v38_clust": 100.0,
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "cluster_sizes": [
+        10,
+        9
+      ],
+      "raw_valid_points3d": 1872321,
+      "exported_points3d": 113254,
+      "da3_forward_seconds": 2.27,
+      "peak_vram_gb": 2.185,
+      "mixed_aspect_crop_clusters": 0,
+      "wall_seconds": 16.899,
+      "rra_5": 100.0,
+      "rra_15": 100.0,
+      "median_rot_err_deg": 0.3,
+      "median_cam_err_m": 0.0316
+    },
+    "stairs": {
+      "dataset": "stairs",
+      "total_images": 51,
+      "edges_total": 250,
+      "edges_kept": 116,
+      "edges_dropped": 134,
+      "unpruned_ba_imc25": 0.0,
+      "clean_ba_imc25": 1.0989,
+      "clean_ba_delta_vs_unpruned": 1.0989,
+      "clean_ba_seconds": 8.859,
+      "v38_routed_imc25": 10.8911,
+      "v38_maa": 6.11,
+      "v38_clust": 50.0,
+      "routes_selected": [
+        "unposed_da3_rescue"
+      ],
+      "cluster_sizes": [
+        39
+      ],
+      "raw_valid_points3d": 4772833,
+      "exported_points3d": 51845,
+      "da3_forward_seconds": 2.563,
+      "peak_vram_gb": 3.889,
+      "mixed_aspect_crop_clusters": 0,
+      "wall_seconds": 21.586,
+      "rra_5": 19.49,
+      "rra_15": 29.95,
+      "median_rot_err_deg": 12.15,
+      "median_cam_err_m": 2.9675
+    },
+    "imc2023_haiper": {
+      "dataset": "imc2023_haiper",
+      "total_images": 54,
+      "edges_total": 304,
+      "edges_kept": 141,
+      "edges_dropped": 163,
+      "unpruned_ba_imc25": 60.8206,
+      "clean_ba_imc25": 57.7382,
+      "clean_ba_delta_vs_unpruned": -3.0824,
+      "clean_ba_seconds": 22.06,
+      "v38_routed_imc25": 57.7382,
+      "v38_maa": 52.22,
+      "v38_clust": 64.56,
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "cluster_sizes": [
+        28,
+        3,
+        23
+      ],
+      "raw_valid_points3d": 6169438,
+      "exported_points3d": 157114,
+      "da3_forward_seconds": 3.741,
+      "peak_vram_gb": 3.122,
+      "mixed_aspect_crop_clusters": 0,
+      "wall_seconds": 36.681,
+      "rra_5": 88.28,
+      "rra_15": 88.28,
+      "median_rot_err_deg": 0.3,
+      "median_cam_err_m": 0.0409
+    },
+    "imc2023_theather_imc2024_church": {
+      "dataset": "imc2023_theather_imc2024_church",
+      "total_images": 76,
+      "edges_total": 858,
+      "edges_kept": 713,
+      "edges_dropped": 145,
+      "unpruned_ba_imc25": 54.9223,
+      "clean_ba_imc25": 63.747,
+      "clean_ba_delta_vs_unpruned": 8.8247,
+      "clean_ba_seconds": 102.969,
+      "v38_routed_imc25": 63.747,
+      "v38_maa": 46.79,
+      "v38_clust": 100.0,
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "cluster_sizes": [
+        50,
+        24
+      ],
+      "raw_valid_points3d": 7005161,
+      "exported_points3d": 106828,
+      "da3_forward_seconds": 3.677,
+      "peak_vram_gb": 3.301,
+      "mixed_aspect_crop_clusters": 2,
+      "wall_seconds": 157.231,
+      "rra_5": 52.0,
+      "rra_15": 54.26,
+      "median_rot_err_deg": 2.09,
+      "median_cam_err_m": 3.685
+    }
+  },
+  "sim3_submap_fusion_real": {
+    "dataset": "imc2023_theather_imc2024_church",
+    "submap_sizes": [
+      24,
+      24
+    ],
+    "overlap_views": 6,
+    "ransac_inliers": 4,
+    "aligned": true,
+    "scale": 1.147807,
+    "rmse": 0.020237,
+    "merged_cameras": 42,
+    "fused_points3d": 100000,
+    "elapsed_seconds": 5.75
+  },
+  "macro_unpruned_ba_imc25": 43.8006,
+  "macro_clean_ba_imc25": 45.0296,
+  "macro_v38_routed_imc25": 47.4776
+}

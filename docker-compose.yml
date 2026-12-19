@@ -53,7 +53,63 @@ services:
               capabilities: [gpu]
     restart: unless-stopped
 
+  redis:
+    profiles: ["distributed"]
+    image: redis:7-alpine
+    container_name: spatial-imc-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - imc_redis:/data
+    restart: unless-stopped
+
+  minio:
+    profiles: ["distributed"]
+    image: minio/minio:latest
+    container_name: spatial-imc-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - imc_minio:/data
+    restart: unless-stopped
+
+  spatial-imc-gpu-worker:
+    profiles: ["distributed"]
+    build:
+      context: .
+      target: full
+      args:
+        INSTALL_DA3: "1"
+        DA3_REF: ${DA3_REF:-main}
+    image: spatial-imc:full
+    command: ["spatial-imc", "worker", "--redis-url", "redis://redis:6379/0", "--work-root", "/data/spatial_imc_jobs"]
+    environment:
+      - HF_HOME=/home/appuser/.cache/huggingface
+      - SPATIAL_IMC_S3_BUCKET=${SPATIAL_IMC_S3_BUCKET:-spatial-imc}
+      - SPATIAL_IMC_S3_ENDPOINT_URL=${SPATIAL_IMC_S3_ENDPOINT_URL:-http://minio:9000}
+      - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER:-minioadmin}
+      - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - hf_cache:/home/appuser/.cache/huggingface
+    depends_on:
+      - redis
+      - minio
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
 volumes:
   imc_dashboard_jobs:
   imc_full_jobs:
+  imc_redis:
+  imc_minio:
   hf_cache:

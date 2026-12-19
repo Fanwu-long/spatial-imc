@@ -9,7 +9,7 @@
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
+![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-1f6feb)
 
 ![Spatial-IMC 多场景三维重建工程封面](docs/assets/imc_studio_cover.png)
 
@@ -191,4 +191,7 @@ python scripts/export_to_3dgs.py --cluster-dir out_3d/clusters/cluster_0 --image
 ns-train splatfacto --data gs_workspace
 ```
 
-> **`v3.7.0` 工程落地亮点**：支持 **Two-Pass Clean BA**（在 COLMAP 增量建图前先执行保底连通度 LODO 剪枝净化 `two_view_geometries`）、超大单场景 **重叠谱分块 + Umeyama Sim(3) 融合**（`split_cluster_with_overlap` + `merge_overlapping_submap_poses`），以及 **外业质检雷达（Capture-and-Verify QA）** 自动在 API 与 3D Studio 前端标出弱连通视角、单边桥与补拍建议。
+> **`v3.8.0` 生产化与实测新纪录（实验 [`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json) → [`v38_full_benchmark.json`](benchmarks/foundation_4gen/v38_full_benchmark.json)）**：
+> - **端到端统一流水线创新高（RTX 5070 Ti · `DA3-BASE 504px`）**：未剪枝 BA **`43.80`** → 单调非负 LODO **Two-Pass Clean BA `45.03`**（`theater+church` 单场景暴涨 **`+8.82`** 至 `63.75`）→ **`v3.8.0` 拓扑路由混合 `47.48`**（超 `COLMAP SIFT` `+5.56`、超 `E06` `+1.50`；`ETs 57.53 / RRA@5=100%`、`stairs 10.89 / 12.15°`、`haiper 57.74`、`theater+church 63.75`），截断前原始稠密点 **`19,819,753`（1,982 万点）**，总 DA3 GPU 前向仅 `12.25s`（峰值显存 `≤ 3.89 GB`）。
+> - **真实几何与 3DGS 精度闭环**：深度梯度叉乘真实表面法线（替代视线近似法线）、精确反算 DA3 混长宽比批处理 center-crop 内参至原图分辨率（`resolution_mismatches=0`，`theater+church` `2/2` 簇命中裁切补偿）、单调非负 LODO 剪枝器（`pooled ROC-AUC 0.8392 → 0.8451`，零符号反转）、`run_routed_hybrid_3d` 多 BA 子模型完整保留。
+> - **真 Sim(3) 融合 + 多机水平扩展**：`theater+church`（2×24 图、6 重叠视角）实测 RANSAC Umeyama Sim(3) 自动剔除 2 个噪声视角（`inliers=4/6`、`scale=1.1478`、`rmse=0.0202`、`fused_pts=100,000`）；新增可选 `RedisJobQueue` + `S3/MinIO` `ArtifactStore` + `spatial-imc worker` 与 `docker-compose.yml --profile distributed`、SQLite WAL、共享 `gpu_lock`、API Key 鉴权、限流、Prometheus `/api/metrics` 与 `THIRD_PARTY_NOTICES.md`。

@@ -311,5 +311,96 @@ class TestProductionJobManagerAndServerSecurity(unittest.TestCase):
                     self.assertEqual(client.get("/api/jobs", headers={"Authorization": "Bearer secret-token-xyz"}).status_code, 200)
 
 
+class TestMixedAspectCropAndDistributedScaling(unittest.TestCase):
+    def test_exact_mixed_aspect_center_crop_intrinsics_roundtrip(self) -> None:
+        from spatial_imc.reconstruction.ply_exporter import (
+            compute_da3_batch_preprocess_params,
+            invert_da3_intrinsics_to_source,
+        )
+
+        # Mixed landscape (2000x1500) + portrait (1500x2000) -> DA3 resizes to 504x378 & 378x504 then crops to 378x378
+        sizes = [(2000, 1500), (1500, 2000)]
+        params = compute_da3_batch_preprocess_params(sizes, process_res=504, process_res_method="upper_bound_resize")
+        self.assertEqual((params[0]["batch_w"], params[0]["batch_h"]), (378, 378))
+        self.assertEqual(params[0]["crop_left"], 63)
+        self.assertEqual(params[0]["crop_top"], 0)
+        self.assertEqual(params[1]["crop_left"], 0)
+        self.assertEqual(params[1]["crop_top"], 63)
+
+        # Forward transform of ground-truth intrinsics for view 0 (landscape)
+        fx_gt, fy_gt, cx_gt, cy_gt = 1600.0, 1600.0, 1020.0, 740.0
+        sx_fwd = 504.0 / 2000.0
+        sy_fwd = 378.0 / 1500.0
+        cam_da3 = {
+            "image": "land.jpg",
+            "w": 378,
+            "h": 378,
+            "fl_x": fx_gt * sx_fwd,
+            "fl_y": fy_gt * sy_fwd,
+            "cx": cx_gt * sx_fwd - 63.0,
+            "cy": cy_gt * sy_fwd,
+        }
+        cam_inv = invert_da3_intrinsics_to_source(cam_da3, params[0])
+        self.assertEqual((cam_inv["w"], cam_inv["h"]), (2000, 1500))
+        self.assertAlmostEqual(cam_inv["fl_x"], fx_gt, places=2)
+        self.assertAlmostEqual(cam_inv["fl_y"], fy_gt, places=2)
+        self.assertAlmostEqual(cam_inv["cx"], cx_gt, places=2)
+        self.assertAlmostEqual(cam_inv["cy"], cy_gt, places=2)
+
+    @unittest.skipIf(TestClient is None or create_app is None, "fastapi TestClient/httpx unavailable")
+    def test_distributed_redis_queue_worker_retry_dlq_and_s3_hook(self) -> None:
+        from spatial_imc.web.distributed import (
+            DistributedJobSpec,
+            InMemoryRedisLike,
+            LocalArtifactStore,
+            RedisJobQueue,
+            process_one_distributed_job,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            q = RedisJobQueue(InMemoryRedisLike(), max_queued=4)
+            store = LocalArtifactStore(root / "artifacts")
+            app = create_app(jobs_dir=root / "jobs", distributed_queue=q, artifact_store=store)
+            png = _png_bytes((24, 24))
+            with TestClient(app) as client:
+                resp = client.post(
+                    "/api/reconstruct",
+                    files=[("files", ("a.png", png, "image/png")), ("files", ("b.png", png, "image/png")), ("files", ("c.png", png, "image/png"))],
+                    data={"method": "routed_hybrid", "min_score": "0.25"},
+                )
+                self.assertEqual(resp.status_code, 200)
+                body = resp.json()
+                self.assertEqual(body["backend"], "redis")
+                jid = body["job_id"]
+
+                # Worker processes job and uploads bundle artifact
+                def fake_worker_runner(spec, stage_cb):
+                    stage_cb("foundation_3d_inference")
+                    out_p = root / "bundle.zip"
+                    with zipfile.ZipFile(out_p, "w") as zf:
+                        zf.writestr("ok.txt", "done")
+                    return {"num_clusters": 1, "total_points3d": 42}, {"bundle_zip": out_p}
+
+                self.assertTrue(process_one_distributed_job(q, store, worker_id="gpu-01", runner=fake_worker_runner))
+                status_resp = client.get(f"/api/jobs/{jid}")
+                self.assertEqual(status_resp.status_code, 200)
+                st = status_resp.json()
+                self.assertEqual(st["status"], "completed")
+                self.assertEqual(st["worker_id"], "gpu-01")
+                self.assertIn("bundle_zip", st["download_urls"])
+                self.assertEqual(client.delete(f"/api/jobs/{jid}").json()["action"], "deleted")
+
+            # Verify retry -> dead-letter queue behavior
+            flaky = q.enqueue(DistributedJobSpec(job_id="flaky1", method="routed_hybrid", min_score=0.25, images_uri="x", max_retries=1))
+            def boom(_spec, _cb):
+                raise RuntimeError("transient CUDA hiccup")
+            process_one_distributed_job(q, store, worker_id="w1", runner=boom)
+            self.assertEqual(q.get_job(flaky.job_id).status, "queued")
+            process_one_distributed_job(q, store, worker_id="w1", runner=boom)
+            self.assertEqual(q.get_job(flaky.job_id).status, "dead_letter")
+            self.assertEqual(q.queue_depths()["dead_letter"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

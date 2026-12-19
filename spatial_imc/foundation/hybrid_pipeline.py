@@ -773,23 +773,34 @@ def run_routed_hybrid_3d(
     images = list_scene_images(image_dir)
     by_name = {p.name: p for p in images}
 
-    def _select_coherent_ba_views(c_paths: list[Path]) -> tuple[list[Path], int]:
+    def _group_coherent_ba_models(c_paths: list[Path]) -> list[tuple[list[Path], int]]:
+        """Return all coherent COLMAP BA sub-models inside ``c_paths`` sorted largest-first."""
         ba_present = [p for p in c_paths if ba_poses_by_image and p.name in ba_poses_by_image]
         if not ba_present:
-            return [], 0
+            return []
         if ba_model_id_by_image:
             by_model: dict[str, list[Path]] = {}
             for p in ba_present:
                 mid = ba_model_id_by_image.get(p.name, "model_0")
                 by_model.setdefault(mid, []).append(p)
-            best_mid, ba_present = max(by_model.items(), key=lambda kv: len(kv[1]))
-            if ba_sparse_points_by_model and best_mid in ba_sparse_points_by_model:
-                return ba_present, int(ba_sparse_points_by_model[best_mid])
-        return ba_present, int(ba_sparse_points)
+            groups = [
+                (
+                    views,
+                    int(ba_sparse_points_by_model[mid])
+                    if (ba_sparse_points_by_model and mid in ba_sparse_points_by_model)
+                    else int(ba_sparse_points),
+                )
+                for mid, views in by_model.items()
+            ]
+            groups.sort(key=lambda item: (-len(item[0]), -item[1]))
+            return groups
+        return [(ba_present, int(ba_sparse_points))]
 
     # Route BA-coherent clusters directly to Path A BEFORE invoking CGRSB so
     # well-reconstructed textured clusters do not waste GPU forward passes or get
-    # over-split by unposed DA3 probes; apply CGRSB only on Path B rescue clusters.
+    # over-split by unposed DA3 probes; when a match-graph component accidentally
+    # merges multiple distinct scenes (e.g. doppelgangers in `ETs`), emit EVERY
+    # valid disjoint BA sub-model as its own Path A cluster instead of dropping the rest!
     work_items: list[tuple[list[str], str, list[Path], DA3ReconstructionResult | None]] = []
     for cl_idx, cl in enumerate(partition.clusters):
         c_paths = [by_name[n] for n in cl if n in by_name]
@@ -797,15 +808,22 @@ def run_routed_hybrid_3d(
             work_items.append((list(cl), "outliers", [], None))
             continue
 
-        ba_present, model_sparse_pts = _select_coherent_ba_views(c_paths)
-        use_path_a = should_route_pose_conditioned(
-            registered_images=len(ba_present),
-            cluster_size=len(c_paths),
-            sparse_points3d=model_sparse_pts,
-            policy=pol,
-        )
-        if use_path_a and len(ba_present) >= 2:
-            work_items.append((list(cl), "ba_pose_conditioned_da3", ba_present, None))
+        model_groups = _group_coherent_ba_models(c_paths)
+        valid_ba_groups = [
+            (views, m_pts)
+            for views, m_pts in model_groups
+            if len(views) >= 2 and m_pts >= pol.min_sparse_points3d
+        ]
+        total_valid_ba_views = sum(len(views) for views, _ in valid_ba_groups)
+        if valid_ba_groups and (total_valid_ba_views / float(len(c_paths))) >= pol.min_registered_ratio:
+            used_names: set[str] = set()
+            for views, _ in valid_ba_groups:
+                v_names = [p.name for p in views]
+                used_names.update(v_names)
+                work_items.append((v_names, "ba_pose_conditioned_da3", views, None))
+            leftover = [n for n in cl if n not in used_names]
+            for n in leftover:
+                work_items.append(([n], "outliers", [], None))
             continue
 
         if pol.use_cgrsb and edge_weights and len(cl) >= 10:
@@ -834,7 +852,8 @@ def run_routed_hybrid_3d(
             )
             for c_item in cgrsb_out:
                 sub_paths = [by_name[n] for n in c_item.image_names if n in by_name]
-                sub_ba, sub_sparse_pts = _select_coherent_ba_views(sub_paths)
+                sub_groups = _group_coherent_ba_models(sub_paths)
+                sub_ba, sub_sparse_pts = sub_groups[0] if sub_groups else ([], 0)
                 sub_path_a = should_route_pose_conditioned(
                     registered_images=len(sub_ba),
                     cluster_size=len(sub_paths),
