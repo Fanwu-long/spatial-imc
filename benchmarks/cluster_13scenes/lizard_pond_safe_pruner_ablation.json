@@ -1,0 +1,79 @@
+{
+  "dataset": "imc2024_lizard_pond",
+  "evaluation_protocol": "Controlled post-processing ablation comparing unconstrained p>=0.45 vs connectivity-safe degree-floor pruning under identical edge_pruner_lodo.json probabilities.",
+  "n_images": 214,
+  "n_edges": 463,
+  "variants": {
+    "unconstrained_p045": {
+      "imc25_score": 43.2432,
+      "registered_images": 113,
+      "total_images": 214,
+      "model_count": 11,
+      "model_sizes": [
+        36,
+        20,
+        18,
+        12,
+        7,
+        5,
+        5,
+        5,
+        4,
+        4,
+        3
+      ],
+      "num_points3d": 13446,
+      "mean_reprojection_error": 0.8044,
+      "elapsed_seconds": 20.725,
+      "edges_kept": 271,
+      "edges_pruned": 192
+    },
+    "safe_deg3_p045_floor020": {
+      "imc25_score": 43.771,
+      "registered_images": 122,
+      "total_images": 214,
+      "model_count": 12,
+      "model_sizes": [
+        36,
+        20,
+        19,
+        14,
+        12,
+        8,
+        6,
+        6,
+        5,
+        4,
+        4,
+        3
+      ],
+      "num_points3d": 15241,
+      "mean_reprojection_error": 0.8137,
+      "elapsed_seconds": 26.235,
+      "edges_kept": 302,
+      "edges_pruned": 161
+    },
+    "safe_deg5_p045_floor015": {
+      "imc25_score": 43.771,
+      "registered_images": 115,
+      "total_images": 214,
+      "model_count": 9,
+      "model_sizes": [
+        36,
+        20,
+        19,
+        12,
+        12,
+        11,
+        6,
+        5,
+        4
+      ],
+      "num_points3d": 14385,
+      "mean_reprojection_error": 0.8248,
+      "elapsed_seconds": 24.113,
+      "edges_kept": 340,
+      "edges_pruned": 123
+    }
+  }
+}

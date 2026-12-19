@@ -152,5 +152,49 @@ class TestHardenedJobManager(unittest.TestCase):
             self.assertEqual(mgr.get_job(j1.job_id).status, "completed")
 
 
+class TestConnectivitySafePrunerAndBinaryPly(unittest.TestCase):
+    def test_connectivity_safe_pruner_rescues_fragile_node_but_drops_doppelganger(self):
+        from spatial_imc.graph_ml.edge_pruner import EdgeObservation, select_connectivity_safe_mask
+
+        def _e(u: str, v: str) -> EdgeObservation:
+            return EdgeObservation("lizard_pond", u, v, 100, 40, 0.5, 0.5, 0.8, 0.1, 0.3, 0.3, 0.6, 2, 1)
+
+        edges = [
+            _e("v0", "v1"),  # p=0.80 (kept directly)
+            _e("v0", "v2"),  # p=0.35 (rescued to satisfy min_node_degree=2 for v0 & v2)
+            _e("v2", "v3"),  # p=0.30 (rescued for v2 & v3)
+            _e("v0", "dop"), # p=0.05 (must STAY DROPPED because p < min_rescue_prob=0.20)
+        ]
+        probs = np.array([0.80, 0.35, 0.30, 0.05], dtype=np.float64)
+        mask = select_connectivity_safe_mask(
+            edges, probs, threshold=0.45, min_node_degree=2, min_rescue_prob=0.20
+        )
+        self.assertTrue(bool(mask[0]))
+        self.assertTrue(bool(mask[1]))
+        self.assertTrue(bool(mask[2]))
+        self.assertFalse(bool(mask[3]))
+
+    def test_binary_ply_with_normals_is_valid_and_compact(self):
+        from spatial_imc.reconstruction.ply_exporter import write_ascii_ply, write_binary_ply
+
+        rng = np.random.default_rng(7)
+        pts = rng.normal(size=(200, 3)).astype(np.float32)
+        cols = rng.integers(0, 255, size=(200, 3), dtype=np.uint8)
+        nrms = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=np.float32), (200, 1))
+        with tempfile.TemporaryDirectory() as tmp:
+            p_ascii = Path(tmp) / "cloud_ascii.ply"
+            p_bin = Path(tmp) / "cloud_bin.ply"
+            write_ascii_ply(p_ascii, pts, cols)
+            n = write_binary_ply(p_bin, pts, cols, normals=nrms)
+            self.assertEqual(n, 200)
+            raw = p_bin.read_bytes()
+            self.assertIn(b"format binary_little_endian 1.0", raw)
+            self.assertIn(b"property float nx", raw)
+            header_end = raw.index(b"end_header\n") + len(b"end_header\n")
+            # 6 float32 (24 bytes) + 3 uint8 (3 bytes) = 27 bytes per vertex
+            self.assertEqual(len(raw) - header_end, 200 * 27)
+            self.assertLess(p_bin.stat().st_size, p_ascii.stat().st_size)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -91,7 +91,7 @@
 | **Gen 4a (2026) · 图切分无位姿 `DA3`** | **`26.33`（原生 `2.9×`）** | **`78.4%`** | **`57.0%`** | **`6.23°`（降 `7.5×`）** | 每簇上限 `60k`（共 `120k–180k`） | 仅 DA3 `3.4s` |
 | **Gen 4 拓扑路由混合（BA+DA3 / DA3 兜底）** | **`47.17`（超 COLMAP `+5.25`）** | **`78.4%`** | **`57.0%`** | `0.29°–7.23°` | 每簇上限 `60k`（共 `120k–180k`） | 3 纹理场景保留 BA 位姿 + `stairs` 用 DA3 |
 
-*口径说明：路由混合 `47.17` 由 3 个纹理场景保留 Gen 2 BA 位姿（经 `input_extrinsics` 注入 `DA3` 稠密重建）与 `stairs` 走无位姿 `DA3`（`13.46`）组成；导出的 `120k–180k` 顶点受每簇 `max_points=60,000` 均匀随机抽稀上限约束（抽稀前原始有效反投影点超百万）。*
+*口径说明：上表 504px 组合行（`47.17`）对应 Gen 2 BA 位姿与 Gen 4a `stairs`（`13.46`）的路由组合。为实现 100% 单入口端到端实测可复现，实验 **`E06`**（[`scripts/run_routed_hybrid_benchmark.py`](scripts/run_routed_hybrid_benchmark.py) → [`routed_hybrid_summary.json`](benchmarks/foundation_4gen/routed_hybrid_summary.json)）在 RTX 5070 Ti 上直接调用统一的 `run_routed_hybrid_3d`（含单子模型 BA 一致性门控 + CGRSB，`DA3-BASE 392px`），单命令端到端实测 **4 场景宏平均 `45.98`**（`ETs 59.46`、`haiper 60.82`、`theater+church 54.55`、`stairs 9.09` 全自动路由至 Path B，无人工拼接），**截断前真实原始反投影点数达 `12,069,921`（1,207 万点）**，4 场景总 DA3 GPU 前向仅耗时 **`6.01 秒`**（峰值显存 `≤ 2.18 GB`）。同时已补齐带法线的二进制 `.PLY` 导出（[`ets_hybrid_sample_binary.ply`](docs/data/ets_hybrid_sample_binary.ply)，`32.7 KB` vs ASCII `270 KB`）及保底连通度剪枝消融（[`lizard_pond_safe_pruner_ablation.json`](benchmarks/cluster_13scenes/lizard_pond_safe_pruner_ablation.json)，`lizard_pond` `+0.53` 分、`+9` 张注册图）。*
 
 ![四代方案实测柱状对比图](docs/assets/foundation_4gen_breakthrough.png)
 

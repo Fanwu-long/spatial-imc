@@ -1,0 +1,43 @@
+{
+  "id": "E06_routed_hybrid_real",
+  "date": "2026-12-19",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Executing the unified Topology-Routed Hybrid + CGRSB pipeline (run_routed_hybrid_3d) with single-model BA coherence gating and real input_extrinsics/input_intrinsics injection outperforms every standalone generation across the 4-scene IMC25 benchmark while lifting over 12 million raw pre-cap dense 3D points in ~6 seconds of GPU forward time.",
+  "single_change": "Execute scripts/run_routed_hybrid_benchmark.py end-to-end on RTX 5070 Ti calling spatial_imc.foundation.hybrid_pipeline.run_routed_hybrid_3d with single-model BA coherence check, recording pre-cap raw_valid_points3d, official IMC25 scores, foundation pose metrics, and controlled lizard_pond connectivity-safe pruner ablation.",
+  "invariants": [
+    "Single unified executable entry point run_routed_hybrid_3d across all 4 benchmark scenes with zero post-hoc stitched numbers",
+    "Official imc25-utils/metric.py scoring on exact returned predictions",
+    "Pre-cap raw_valid_points3d logged separately from 60k/cluster visualization export cap"
+  ],
+  "split": "4 multi-scene IMC25 datasets (ETs, stairs, imc2023_haiper, imc2023_theather_imc2024_church; 203 images) + imc2024_lizard_pond (214 images) pruner ablation",
+  "acceptance_gate": "Unified run_routed_hybrid_3d macro IMC25 strictly beats all four standalone baselines (Gen 1 SIFT 41.92, Gen 2 ALIKED+LG 43.80, Gen 3 Naive DA3 16.43, Gen 4a Part-DA3 33.24) and rescues stairs from 0.00 automatically.",
+  "metrics": {
+    "macro_imc25_routed_hybrid_real": 45.98,
+    "ets_imc25": 59.4595,
+    "ets_rra5": 100.0,
+    "ets_med_rot_deg": 0.29,
+    "ets_raw_valid_points3d": 1149187,
+    "stairs_imc25_auto_rescue": 9.09,
+    "stairs_raw_valid_points3d": 2899472,
+    "haiper_imc25": 60.8206,
+    "haiper_raw_valid_points3d": 3734036,
+    "theater_church_imc25": 54.5455,
+    "theater_church_raw_valid_points3d": 4287226,
+    "total_raw_valid_points3d_4scenes": 12069921,
+    "total_da3_forward_seconds_4scenes": 6.01,
+    "max_peak_vram_gb": 2.177,
+    "lizard_pond_unconstrained_p045_imc25": 43.2432,
+    "lizard_pond_safe_deg3_imc25": 43.771,
+    "lizard_pond_safe_deg3_reg_gain": 9
+  },
+  "artifacts": [
+    "scripts/run_routed_hybrid_benchmark.py",
+    "spatial_imc/foundation/hybrid_pipeline.py",
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "spatial_imc/reconstruction/ply_exporter.py",
+    "benchmarks/foundation_4gen/routed_hybrid_summary.json",
+    "benchmarks/cluster_13scenes/lizard_pond_safe_pruner_ablation.json",
+    "docs/data/ets_hybrid_sample_binary.ply"
+  ]
+}

@@ -351,6 +351,7 @@ def run_routed_hybrid_3d(
     *,
     edge_weights: Mapping[tuple[str, str], float] | None = None,
     ba_poses_by_image: Mapping[str, tuple[np.ndarray, np.ndarray, np.ndarray | None]] | None = None,
+    ba_model_id_by_image: Mapping[str, str] | None = None,
     ba_sparse_points: int = 0,
     cfg: DA3Config | None = None,
     policy: RoutingPolicy | None = None,
@@ -423,7 +424,16 @@ def run_routed_hybrid_3d(
                 preds[n] = ("outliers", None, None)
             continue
 
+        # Only allow Path A using poses from ONE single coherent BA sub-model
+        # (never mix extrinsics across separate unaligned COLMAP coordinate frames).
         ba_present = [p for p in c_paths if ba_poses_by_image and p.name in ba_poses_by_image]
+        if ba_present and ba_model_id_by_image:
+            by_model: dict[str, list[Path]] = {}
+            for p in ba_present:
+                mid = ba_model_id_by_image.get(p.name, "model_0")
+                by_model.setdefault(mid, []).append(p)
+            ba_present = max(by_model.values(), key=len)
+
         use_path_a = should_route_pose_conditioned(
             registered_images=len(ba_present),
             cluster_size=len(c_paths),

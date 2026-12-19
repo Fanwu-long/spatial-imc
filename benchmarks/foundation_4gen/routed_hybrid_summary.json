@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E06_routed_hybrid_real",
+  "runner": "scripts/run_routed_hybrid_benchmark.py",
+  "pipeline_fn": "spatial_imc.foundation.hybrid_pipeline.run_routed_hybrid_3d",
+  "model_id": "depth-anything/DA3-BASE",
+  "device": "cuda",
+  "process_res": 392,
+  "routing_policy": {
+    "min_registered_ratio": 0.4,
+    "min_sparse_points3d": 200,
+    "use_cgrsb": true
+  },
+  "datasets": {
+    "ETs": {
+      "dataset": "ETs",
+      "total_images": 22,
+      "num_clusters": 2,
+      "cluster_sizes": [
+        10,
+        9
+      ],
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "ba_sparse_points3d": 1769,
+      "raw_valid_points3d": 1149187,
+      "exported_points3d_capped": 120000,
+      "da3_forward_seconds": 0.811,
+      "peak_vram_gb": 1.525,
+      "wall_seconds": 6.658,
+      "imc25_score": 59.4595,
+      "imc25_maa": 42.31,
+      "imc25_clust": 100.0,
+      "rra_5": 100.0,
+      "rra_15": 100.0,
+      "median_rot_err_deg": 0.29,
+      "median_cam_err_m": 0.0316,
+      "clusters": [
+        {
+          "cluster": "cluster_0",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 10,
+          "raw_valid_points3d": 526848,
+          "exported_points3d": 60000,
+          "mean_confidence": 7.1682,
+          "elapsed_seconds": 0.521
+        },
+        {
+          "cluster": "cluster_1",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 9,
+          "raw_valid_points3d": 622339,
+          "exported_points3d": 60000,
+          "mean_confidence": 4.0938,
+          "elapsed_seconds": 0.29
+        }
+      ]
+    },
+    "stairs": {
+      "dataset": "stairs",
+      "total_images": 51,
+      "num_clusters": 3,
+      "cluster_sizes": [
+        29,
+        7,
+        4
+      ],
+      "routes_selected": [
+        "unposed_da3_rescue",
+        "unposed_da3_rescue",
+        "unposed_da3_rescue"
+      ],
+      "ba_sparse_points3d": 763,
+      "raw_valid_points3d": 2899472,
+      "exported_points3d_capped": 180000,
+      "da3_forward_seconds": 1.334,
+      "peak_vram_gb": 2.197,
+      "wall_seconds": 5.631,
+      "imc25_score": 9.0909,
+      "imc25_maa": 5.0,
+      "imc25_clust": 50.0,
+      "rra_5": 8.72,
+      "rra_15": 13.47,
+      "median_rot_err_deg": 33.6,
+      "median_cam_err_m": 2.7257,
+      "clusters": [
+        {
+          "cluster": "cluster_0",
+          "route": "unposed_da3_rescue",
+          "num_images": 29,
+          "raw_valid_points3d": 2102609,
+          "exported_points3d": 60000,
+          "mean_confidence": 1.0483,
+          "elapsed_seconds": 0.958
+        },
+        {
+          "cluster": "cluster_1",
+          "route": "unposed_da3_rescue",
+          "num_images": 7,
+          "raw_valid_points3d": 507097,
+          "exported_points3d": 60000,
+          "mean_confidence": 1.2213,
+          "elapsed_seconds": 0.22
+        },
+        {
+          "cluster": "cluster_2",
+          "route": "unposed_da3_rescue",
+          "num_images": 4,
+          "raw_valid_points3d": 289766,
+          "exported_points3d": 60000,
+          "mean_confidence": 3.612,
+          "elapsed_seconds": 0.156
+        }
+      ]
+    },
+    "imc2023_haiper": {
+      "dataset": "imc2023_haiper",
+      "total_images": 54,
+      "num_clusters": 2,
+      "cluster_sizes": [
+        31,
+        23
+      ],
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "ba_sparse_points3d": 7483,
+      "raw_valid_points3d": 3734036,
+      "exported_points3d_capped": 120000,
+      "da3_forward_seconds": 1.937,
+      "peak_vram_gb": 2.177,
+      "wall_seconds": 6.907,
+      "imc25_score": 60.8206,
+      "imc25_maa": 58.33,
+      "imc25_clust": 63.53,
+      "rra_5": 94.56,
+      "rra_15": 94.56,
+      "median_rot_err_deg": 0.32,
+      "median_cam_err_m": 0.0413,
+      "clusters": [
+        {
+          "cluster": "cluster_0",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 31,
+          "raw_valid_points3d": 2143613,
+          "exported_points3d": 60000,
+          "mean_confidence": 4.5332,
+          "elapsed_seconds": 1.095
+        },
+        {
+          "cluster": "cluster_1",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 23,
+          "raw_valid_points3d": 1590423,
+          "exported_points3d": 60000,
+          "mean_confidence": 6.2533,
+          "elapsed_seconds": 0.842
+        }
+      ]
+    },
+    "imc2023_theather_imc2024_church": {
+      "dataset": "imc2023_theather_imc2024_church",
+      "total_images": 76,
+      "num_clusters": 3,
+      "cluster_sizes": [
+        10,
+        38,
+        26
+      ],
+      "routes_selected": [
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3",
+        "ba_pose_conditioned_da3"
+      ],
+      "ba_sparse_points3d": 10102,
+      "raw_valid_points3d": 4287226,
+      "exported_points3d_capped": 180000,
+      "da3_forward_seconds": 1.834,
+      "peak_vram_gb": 2.028,
+      "wall_seconds": 14.594,
+      "imc25_score": 54.5455,
+      "imc25_maa": 37.5,
+      "imc25_clust": 100.0,
+      "rra_5": 37.87,
+      "rra_15": 40.45,
+      "median_rot_err_deg": 2.69,
+      "median_cam_err_m": 4.1816,
+      "clusters": [
+        {
+          "cluster": "cluster_0",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 10,
+          "raw_valid_points3d": 518616,
+          "exported_points3d": 60000,
+          "mean_confidence": 4.6546,
+          "elapsed_seconds": 0.235
+        },
+        {
+          "cluster": "cluster_1",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 38,
+          "raw_valid_points3d": 1970741,
+          "exported_points3d": 60000,
+          "mean_confidence": 3.694,
+          "elapsed_seconds": 0.795
+        },
+        {
+          "cluster": "cluster_2",
+          "route": "ba_pose_conditioned_da3",
+          "num_images": 26,
+          "raw_valid_points3d": 1797869,
+          "exported_points3d": 60000,
+          "mean_confidence": 5.6217,
+          "elapsed_seconds": 0.804
+        }
+      ]
+    }
+  },
+  "macro_imc25_score": 45.9791
+}

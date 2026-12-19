@@ -164,6 +164,33 @@ class MatchGraphEdgePruner:
         th = self.threshold if threshold is None else float(threshold)
         return self.predict_proba(X) >= th
 
+    def keep_mask_connectivity_safe(
+        self,
+        edges: list[EdgeObservation],
+        X: np.ndarray,
+        *,
+        threshold: float | None = None,
+        min_node_degree: int = 3,
+        min_rescue_prob: float = 0.20,
+    ) -> np.ndarray:
+        """Threshold edges while enforcing a per-node degree floor to prevent collapse.
+
+        Unconstrained edge pruning can shatter wide-baseline single-scene graphs
+        (e.g., ``imc2024_lizard_pond``) by disconnecting low-degree views. This
+        safeguard keeps all edges with ``p >= threshold`` and rescues the highest-
+        probability incident edges (subject to ``p >= min_rescue_prob``) for any
+        node whose surviving degree falls below ``min_node_degree``.
+        """
+        probs = self.predict_proba(X)
+        th = self.threshold if threshold is None else float(threshold)
+        return select_connectivity_safe_mask(
+            edges,
+            probs,
+            threshold=th,
+            min_node_degree=min_node_degree,
+            min_rescue_prob=min_rescue_prob,
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": "1.0",
@@ -193,6 +220,54 @@ class MatchGraphEdgePruner:
             threshold=float(d.get("threshold", 0.5)),
             metadata=d.get("metadata", {}),
         )
+
+
+def select_connectivity_safe_mask(
+    edges: list[EdgeObservation],
+    probs: np.ndarray,
+    *,
+    threshold: float = 0.45,
+    min_node_degree: int = 3,
+    min_rescue_prob: float = 0.20,
+) -> np.ndarray:
+    """Return boolean keep-mask combining probability gating with a per-node degree floor."""
+    n = len(edges)
+    if n == 0:
+        return np.empty((0,), dtype=bool)
+    p_arr = np.asarray(probs, dtype=np.float64)
+    if len(p_arr) != n:
+        raise ValueError(f"edges ({n}) and probs ({len(p_arr)}) length mismatch")
+
+    keep = p_arr >= float(threshold)
+    if min_node_degree <= 0:
+        return keep
+
+    deg: dict[str, int] = {}
+    incident: dict[str, list[tuple[float, int]]] = {}
+    for idx, e in enumerate(edges):
+        incident.setdefault(e.image0, []).append((float(p_arr[idx]), idx))
+        incident.setdefault(e.image1, []).append((float(p_arr[idx]), idx))
+        deg.setdefault(e.image0, 0)
+        deg.setdefault(e.image1, 0)
+        if keep[idx]:
+            deg[e.image0] += 1
+            deg[e.image1] += 1
+
+    # Process lowest-degree nodes first so fragile views regain stable triangulation support
+    for node in sorted(incident.keys(), key=lambda u: (deg[u], u)):
+        if deg[node] >= min_node_degree:
+            continue
+        for prob, idx in sorted(incident[node], key=lambda item: (-item[0], item[1])):
+            if deg[node] >= min_node_degree:
+                break
+            if keep[idx] or prob < float(min_rescue_prob):
+                continue
+            keep[idx] = True
+            e = edges[idx]
+            deg[e.image0] += 1
+            deg[e.image1] += 1
+
+    return keep
 
 
 def evaluate_lodo_cv(
