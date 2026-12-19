@@ -7,7 +7,7 @@ Multi-scene 3D reconstruction from unordered photo collections using graph-parti
 Given a raw folder of mixed photos—multiple landmarks, near-duplicate distractors, outlier images, and textureless interiors—`spatial-imc` separates scenes automatically and exports dense RGB `.ply` point clouds and calibrated `cameras.json` poses.
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-60%20passing%20(Py%203.10%20%26%203.14)-2ea043)
+[![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
 
 ![Spatial-IMC Multi-Scene 3D Reconstruction Cover](docs/assets/imc_studio_cover.png)
@@ -243,7 +243,8 @@ spatial-imc/
 │   ├── web/                            # FastAPI server, SQLite-persisted GPU job manager & 3D Studio UI
 │   └── cli.py                          # CLI: serve | reconstruct | ablate | check-specs
 ├── scripts/                            # CI runner, E06 benchmark & turnkey 3DGS bridge (export_to_3dgs.py)
-├── docs/                               # GitHub Pages 3D showcase, ENGINEERING_DESIGN.md & CI workflow template
+├── .github/workflows/ci.yml            # GitHub Actions matrix CI (Python 3.10 & 3.12 · 60/60 tests + Spec Gate)
+├── docs/                               # GitHub Pages 3D showcase, ENGINEERING_DESIGN.md & visual assets
 ├── experiments/                        # Machine-checked experiment ledgers (E01–E06)
 ├── benchmarks/                         # Saved 4-generation GPU and 13-scene cluster logs
 └── tests/                              # 60 unit, contract, persistence & API tests

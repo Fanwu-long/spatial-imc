@@ -8,7 +8,7 @@
 输入一个混杂了多个地点、相似干扰物、离群废片和弱纹理室内的无序照片文件夹，`spatial-imc` 会自动拆出纯净子场景并重建出稠密彩色三维点云与精确相机轨迹，同时避免传统 SfM 在弱纹理场景崩塌、以及前馈三维大模型在混杂场景下把多个物体揉成一团的问题。
 
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-60%20passing%20(Py%203.10%20%26%203.14)-2ea043)
+[![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-6%2F6%20verified-1f6feb)
 
 ![Spatial-IMC 多场景三维重建工程封面](docs/assets/imc_studio_cover.png)
