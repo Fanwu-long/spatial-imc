@@ -1,19 +1,80 @@
+<div align="center">
+
 # Spatial-IMC
 
-[English](README.md) | **简体中文** | [**在线交互式 3D 与视频展示台（中文 / EN）**](https://fanwu-long.github.io/spatial-imc/)
+**面向无序多场景照片集的工业级三维重建 & 3DGS 数据接入引擎**
 
-面向无序多场景照片集的图切分三维重建工程，融合 **Depth Anything 3 (ICLR 2026)**、置信度引导谱二分算法（**CGRSB**）与传统 Bundle Adjustment，支持 FastAPI Web 服务与标准 `.ply` 点云 / `cameras.json` 位姿导出。
+融合 **Depth Anything 3 (ICLR 2026)** · **单调非负 LODO Two-Pass Clean BA** · **CGRSB 置信度谱二分** · **RANSAC Sim(3) 子图融合** · **FastAPI / Redis / S3 生产服务**
 
-**这个工程解决什么问题？**  
-输入一个混杂了多个地点、相似干扰物、离群废片和弱纹理室内的无序照片文件夹，`spatial-imc` 会自动拆出纯净子场景并重建出稠密彩色三维点云与精确相机轨迹，同时避免传统 SfM 在弱纹理场景崩塌、以及前馈三维大模型在混杂场景下把多个物体揉成一团的问题。
+[English](README.md) | **简体中文** | [**在线交互式 3D 与视频展示台**](https://fanwu-long.github.io/spatial-imc/) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
+![Version](https://img.shields.io/badge/version-v3.8.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-1f6feb)
+![Spec Gate](https://img.shields.io/badge/spec--gate-7%2F7%20verified-10b981)
+![License](https://img.shields.io/badge/license-MIT-64748b)
 
-![Spatial-IMC 多场景三维重建工程封面](docs/assets/imc_studio_cover.png)
+<br/>
 
-### 高清 720p 对比演示视频（点击任意卡片直接在线播放）
+![Spatial-IMC v3.8.0 系统全景流程与四大商业应用场景](docs/assets/v38_system_blueprint.png)
+
+</div>
+
+---
+
+## 一、这个项目拿来做什么？（What & Why）
+
+在真实业务中，手机、无人机或巡检机器人拍回来的往往不是“干净的单物体环拍”，而是**混杂了多个地点、相似干扰物、离群废片、弱纹理白墙和横竖屏混拍的无序照片文件夹**。现有两类主流方案会各自失效：
+
+| 方案类型 | 典型代表 | 真实场景的致命痛点 | Spatial-IMC 实测表现 |
+|---|---|---|---|
+| **传统增量式 SfM** | `COLMAP SIFT` / `ALIKED + LightGlue` | 遇到白墙、重复阶梯等弱纹理室内直接崩塌（`stairs` 注册 `0/51`）；点云稀疏（仅几千点），无法直接用于三维展示或建模 | 纹理场景走 **Path A** 保留 `0.30°` BA 精度并稠密升维至百万级点；弱纹理自动走 **Path B** 救活 |
+| **前馈 3D 大模型** | 原生 `Depth Anything 3` / `VGGT` | 默认所有输入图属于同一个场景；混杂多地标时跨场景注意力互相污染（`ETs` 跌至 **`0.00`**），大图集显存飙升 | 先用图切分 + Two-Pass Clean BA 净化分簇，再按需触发 CGRSB 与 Sim(3) 子图融合 |
+
+**一句话定位**：丢给 `spatial-imc` 一堆无序混拍照片，它自动**拆出纯净子场景、踢掉离群废片、标出弱连通补拍点**，并直接交付：
+- **带真实表面法线的二进制彩色点云**（`model.ply`，可直接拖入 MeshLab / CloudCompare / Blender）
+- **原图分辨率严格对齐的 3DGS / Nerfstudio 训练包**（`transforms.json` + `sparse_txt/` + `cameras.json`）
+- **超大单场景 Sim(3) 全局融合点云**（`fused_global.ply`）与一键打包的 **`bundle.zip`**
+
+---
+
+## 二、核心创新点在哪里？（Verified Innovations）
+
+本项目不堆空洞术语，每一项改进都有源码实现、单元测试与 RTX 5070 Ti 实测消融支撑：
+
+1. **物理单调非负 LODO 边剪枝器（`models/edge_pruner_lodo.json`）**：
+   修复了无约束逻辑回归在多重共线性特征上的符号反转（`log_inliers: -3.19 → +0.95`、`jaccard: -0.19 → +0.10`），全部有效权重严格 $\ge 0$。配合节点保底连通度（`min_node_degree=3, min_rescue_prob=0.20`），在 13 个真实数据集（19,986 条边）严格留一法下 **`ROC-AUC` `0.8392 → 0.8451`**，`ETs` `0.700 → 0.844`，`theater+church` `0.936 → 0.966`。
+2. **Two-Pass Clean BA + 多 BA 子模型完整保留（`orchestrator.py` / `hybrid_pipeline.py`）**：
+   在 COLMAP 增量建图**之前**先净化 `two_view_geometries`（避免错边污染相机位姿，`theater+church` 单场景暴涨 **`+8.82` IMC25** 至 `63.75`）；当跨场景干扰边把两个物体并进同一个图连通分量时，自动保留并独立路由**所有有效 BA 子模型**（修复 `ETs` 丢失第二个玩偶簇的问题，`v3.8.0` 四场景宏平均冲至 **`47.48`**）。
+3. **CGRSB 置信度引导谱二分 + NCut 预过滤（`cgrsb.py`）**：
+   利用前馈 3D 大模型自身几何置信度在混拍时的骤降作为无监督纯度门控（`ETs`: `DA3-BASE` 混拍 `1.13` → 纯簇 `5.61 / 3.85`，跃升 `4.23×`）；新增 **NCut 预过滤（`max_ncut_to_probe=0.85`）** 与模型/分辨率自适应阈值，避免同构弱纹理单场景白烧 3×–7× GPU 前向。
+4. **混长宽比批处理 center-crop 内参精确反算（`ply_exporter.py` / `da3_reconstructor.py`）**：
+   严格对照 DA3 `InputProcessor` 前向预处理逻辑（缩放 + 14px 对齐 + 批内最小 `(min_w, min_h)` 中心裁切），将预测内参无损反算回**源图真实分辨率**。消除此前混拍横竖图时 33% 的焦距拉伸误差（实测 `resolution_mismatches=0`，`theater+church` `2/2` 簇自动补偿）。
+5. **深度梯度真实表面法线 + 单遍 `float32` 极速反投影**：
+   用相机空间深度有限差分叉乘 $\partial P/\partial v \times \partial P/\partial u$（边缘跳变安全回退至视线方向）替代近似视线法线，并消除对 400 万+ 像素做 `float64` 全量反投影的 CPU 瓶颈（`ETs` 10 图热态端到端仅 **`1.195s`**，峰值显存 `1.77 GB`）。
+6. **真·RANSAC Umeyama Sim(3) 重叠子图融合 + 生产级可水平扩展架构**：
+   超大单场景带 halo 边界重叠谱分块并经 RANSAC Sim(3) 自动剔除噪声重叠视角后融合位姿与点云（`theater+church` 2×24 图实测 `inliers=4/6`、`scale=1.1478`、`rmse=0.0202`、`fused_pts=100,000`）；服务层同时支持**单机零依赖 SQLite WAL + 共享 `gpu_lock`** 与 **多机 `Redis + S3/MinIO + spatial-imc worker` 水平扩展**。
+
+![Spatial-IMC v3.8.0 端到端实测对比与单调剪枝器审计图](docs/assets/v38_breakthrough_dashboard.png)
+
+---
+
+## 三、完整工作流程是怎么做的？（How It Works）
+
+```mermaid
+flowchart LR
+    IN["无序混拍照片<br/>(多地标 + 离群 + 弱纹理 + 横竖混拍)"] --> S1["1. DINOv2 检索<br/>+ ALIKED/LightGlue 几何验证"]
+    S1 --> S2["2. 单调非负 LODO 剪枝<br/>+ Two-Pass Clean BA"]
+    S2 --> S3["3. 迭代 Tarjan 弱桥切割<br/>+ 重叠谱分块 (max=64)"]
+    S3 --> R{"拓扑路由 (按子模型)<br/>覆盖率≥40% 且稀疏点≥200?"}
+    R -- "是 (Path A)" --> PA["保留全部有效 BA 子模型<br/>位姿条件注入 DA3 稠密升维"]
+    R -- "否 (Path B)" --> PB["CGRSB (NCut 预过滤 + 置信度闭环)<br/>+ 无位姿 DA3 救活"]
+    PA --> FUSE["4. RANSAC Sim(3) 融合<br/>+ 真实表面法线 + 裁切内参反算"]
+    PB --> FUSE
+    FUSE --> OUT["交付资产<br/>Binary .PLY · transforms.json<br/>sparse_txt/ · fused_global.ply · QA 雷达"]
+```
+
+### 720p 实测对比视频与动态效果（点击卡片直达在线 3D 展示台）
 
 <table>
   <tr>
@@ -21,108 +82,56 @@
       <a href="https://fanwu-long.github.io/spatial-imc/#videos">
         <img src="docs/assets/video_card_ets.png" alt="播放 ETs 3D 对比视频" width="100%"/>
       </a>
-      <sub><b>ETs（22图）</b> · 原生 <code>0.00</code> → <code>12万点 / 0.29°</code>（1.3s）</sub>
+      <sub><b>ETs（22图）</b> · 原生 <code>0.00</code> → 双簇 <code>10+9 / 0.30°</code></sub>
     </td>
     <td width="33%" align="center">
       <a href="https://fanwu-long.github.io/spatial-imc/#videos">
         <img src="docs/assets/video_card_stairs.png" alt="播放 stairs 救活对比视频" width="100%"/>
       </a>
-      <sub><b>stairs（51图）</b> · SfM <code>0点</code> → <code>18万点</code>（3.5s）</sub>
+      <sub><b>stairs（51图）</b> · SfM <code>0.00</code> → <code>10.89 / 477万原始点</code></sub>
     </td>
     <td width="33%" align="center">
       <a href="https://fanwu-long.github.io/spatial-imc/#videos">
         <img src="docs/assets/video_card_church.png" alt="播放 church+theater 对比视频" width="100%"/>
       </a>
-      <sub><b>church+theater（76图）</b> · <code>29.4s → 4.6s</code>（快 6.3×）</sub>
+      <sub><b>church+theater（76图）</b> · Clean BA <code>54.92 → 63.75 (+8.82)</code></sub>
     </td>
   </tr>
 </table>
 
-![Spatial-IMC 输入、现有方案痛点与系统输出总览](docs/assets/overview_input_output.png)
+<p align="center">
+  <img src="docs/assets/ets_3d_turntable.gif" width="49%" alt="ETs 3D 旋转对比"/>
+  <img src="docs/assets/stairs_3d_rescue.gif" width="49%" alt="stairs 弱纹理救活对比"/>
+</p>
 
 ---
 
-## 一眼看懂实际效果（RTX 5070 Ti · 504px GPU 实测）
+## 四、实测量化结果（RTX 5070 Ti · 官方 IMC25 评测脚本）
 
-### 1. 混杂多场景照片（`ETs`，22 张实拍 · 含两个相似玩偶与 3 张离群图）
+### 1. 统一单入口端到端 4 场景基准（实验 [`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json) · `DA3-BASE 504px`）
 
-把混杂照片直接送入 `Depth Anything 3 (ICLR 2026)`，模型把两个不同场景与 3 张离群图揉进同一簇，Sim(3) 对齐无法同时拟合两套坐标系导致 `IMC25 = 0.00`（尽管簇内 `RRA@5° = 51.9%`）。先做匹配图切分可使无位姿 `DA3` 升至 `20.69`（`RRA@5° = 100%`、`0.94°` 旋转误差、`1.4s`）；进一步采用 BA 位姿条件 `DA3` 稠密提升（`11.4s` BA + `1.3s` `DA3` 前向 = 端到端 `12.7s`），保留 `0.29°` 精度（`59.46` / 门控 LG `70.00`）并按每簇 `60,000` 顶点上限均匀随机导出稠密彩色 `.PLY`（两簇共 `120,000` 顶点）。
+| 数据集 | 图片数 | 未剪枝 BA | Two-Pass Clean BA | **`v3.8.0` 路由混合** | `RRA@5°` | 旋转中位误差 | 原始稠密点数 | DA3 前向 | 峰值显存 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ETs` | 22 | `59.46` | `57.53` | **`57.53`**（`10+9` 双簇） | `100.0%` | `0.30°` | `1,872,321` | `2.27s` | `2.19 GB` |
+| `stairs` | 51 | `0.00` | `1.10` | **`10.89`**（自动 Path B） | `19.49%` | `12.15°` | `4,772,833` | `2.56s` | `3.89 GB` |
+| `imc2023_haiper` | 54 | `60.82` | `57.74` | **`57.74`** | `88.28%` | `0.30°` | `6,169,438` | `3.74s` | `3.12 GB` |
+| `imc2023_theather_imc2024_church` | 76 | `54.92` | **`63.75`（`+8.82`）** | **`63.75`**（`crop_fix=2/2`） | `52.00%` | `2.09°` | `7,005,161` | `3.68s` | `3.30 GB` |
+| **4 场景宏平均** | **203** | **`43.80`** | **`45.03`（`+1.23`）** | **`47.48`（新高）** | — | — | **`19,819,753`** | **`12.25s`** | **`≤3.89 GB`** |
 
-![ETs 3D 旋转对比：原生 DA3 崩塌 vs Spatial-IMC 混合重建](docs/assets/ets_3d_turntable.gif)
-
-### 2. 弱纹理重复室内（`stairs`，51 张实拍 · 大面积白墙与重复楼梯）
-
-传统特征点方案 `COLMAP SIFT`（`0/51` 张注册）与 `ALIKED + LightGlue`（`0.00` 分）全部失效。前馈 `DA3-BASE`（`504px`）恢复了三维楼梯结构：原生 `DA3` 已达 `12.62`（`4.8s`），图切分 `DA3` 进一步提升至 **`13.46`（较原生 `+0.84`，`3.5s`）**，并将**簇内**旋转中位误差从 `85.1°` 降至 **`7.23°`**（注：切分为 3 个子簇会使全局所有像对 `RRA@5°` 从 `13.5%` 变为 `10.6%`，因为跨簇像对无相对位姿定义）。
-
-![stairs 3D 救活对比：传统 SfM 0 点失败 vs Spatial-IMC DA3 稠密楼梯](docs/assets/stairs_3d_rescue.gif)
-
-### 3. 四类真实场景前后对比（`ETs`、`stairs`、`church+theater`、`vineyard / lizard_pond`）
-
-![四类真实场景前后效果对比](docs/assets/real_examples_before_after.png)
-
-> **在线视频与 3D 展示台：** 直接访问 **[fanwu-long.github.io/spatial-imc](https://fanwu-long.github.io/spatial-imc/)** 观看 3 组 720p 实测对比视频、鼠标拖拽旋转真实三维点云，并一键下载真实 `.PLY` 样本文件。
-
----
-
-## 为什么现有方法会失败？我们做了哪些工程与算法改进？
-
-1. **传统增量式 SfM（COLMAP SIFT / ALIKED+LightGlue）的局限**：在纹理丰富的室外地标上相机位姿精度高，但遇到白墙、重复阶梯等弱纹理室内场景时完全无法匹配（`stairs` 注册 `0/51`），且输出的稀疏点云只有几千个点，无法直接用于下游三维展示或建模。
-2. **前馈三维大模型（Depth Anything 3）的局限**：虽然几秒就能出稠密点云，但默认所有输入图属于同一个场景。在真实无序混合照片中，跨场景全局注意力会互相污染（`ETs` 掉到 `0.00` 分），且 76 张混合图耗时飙升至 `29.4 秒`。
-3. **Spatial-IMC 的三层解法**：
-   - **匹配图清洗与桥边切断**（[`hybrid_pipeline.py`](spatial_imc/foundation/hybrid_pipeline.py)、[`edge_pruner.py`](spatial_imc/graph_ml/edge_pruner.py)）：先通过 `DINOv2` 检索 + `ALIKED/LightGlue` 几何验证建图，使用严格跨数据集留一法（LODO）边剪枝器与 Tarjan 弱桥切割，切断相似物体之间的错误跨场景连边。
-   - **CGRSB 置信度引导谱二分**（[`cgrsb.py`](spatial_imc/foundation/cgrsb.py)）：用相对几何置信度验收判据（`conf_trigger=2.4`、`min_conf_gain_ratio=1.12`）替代依赖特定数据集的内点数阈值。在 `ETs` 上：`DA3-SMALL` 从 `1.495` 跃升至 `3.908`（`2.61×`），`DA3-BASE 504px` 从 `1.128` 跃升至加权 `4.78`（`5.61 / 3.85`，`4.23×`）。
-   - **显式拓扑路由混合重建**（[`run_routed_hybrid_3d`](spatial_imc/foundation/hybrid_pipeline.py)、[`da3_reconstructor.py`](spatial_imc/foundation/da3_reconstructor.py)）：明确路由判据（注册率 `≥ 40%` 且稀疏点数 `≥ 200`）——纹理场景走 Path A（BA 精位姿经 `input_extrinsics` 注入 `DA3` 做稠密 `.PLY` 提升，保留 BA 位姿精度）；弱纹理崩塌场景走 Path B（无位姿 `DA3` 兜底）。
-
-![CGRSB 在真实 ETs 数据上的图切分与置信度跃升验证](docs/assets/cgrsb_visual_proof.png)
-
-![Spatial-IMC 系统整体架构图](docs/assets/architecture_v35_pipeline.png)
-
-```mermaid
-flowchart LR
-    IN["无序混杂照片<br/>(多地标 + 离群图)"] --> S1["Stage 1: DINOv2 + ALIKED + LightGlue<br/>+ COLMAP 稀疏 BA"]
-    S1 --> S2["Stage 2: 保底连通度 LODO 剪枝<br/>+ 迭代 Tarjan 弱桥切割 + 谱分块"]
-    S2 --> R{"拓扑路由: BA 注册率≥40%<br/>且稀疏点≥200?"}
-    R -- "是 (Path A)" --> PA["BA 位姿条件注入 DA3<br/>保留 0.29° 精度 + 稠密升维"]
-    R -- "否 (Path B)" --> PB["CGRSB 置信度闭环 (c₀<2.4→谱二分<br/>→增益≥1.12×) + 无位姿 DA3 救活"]
-    PA --> OUT["多场景资产交付<br/>Binary .PLY (+法线) · transforms.json<br/>COLMAP sparse_txt · bundle.zip"]
-    PB --> OUT
-```
-
-*完整算法闭环图与 FastAPI GPU 串行服务架构图详见 [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md)。*
-
----
-
-## 实测量化结果
-
-### 四代方案横向对比（RTX 5070 Ti · 504px GPU · 官方 IMC25 评测脚本）
-
-| 方案代际 | 4 场景 IMC25 均分 | 场景聚类纯度 | `RRA@5°` | 簇内旋转中位误差 | 导出点数（每簇上限 60k） | 说明 |
-|---|---:|---:|---:|---:|---:|---|
-| Gen 1 (2016) · COLMAP SIFT（CPU） | `41.92`（`stairs = 0.00`） | `92.2%` | `48.3%` | — | `3,000`（稀疏） | 均耗时 `74.6s` |
-| Gen 2 (2023) · DINOv2 + ALIKED + LightGlue | `43.80`（`stairs = 0.00`） | `78.4%` | `60.0%` | — | `5,029`（稀疏） | 均耗时 `71.5s` |
-| Gen 3 (2026) · 原生 `DA3-BASE`（`504px`） | `9.12`（单混合簇） | `44.1%` | `28.3%` | `47.0°` | `60,000`（1 簇上限） | 仅 DA3 `10.2s` |
-| **Gen 4a (2026) · 图切分无位姿 `DA3`** | **`26.33`（原生 `2.9×`）** | **`78.4%`** | **`57.0%`** | **`6.23°`（降 `7.5×`）** | 每簇上限 `60k`（共 `120k–180k`） | 仅 DA3 `3.4s` |
-| **Gen 4 拓扑路由混合（BA+DA3 / DA3 兜底）** | **`47.17`（超 COLMAP `+5.25`）** | **`78.4%`** | **`57.0%`** | `0.29°–7.23°` | 每簇上限 `60k`（共 `120k–180k`） | 3 纹理场景保留 BA 位姿 + `stairs` 用 DA3 |
-
-*口径说明：上表 504px 组合行（`47.17`）对应 Gen 2 BA 位姿与 Gen 4a `stairs`（`13.46`）的路由组合。为实现 100% 单入口端到端实测可复现，实验 **`E06`**（[`scripts/run_routed_hybrid_benchmark.py`](scripts/run_routed_hybrid_benchmark.py) → [`routed_hybrid_summary.json`](benchmarks/foundation_4gen/routed_hybrid_summary.json)）在 RTX 5070 Ti 上直接调用统一的 `run_routed_hybrid_3d`（含单子模型 BA 一致性门控 + CGRSB，`DA3-BASE 392px`），单命令端到端实测 **4 场景宏平均 `45.98`**（`ETs 59.46`、`haiper 60.82`、`theater+church 54.55`、`stairs 9.09` 全自动路由至 Path B，无人工拼接），**截断前真实原始反投影点数达 `12,069,921`（1,207 万点）**，4 场景总 DA3 GPU 前向仅耗时 **`6.01 秒`**（峰值显存 `≤ 2.18 GB`）。同时已补齐带法线的二进制 `.PLY` 导出（[`ets_hybrid_sample_binary.ply`](docs/data/ets_hybrid_sample_binary.ply)，`32.7 KB` vs ASCII `270 KB`）及保底连通度剪枝消融（[`lizard_pond_safe_pruner_ablation.json`](benchmarks/cluster_13scenes/lizard_pond_safe_pruner_ablation.json)，`lizard_pond` `+0.53` 分、`+9` 张注册图）。*
-
-![四代方案实测柱状对比图](docs/assets/foundation_4gen_breakthrough.png)
-
-### 全量 13 数据集多场景集群评测（1,945 张真实照片 · RTX 5070 Ti）
-
-在全部 13 个 IMC25 多场景数据集（**1,945 张真实照片**、**19,986 条几何验证边**）上，**GPU 版 `DINOv2 + ALIKED + LightGlue`** 相比 **CPU 版 `COLMAP SIFT`** 将宏平均 IMC25 从 **`51.55` 提升至 `60.11`（`+8.56`）**，总耗时从 `4.18 小时` 缩短至 `1.00 小时`（**提速 `4.2×`**）；叠加 `DA3` 救活弱纹理 `stairs` 后达到 **`61.15`（`+9.60`）**。严格 13 折留一法（LODO，`p=0.50`）边剪枝器达到 `ROC-AUC = 0.8392`、`PR-AUC = 0.9885`，在 `fbk_vineyard`（`+17.23`）和 `theater+church`（`+8.49`）大幅提分，但因 `lizard_pond` 跨域过度剪枝（`61.77 → 39.63`），**13 场景宏平均净变化为 `-0.41`（`60.11 → 59.70`）**；仓库导出的推理权重 `models/edge_pruner_lodo.json`（默认阈值 `0.45`）为 LODO 验证后的全量 13 集重训版本（[`E05`](experiments/E05_cluster_13scenes_lodo.json)）。
-
-![全量 13 数据集 IMC25 实测与 LODO 边剪枝审计](docs/assets/cluster_13scenes_lodo.png)
+*对比参考：`Gen 3 原生 DA3-BASE 504px = 9.12` · `Gen 4a 图切分无位姿 DA3 = 26.33` · `Gen 1 COLMAP SIFT = 41.92` · `Gen 2 ALIKED+LG = 43.80` · `E06 v3.7 (392px) = 45.98` · **`E07 v3.8.0 (504px) = 47.48`**（全部来自单一入口，零人工拼接）。*  
+*Sim(3) 实测融合（`theater+church` 2×24 图、6 重叠视角）：`aligned=True`、`RANSAC inliers=4/6`、`scale=1.1478`、`rmse=0.0202`、`merged_cams=42`、`fused_pts=100,000`（`5.75s`）。*
 
 <details>
-<summary>展开查看：全量 13/13 数据集逐项结果（1,945 张真实照片）</summary>
+<summary>展开查看：全量 13 数据集多场景集群评测（1,945 张真实照片 · E05）与 CGRSB / 显存扩展图</summary>
 
 <br/>
 
-| 数据集 | 图片数 | COLMAP SIFT | DINOv2 + ALIKED + LG | + LODO 边剪枝 | 注册视图（ALG） | 加速比 |
+![全量 13 数据集 IMC25 实测与 LODO 边剪枝审计](docs/assets/cluster_13scenes_lodo.png)
+
+| 数据集 | 图片数 | COLMAP SIFT | DINOv2 + ALIKED + LG | + 原 LODO 剪枝 | 注册视图（ALG） | 加速比 |
 |---|---:|---:|---:|---:|---:|---:|
 | `ETs` | 22 | `64.94` | `59.46`（门控 `70.00`） | `57.53` | `19 / 22` | `0.6×` |
-| `stairs` | 51 | `0.00` | `0.00` → **`13.46` (DA3)** | `1.10` | `40 / 51` (DA3) | `5.0×` (DA3) |
+| `stairs` | 51 | `0.00` | `0.00` → **`13.46` (DA3)** | `1.10` | `40 / 51` (DA3) | `5.0×` |
 | `imc2023_haiper` | 54 | `58.30` | **`60.82`** | `60.21` | `54 / 54` | `1.9×` |
 | `imc2023_theather_imc2024_church` | 76 | `44.44` | `54.92` | **`63.41`（`+8.49`）** | `74 / 76` | `1.0×` |
 | `imc2024_dioscuri_baalshamin` | 138 | `68.49` | **`76.04`** | `72.00` | `129 / 138` | `3.1×` |
@@ -134,64 +143,70 @@ flowchart LR
 | `imc2024_lizard_pond` | 214 | `14.65` | **`61.77`（`+47.12`）** | `39.63` | `154 / 214` | **`10.9×`** |
 | `pt_brandenburg_british_buckingham` | 225 | `80.50` | `86.54` | **`86.84`** | `224 / 225` | `6.8×` |
 | `pt_sacrecoeur_trevi_tajmahal` | 225 | `87.43` | **`91.05`** | **`91.05`** | `225 / 225` | `5.4×` |
-| **13 场景宏平均** | **1,945** | **`51.55`**（`4.18h`） | **`60.11`（含 DA3 `61.15`）** | `59.70` | — | **`4.2×` 提速** |
+| **13 场景宏平均** | **1,945** | **`51.55`**（`4.18h`） | **`60.11`（含 DA3 `61.15`）** | `59.70` | — | **`4.2×`** |
+
+*注：上表保留 `E05` 历史快照（`v3.7` 无约束剪枝器在 `lizard_pond` 过度剪枝导致 `-0.41` 净变化）；`v3.8.0` 已升级为单调非负 LODO 剪枝器并消除全部符号反转。*
+
+![CGRSB 置信度跃升实测](docs/assets/cgrsb_visual_proof.png)
+![RTX 5070 Ti 延迟与显存扩展](docs/assets/system_profile_scaling.png)
 
 </details>
 
 ---
 
-## 系统性能剖析（GPU 延迟与峰值显存扩展性）
+## 五、可以怎么应用？怎么落地部署？（Applications & Deployment）
 
-基于 RTX 5070 Ti（12 GB 显存，CUDA 12.8，`DA3-BASE 504px` 含 `.PLY` 导出，数据存于 [`benchmarks/system_profile.json`](benchmarks/system_profile.json)，接口 `GET /api/system/profile`）：
-- **冷启动加载**：`3.30s`；**热态吞吐**：`10.0–11.1 张/秒`（16–76 图，混长宽比中心裁切 `378×378`）。
-- **图切分显著约束峰值显存**：将 76 张实拍拆分为两簇（`38 + 38`）后，峰值 CUDA 显存从 **`4.83 GB` 降至 `3.34 GB`（节省 `31.0%`）**，热态延迟从 `7.62s` 降至 `6.73s`（`1.13×`；注：`summary.json` 中的 `29.4s → 4.7s` 包含 4 代对比脚本中的首轮未预热与跨簇开销）。
+### 四大典型商业与工程场景
 
-![RTX 5070 Ti GPU 延迟与显存扩展实测](docs/assets/system_profile_scaling.png)
+1. **3DGS / Nerfstudio 上游清洗与数据接入引擎**
+   上传混拍素材 → 自动分簇剔除废片 → 精确反算原图内参 → 一键运行 [`scripts/export_to_3dgs.py`](scripts/export_to_3dgs.py) 生成无畸变、尺寸严格对齐的训练目录，直接启动 `ns-train splatfacto` / `gsplat`。
+2. **外业采集质检雷达（Capture-and-Verify QA）**
+   `compute_capture_qa` 自动扫描存活匹配图中的**单边弱桥、度数 ≤2 脆弱视角与孤立废片**，通过 FastAPI 和 3D Studio 输出 0–100% 覆盖分与可执行的补拍建议，在离开现场前消除空洞与漂移隐患。
+3. **室内装修 / 工地巡检 / 仓储弱纹理三维重建**
+   白墙、走廊、重复阶梯不再卡死在 COLMAP `0` 注册；自动切换 Path B 用 `DA3-BASE` 恢复稠密三维结构，单张 12 GB 消费级显卡即可在数秒内完成推理。
+4. **文旅遗产 / 无人机多区域批量建图**
+   混杂多地标的航拍照片集自动拆簇独立建图；超大单区域自动启用重叠谱分块与 **RANSAC Sim(3)** 融合回统一坐标系并导出 `fused_global.ply`。
 
----
-
-## 工程部署、Docker、`.PLY` / 3DGS 导出与 30 秒快速上手
-
-本项目通过统一编排器（[`orchestrator.py`](spatial_imc/foundation/orchestrator.py)）打通 CLI 与加固版 **FastAPI 服务**（[`server.py`](spatial_imc/web/server.py)）：
-- **SQLite 持久化 + 单 Worker GPU 串行队列**：重启不丢任务状态、原子入队（消除并发竞态，`max_queued=8`）、单图 20 MB / 单任务 150 MB 限额、Pillow 图像真伪校验与过期工作区自动清理；
-- **全量多场景资产交付**：默认输出体素均匀下采样 + 视角一致法线的 **Binary `.PLY`**、`cameras.json`、**Nerfstudio / 3DGS 标准 `transforms.json`**、**COLMAP `sparse_txt/`** 及全簇打包 **`bundle.zip`**（`GET /api/jobs/{job_id}/bundle.zip`）；
-- **显存保护与容器化**：支持 CUDA OOM 自动降分辨率回退（`504 → 392 → 280`），多阶段 Docker（`--target dashboard` 轻量看板 / `--target full --build-arg INSTALL_DA3=1` GPU 全栈）并在 `docker-compose.yml` 中配置 NVIDIA GPU 透传。
-
-### 模式选择指南（不知道选哪个看这里）
-
-| 模式（`--method`） | 适用场景 | 硬件需求 | 导出产物 |
-|---|---|---|---|
-| **`routed_hybrid`** *（默认推荐）* | 真实无序混拍（多地标 + 相似干扰 + 弱纹理室内） | CUDA GPU（≥ 8 GB） | Binary `.PLY`（含法线）、`cameras.json`、`transforms.json`、`sparse_txt/`、`bundle.zip` |
-| **`graph_da3`** | 无需稀疏 BA 的极速多场景稠密预览 | CUDA GPU（≥ 6 GB） | 同上（图切分 + CGRSB + 无位姿 DA3） |
-| **`aliked_lightglue`** | 仅需稀疏高精度 SfM 位姿与点云 | CUDA GPU / CPU | Binary `.PLY` + `cameras.json` |
-| **`colmap_sift`** | 纹理丰富场景的传统经典基线 | 纯 CPU | Binary `.PLY` + `cameras.json` |
-
-### 快速运行
+### 30 秒快速上手
 
 ```bash
 # 1. 轻量看板、API 与本地 CI 验证（纯 CPU，15 秒完成）
 pip install -e ".[web]"
-python scripts/run_ci.py                    # 单元/API 契约测试 + 6/6 Spec Gate + 链接核验
+python scripts/run_ci.py                    # 全量单元测试 + 7/7 Spec Gate + 链接核验
 spatial-imc serve --host 127.0.0.1 --port 8080
 
 # 2. 完整 GPU 视觉与 Depth Anything 3 重建栈
 pip install -e ".[all]"
 pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"
 spatial-imc reconstruct <scene_dir> --method routed_hybrid --out-dir out_3d
-```
 
-### 下游 3DGS / Nerfstudio / Blender 一键联动
-
-重建完成后，每个纯净子场景位于 `out_3d/clusters/cluster_k/`（或通过 `/api/jobs/{job_id}/bundle.zip` 一键下载）：
-- **MeshLab / CloudCompare / Blender**：直接拖入 `model.ply`（小端二进制 + RGB + 视角一致法线）；
-- **Nerfstudio / gsplat / 3DGS 一键桥接**：运行 [`scripts/export_to_3dgs.py`](scripts/export_to_3dgs.py) 自动过滤离群废片并生成可直接训练的 3DGS 工作区：
-
-```bash
+# 3. 3DGS / Nerfstudio 一键桥接（自动校验/回算原图分辨率与防 Zip-Slip）
 python scripts/export_to_3dgs.py --cluster-dir out_3d/clusters/cluster_0 --images-dir <scene_dir> --out-dir gs_workspace
 ns-train splatfacto --data gs_workspace
 ```
 
-> **`v3.8.0` 生产化与实测新纪录（实验 [`E07`](experiments/E07_v38_monotone_clean_ba_and_crop.json) → [`v38_full_benchmark.json`](benchmarks/foundation_4gen/v38_full_benchmark.json)）**：
-> - **端到端统一流水线创新高（RTX 5070 Ti · `DA3-BASE 504px`）**：未剪枝 BA **`43.80`** → 单调非负 LODO **Two-Pass Clean BA `45.03`**（`theater+church` 单场景暴涨 **`+8.82`** 至 `63.75`）→ **`v3.8.0` 拓扑路由混合 `47.48`**（超 `COLMAP SIFT` `+5.56`、超 `E06` `+1.50`；`ETs 57.53 / RRA@5=100%`、`stairs 10.89 / 12.15°`、`haiper 57.74`、`theater+church 63.75`），截断前原始稠密点 **`19,819,753`（1,982 万点）**，总 DA3 GPU 前向仅 `12.25s`（峰值显存 `≤ 3.89 GB`）。
-> - **真实几何与 3DGS 精度闭环**：深度梯度叉乘真实表面法线（替代视线近似法线）、精确反算 DA3 混长宽比批处理 center-crop 内参至原图分辨率（`resolution_mismatches=0`，`theater+church` `2/2` 簇命中裁切补偿）、单调非负 LODO 剪枝器（`pooled ROC-AUC 0.8392 → 0.8451`，零符号反转）、`run_routed_hybrid_3d` 多 BA 子模型完整保留。
-> - **真 Sim(3) 融合 + 多机水平扩展**：`theater+church`（2×24 图、6 重叠视角）实测 RANSAC Umeyama Sim(3) 自动剔除 2 个噪声视角（`inliers=4/6`、`scale=1.1478`、`rmse=0.0202`、`fused_pts=100,000`）；新增可选 `RedisJobQueue` + `S3/MinIO` `ArtifactStore` + `spatial-imc worker` 与 `docker-compose.yml --profile distributed`、SQLite WAL、共享 `gpu_lock`、API Key 鉴权、限流、Prometheus `/api/metrics` 与 `THIRD_PARTY_NOTICES.md`。
+### 单机与多机水平扩展部署
+
+| 部署形态 | 启动命令 | 适用规模与特性 |
+|---|---|---|
+| **单机轻量看板（CPU）** | `docker compose up -d spatial-imc-dashboard` | 演示、评测浏览、历史 3D 点云与诊断看板（非 root 容器） |
+| **单机 GPU 全栈** | `docker compose --profile full up -d` | 中小团队；SQLite WAL + 共享 `gpu_lock` + 鉴权/限流/Prometheus `/api/metrics` |
+| **多机水平扩展** | `docker compose --profile distributed up -d` | 生产高并发；无状态 API 多副本 + `RedisJobQueue`（重试/DLQ）+ `MinIO/S3` + `spatial-imc worker` |
+
+### 生产 API 概览（已加固）
+
+| 端点 | 功能 | 安全与稳定性 |
+|---|---|---|
+| `POST /api/reconstruct` | 提交 3–50 张照片异步重建 | 分块流式限额、40 MP 解压炸弹拦截、API Key、IP 限流 |
+| `POST /api/match/live` | 实时双图特征匹配预览 | 共享 `gpu_lock` 防并发 CUDA OOM（忙时返回 `503`） |
+| `GET /api/jobs/{id}` / `DELETE /api/jobs/{id}` | 查询状态、Capture QA、取消/清理 | 支持 SQLite WAL 与 Redis 双后端，返回预签名 URL |
+| `GET /api/jobs/{id}/fused.ply` / `bundle.zip` | 下载 Sim(3) 融合全局点云或全簇包 | 含 `model.ply`（真实法线）、`transforms.json`、`sparse_txt/` |
+| `GET /api/jobs/{id}/filename_map.json` | 原始文件名 ↔ 安全命名映射 | 无路径穿越风险的同时保留照片溯源 |
+| `GET /api/metrics` | Prometheus 文本指标 | 队列深度、任务状态计数、`gpu_locked` |
+
+---
+
+## 六、开源协议与文档导航
+
+- 本项目源码采用 [MIT License](LICENSE)；第三方模型（`DA3-SMALL/BASE`、`DINOv2`、`ALIKED`、`LightGlue`）商用合规核查清单见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- 详细系统架构图与论文脉络见 [`docs/ENGINEERING_DESIGN.md`](docs/ENGINEERING_DESIGN.md)；实验治理规范见 [`WORKFLOW.md`](WORKFLOW.md)。

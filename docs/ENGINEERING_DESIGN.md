@@ -1,4 +1,4 @@
-# Spatial-IMC v3.7 · Engineering Architecture, Paper Lineage & Production Deployment
+# Spatial-IMC v3.8 · Engineering Architecture, Paper Lineage & Production Deployment
 
 ## 1. The Scientific Problem: Unstructured Multi-Scene SfM & "Visual Doppelgangers"
 
@@ -11,7 +11,7 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 
 ## 2. Baseline → Modern SOTA → Frontier Landscape
 
-| Paradigm | Representative Papers | Role in `Spatial-IMC v3.6` | Strengths & Failure Modes |
+| Paradigm | Representative Papers | Role in `Spatial-IMC v3.8` | Strengths & Failure Modes |
 |---|---|---|---|
 | **Classical Baseline** | **COLMAP + SIFT** (*Schönberger & Frahm, CVPR 2016*) | Implemented baseline (`colmap_sift`) | Sub-pixel accuracy on textured scenes; collapses on repetitive `stairs` (`0/51`) and $O(N^2)$ exhaustive scaling. |
 | **Global Visual Retrieval** | **DINOv2** (*Oquab et al., TMLR 2024*) | Implemented (`spatial_imc/retrieval/dinov2_retriever.py`) | Compresses $O(N^2)$ pairs to $O(N \cdot K)$ top-25 candidates and provides semantic cosine similarity. |
@@ -21,7 +21,7 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 
 ---
 
-## 3. Unified Algorithm & Topology-Routed Dataflow (`v3.7`)
+## 3. Unified Algorithm & Topology-Routed Dataflow (`v3.8`)
 
 Both `spatial-imc reconstruct` (CLI) and `POST /api/reconstruct` (FastAPI) execute the exact same unified orchestrator (`spatial_imc/foundation/orchestrator.py`):
 
@@ -110,7 +110,7 @@ flowchart LR
 
 ## 5. Production Deployment & Real-World Engineering Applications
 
-- **3D Gaussian Splatting (3DGS) & Nerfstudio Upstream Ingestion**: Upload raw phone/drone photo dumps to `POST /api/reconstruct` (or `spatial-imc reconstruct`), automatically separate mixed scenes via **Two-Pass Clean BA** (LODO pruning before COLMAP BA), reject distractors, and download `bundle.zip` containing per-cluster **Binary `.PLY` (XYZ + RGB + view-consistent normals)**, **Nerfstudio `transforms.json`** (OpenGL c2w), and **COLMAP `sparse_txt/{cameras,images,points3D}.txt`** — ready for 1-line conversion via `scripts/export_to_3dgs.py`.
+- **3D Gaussian Splatting (3DGS) & Nerfstudio Upstream Ingestion**: Upload raw phone/drone photo dumps to `POST /api/reconstruct` (or `spatial-imc reconstruct`), separate mixed scenes via **Two-Pass Clean BA** (monotone non-negative LODO pruning before COLMAP BA), reject distractors, invert mixed-aspect DA3 center-crop intrinsics back to source resolution, and download `bundle.zip` containing per-cluster **Binary `.PLY` (XYZ + RGB + true depth-gradient surface normals)**, **Nerfstudio `transforms.json`**, and **COLMAP `sparse_txt/`** — ready for 1-line conversion via `scripts/export_to_3dgs.py`.
 - **Field Capture QA ("Capture-and-Verify")**: `compute_capture_qa` inspects the surviving match graph for single-edge bridges, degree-≤2 weak cameras, and isolated outliers, surfacing a 0–100% coverage score and concrete retake recommendations directly in the FastAPI response and Web 3D Studio UI.
-- **Large Single-Scene Scaling**: `split_cluster_with_overlap` + `merge_overlapping_submap_poses` (Umeyama **Sim(3)** alignment) partitions oversized single scenes into bounded-VRAM overlapping submaps and fuses poses/points back into one unified coordinate frame.
-- **Consumer-GPU Containerized Delivery**: Ships with `pyproject.toml`, multi-stage `Dockerfile` (`--target dashboard` CPU vs. `--target full --build-arg INSTALL_DA3=1` GPU), NVIDIA GPU passthrough in `docker-compose.yml`, GitHub Actions matrix CI (`.github/workflows/ci.yml`), and Slurm templates (`scripts/run_107_imc.sbatch`).
+- **Large Single-Scene Scaling**: `split_cluster_with_overlap` + `merge_overlapping_submap_poses` (RANSAC Umeyama **Sim(3)** alignment with scale/RMSE gating) + `fuse_submap_pointclouds_sim3` partition oversized single scenes into bounded-VRAM overlapping submaps and fuse both poses and point clouds into `fused_global.ply`.
+- **Single-Node Hardening & Distributed Multi-Node Scaling**: Supports SQLite WAL + shared `gpu_lock` + API-key auth + rate limiting + Prometheus `/api/metrics` + 40 MP decompression-bomb guard standalone, or stateless FastAPI replicas + `RedisJobQueue` (retry/DLQ) + `S3/MinIO` `ArtifactStore` + `spatial-imc worker` (`docker compose --profile distributed up -d`). See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for commercial model license inventory.
