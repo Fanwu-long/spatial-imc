@@ -88,7 +88,7 @@ PAPER_CATALOG: list[dict[str, Any]] = [
             "spatial_imc/matching/aliked_matcher.py",
             "spatial_imc/graph_ml/edge_pruner.py",
         ],
-        "summary": "Combines DINOv2 top-K visual retrieval with Kornia ALIKED + LightGlue and a 14-D LODO Match-Graph Edge Pruner to reject cross-scene doppelgangers.",
+        "summary": "Combines DINOv2 top-K visual retrieval with Kornia ALIKED + LightGlue and a 5-D active monotone geometric+topology edge pruner (embedded in a 14-D compat schema) to filter cross-scene doppelgangers.",
     },
     {
         "id": "vggt-pi3-2025-2026",

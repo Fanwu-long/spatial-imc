@@ -16,7 +16,7 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 | **Classical Baseline** | **COLMAP + SIFT** (*Schönberger & Frahm, CVPR 2016*) | Implemented baseline (`colmap_sift`) | Sub-pixel accuracy on textured scenes; collapses on repetitive `stairs` (`0/51`) and $O(N^2)$ exhaustive scaling. |
 | **Global Visual Retrieval** | **DINOv2** (*Oquab et al., TMLR 2024*) | Implemented (`spatial_imc/retrieval/dinov2_retriever.py`) | Compresses $O(N^2)$ pairs to $O(N \cdot K)$ top-25 candidates and provides semantic cosine similarity. |
 | **Learned Sparse SOTA** | **ALIKED** (*Zhao et al., IEEE TIM 2023*) + **LightGlue** (*Lindenberger et al., ICCV 2023*) | Implemented (`spatial_imc/matching/aliked_matcher.py`, `lightglue_matcher.py`) | Adaptive early-exit attention boosts registration (`haiper` 54/54, `theater_church` +10.48), but amplifies doppelganger cross-scene false edges without graph pruning. |
-| **Visual Disambiguation (LODO ML)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | 14-D multi-modal edge classifier (DINOv2 cosine + LightGlue quantiles + RANSAC geometry + Jaccard topology) with **connectivity-safe degree-floor protection** (`min_node_degree=3`, `min_rescue_prob=0.20`). |
+| **Visual Disambiguation (LODO ML)** | Inspired by **Doppelgangers** (*Cai et al., ICCV 2023*) | Implemented & LODO-trained (`spatial_imc/graph_ml/edge_pruner.py`) | **5-D active monotone** geometric+topology classifier (`log_inliers`, `inlier_ratio`, `deg_min_norm`, `deg_max_norm`, `common_neighbors_jaccard`; remaining 9 dims zeroed in compat 14-D schema) with **connectivity-safe degree-floor protection** (`min_node_degree=3`, `min_rescue_prob=0.20`). |
 | **3D Foundation + CGRSB + Topology Routing** | **Depth Anything 3** (*ICLR 2026*), **VGGT** (*CVPR 2025*) | Unified Orchestrator (`spatial_imc/foundation/orchestrator.py`, `hybrid_pipeline.py`, `cgrsb.py`, `da3_reconstructor.py`) | BA-coherent clusters route directly to Path A (pose-conditioned DA3 lift); collapsed clusters route to Path B (CGRSB confidence-verified spectral bisection + unposed DA3 rescue). |
 
 ---
@@ -37,7 +37,7 @@ flowchart TB
     end
 
     subgraph S2["Stage 2 · Connectivity-Safe Graph Partitioning"]
-        PRUNE["LODO 14-D Edge Pruner<br/>Degree-Floor Safe (min_deg=3, rescue≥0.20)"]
+        PRUNE["Monotone 5-D LODO Pruner (14-D schema)<br/>Degree-Floor Safe (min_deg=3, rescue≥0.20)"]
         TARJAN["Iterative Tarjan Weak-Bridge Cut<br/>+ Spectral VRAM Split (max_cluster_size=64)"]
         PRUNE --> TARJAN
     end

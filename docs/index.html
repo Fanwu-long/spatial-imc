@@ -192,20 +192,20 @@
     </p>
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-val">61.15</div>
-        <div class="kpi-lbl" data-i18n="kpi1">全量 13 数据集（1,945 图）宏平均 IMC25（超 COLMAP +9.60，快 4.2×）</div>
+        <div class="kpi-val">47.48</div>
+        <div class="kpi-lbl" data-i18n="kpi1">v3.8.0 统一单入口 4 场景 IMC25（E07 · 超 COLMAP +5.56 / ALIKED+LG +3.68）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val cyan">120k–180k pts</div>
-        <div class="kpi-lbl" data-i18n="kpi2">1.3–4.6 秒 GPU 稠密彩色三维点云（稀疏 SfM 的 12–68 倍）</div>
+        <div class="kpi-val cyan">19.8M raw pts</div>
+        <div class="kpi-lbl" data-i18n="kpi2">4 场景原始稠密点（真实表面法线 · 12.25s DA3 前向 · 峰值 ≤3.89 GB）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val amber">0.00 → 13.46</div>
-        <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 救活（传统 SfM 0/51 全灭，旋转误差降 11.8×）</div>
+        <div class="kpi-val amber">0.00 → 10.89</div>
+        <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-val">45 Tests · 5/5 Gate</div>
-        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · FastAPI REST · 多阶段 Docker · .PLY 导出</div>
+        <div class="kpi-val">72 Tests · 7/7 Gate</div>
+        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 原图 3DGS 导出</div>
       </div>
     </div>
   </section>
@@ -225,7 +225,7 @@
         <source id="demoVideoSrc" src="media/demo_ets_hybrid.mp4" type="video/mp4" />
       </video>
       <div class="video-caption">
-        <span id="videoCaption">ETs：原生 Depth Anything 3 将相似玩偶与离群图揉成噪声（0.00 分）；Spatial-IMC 自动切纯并注入 BA 位姿，1.3 秒重建 120,000 个彩色三维点（0.29° 误差）。</span>
+        <span id="videoCaption">ETs（22图）：原生 DA3 混拍崩塌（E07 无 CGRSB 对照 3.68）；v3.8.0 统一流水线保留 10+9 双簇（57.53 · RRA@5=100% · 0.30°），端到端 16.9s（DA3 前向 2.27s）。</span>
         <a class="pill-btn primary" href="data/ets_hybrid_sample.ply" download data-i18n="dl_ply">⬇ 下载真实 .PLY 点云样本</a>
       </div>
     </div>
@@ -288,12 +288,12 @@
         <p><code>POST /api/reconstruct</code><br/><code>GET /api/jobs/{id}</code><br/><code>GET /api/jobs/{id}/export.ply</code><br/><code>GET /api/system/profile</code></p>
       </div>
       <div class="mini-card">
-        <h3 data-i18n="eng_c2_t">CGRSB 自适应置信度切分</h3>
-        <p data-i18n="eng_c2_p">用 DA3 内部几何置信度作为无监督场景纯度检测器：仅当 Fiedler 谱二分后加权置信度提升 ≥ 1.12× 才接受切分（ETs 跃升 2.61×）。</p>
+        <h3 data-i18n="eng_c2_t">CGRSB（BA 失效时兜底切分器）</h3>
+        <p data-i18n="eng_c2_p">仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。</p>
       </div>
       <div class="mini-card">
         <h3 data-i18n="eng_c3_t">端到端工程保障</h3>
-        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（45 项单测 + 5/5 Spec Gate + 链接核验），支持多阶段 Docker（dashboard / full）与标准 .PLY 导出。</p>
+        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（72 项测试方法 + 7/7 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。</p>
       </div>
     </div>
 
@@ -327,18 +327,18 @@ docker compose up --build</code></pre>
 const VIDEOS = {
   ets: {
     src: "media/demo_ets_hybrid.mp4",
-    zh: "ETs：原生 Depth Anything 3 将相似玩偶与离群图揉成噪声（0.00 分）；Spatial-IMC 自动切纯并注入 BA 位姿，1.3 秒重建 120,000 个彩色三维点（0.29° 误差）。",
-    en: "ETs: Naive DA3 collapses doppelganger plushies + outliers into soup (IMC25 = 0.00). Spatial-IMC separates clean clusters and lifts BA poses to 120,000 RGB points (0.29° rot) in 1.3s."
+    zh: "ETs（22图）：原生 DA3 混拍崩塌（无 CGRSB 3.68）；v3.8.0 统一流水线保留 10+9 双簇（57.53 · RRA@5=100% · 0.30°），端到端 16.9s（DA3 前向 2.27s）。",
+    en: "ETs (22 imgs): Naive unposed DA3 collapses (3.68 without CGRSB); v3.8.0 unified pipeline keeps both 10+9 clusters (57.53, RRA@5=100%, 0.30°) in 16.9s wall (2.27s DA3 fwd)."
   },
   stairs: {
     src: "media/demo_stairs_rescue.mp4",
-    zh: "stairs：重复白墙楼梯使 COLMAP 与 ALIKED+LightGlue 全部 0 分崩溃；Spatial-IMC 路由至无位姿 DA3，3.5 秒恢复 180,000 点完整三维楼梯（旋转误差降 11.8×）。",
-    en: "stairs: Repetitive white walls crash both COLMAP (0/51) and ALIKED+LG (0.00). Spatial-IMC routes to unposed DA3, recovering 180,000 staircase points in 3.5s (11.8x lower rotation error)."
+    zh: "stairs（51图）：COLMAP 与 ALIKED+LG 全灭（0.00）；v3.8.0 自动路由 Path B 恢复 477 万原始点（E07 统一口径 10.89 · 12.15°），端到端 21.6s。",
+    en: "stairs (51 imgs): COLMAP & ALIKED+LG collapse (0.00). v3.8.0 auto-routes Path B to recover 4.77M raw pts (E07 canonical 10.89, 12.15° med rot) in 21.6s wall."
   },
   church: {
     src: "media/demo_church_theater.mp4",
-    zh: "church + theater（76 图）：原生 DA3 跨场景全局注意力耗时 29.4 秒且误差 70.6°；Spatial-IMC 切分后仅 4.6 秒（快 6.3×），IMC25 从 15.15 跃升至 54.92。",
-    en: "church + theater (76 photos): Naive DA3 takes 29.4s with 70.6° error. Spatial-IMC separates both landmarks in 4.6s (6.3x faster), jumping from 15.15 to 54.92 IMC25."
+    zh: "church + theater（76图）：单调 Two-Pass Clean BA 从 54.92 提升至 63.75（+8.82 · 2/2 簇命中裁切内参补偿），端到端 157.2s（DA3 前向 3.68s）。",
+    en: "church + theater (76 imgs): Monotone Two-Pass Clean BA jumps 54.92 → 63.75 (+8.82, 2/2 clusters crop-compensated) in 157.2s wall (3.68s DA3 fwd)."
   }
 };
 
@@ -347,10 +347,10 @@ const I18N = {
     nav_sub: "多场景三维重建工程展示台", nav_vid: "实测视频", nav_3d: "交互式 3D", nav_sys: "系统性能与 API", nav_bench: "13 场景基准",
     hero_title: "输入无序多场景照片，自动拆纯场景并输出稠密彩色三维点云与相机位姿",
     hero_desc: "面向真实工程场景中的无序混杂照片（多地标混合、相似物体干扰、离群废片与弱纹理白墙室内），结合 DINOv2+ALIKED+LightGlue 几何图切分、CGRSB 置信度谱二分与 Depth Anything 3 (ICLR 2026) 位姿条件稠密重建，提供 FastAPI 服务、Docker 部署与标准 .PLY / cameras.json 导出。",
-    kpi1: "全量 13 数据集（1,945 图）宏平均 IMC25（超 COLMAP +9.60，快 4.2×）",
-    kpi2: "1.3–4.6 秒 GPU 稠密彩色三维点云（稀疏 SfM 的 12–68 倍）",
-    kpi3: "弱纹理 stairs 救活（传统 SfM 0/51 全灭，旋转误差降 11.8×）",
-    kpi4: "单测与 Spec Gate · FastAPI REST · 多阶段 Docker · .PLY 导出",
+    kpi1: "v3.8.0 统一单入口 4 场景 IMC25（E07 · 超 COLMAP +5.56 / ALIKED+LG +3.68）",
+    kpi2: "4 场景原始稠密点（真实表面法线 · 12.25s DA3 前向 · 峰值 ≤3.89 GB）",
+    kpi3: "弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）",
+    kpi4: "单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 原图 3DGS 导出",
     vid_title: "1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）",
     vtab_ets: "ETs 多场景混合 (22图)", vtab_stairs: "stairs 弱纹理救活 (51图)", vtab_church: "church+theater 多地标 (76图)",
     dl_ply: "⬇ 下载真实 .PLY 点云样本",
@@ -361,10 +361,10 @@ const I18N = {
     pt_size: "点云大小",
     sys_title: "3. 系统性能剖析（显存 / 延迟扩展性）与生产级工程部署",
     sys_desc: "在真实多图输入下，前馈三维模型的全局注意力显存与延迟会随图像数 N 急剧上升。我们的图切分模块在推理前将大集合拆为有界纯场景子图，实测在 76 张实拍图上大幅降低端到端延迟与峰值显存，可直接通过 FastAPI REST API 或 Docker 一键部署。",
-    eng_c2_t: "CGRSB 自适应置信度切分",
-    eng_c2_p: "用 DA3 内部几何置信度作为无监督场景纯度检测器：仅当 Fiedler 谱二分后加权置信度提升 ≥ 1.12× 才接受切分（ETs 跃升 2.61×）。",
+    eng_c2_t: "CGRSB（BA 失效时兜底切分器）",
+    eng_c2_p: "仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。",
     eng_c3_t: "端到端工程保障",
-    eng_c3_p: "内置 scripts/run_ci.py（45 项单测 + 5/5 Spec Gate + 链接核验），支持多阶段 Docker（dashboard / full）与标准 .PLY 导出。",
+    eng_c3_p: "内置 scripts/run_ci.py（72 项测试方法 + 7/7 Spec Gate + 链接核验），支持 SQLite WAL / Redis+S3 水平扩展与非 root Docker。",
     bench_title: "4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证",
     empty_msg: "0 注册相机 · 0 三维点（传统 SfM 完全崩溃）"
   },
@@ -372,10 +372,10 @@ const I18N = {
     nav_sub: "Multi-Scene 3D Engineering Showcase", nav_vid: "Demo Videos", nav_3d: "Interactive 3D", nav_sys: "Systems & API", nav_bench: "13-Scene Bench",
     hero_title: "Turn Unordered Multi-Scene Photo Dumps into Clean Dense 3D Point Clouds & Camera Poses",
     hero_desc: "Separates mixed landmarks, doppelganger distractors, outliers, and textureless interiors using DINOv2+ALIKED+LightGlue graph partitioning, CGRSB spectral bisection, and Depth Anything 3 (ICLR 2026) pose-conditioned dense lifting — served via FastAPI & Docker with standard .PLY export.",
-    kpi1: "Full 13-dataset (1,945 images) macro IMC25 (+9.60 vs COLMAP, 4.2x faster)",
-    kpi2: "Dense RGB 3D point clouds in 1.3–4.6s GPU (12–68x denser than SfM)",
-    kpi3: "Rescued textureless stairs (COLMAP 0/51 -> 13.46, 11.8x lower rot err)",
-    kpi4: "45 Unit Tests · 5/5 Spec Gate · FastAPI · Multi-Stage Docker",
+    kpi1: "v3.8.0 unified 4-scene macro IMC25 (E07 · +5.56 vs COLMAP, +3.68 vs ALG)",
+    kpi2: "Raw dense pts across 4 scenes (true normals · 12.25s DA3 fwd · ≤3.89 GB)",
+    kpi3: "Textureless stairs auto-rescued via Path B (E07 canonical · 12.15° med rot)",
+    kpi4: "72 Test Methods · 7/7 Spec Gate · Redis+S3 Scale · Non-Root Docker",
     vid_title: "1. 720p 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
     vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater (76)",
     dl_ply: "⬇ Download Real .PLY Sample",
@@ -386,10 +386,10 @@ const I18N = {
     pt_size: "Point Size",
     sys_title: "3. Systems Profiling (GPU Latency & Peak VRAM Scaling) & Production Deployment",
     sys_desc: "Unpartitioned feed-forward 3D Transformers suffer steep latency and VRAM growth with image count N. Graph partitioning bounds cluster size before GPU inference, cutting both runtime and peak VRAM while serving .PLY and cameras.json over FastAPI + Docker.",
-    eng_c2_t: "CGRSB Confidence-Guided Bisection",
-    eng_c2_p: "Uses DA3 internal geometric confidence as an unsupervised purity check: accepts Fiedler cuts iff confidence rises >= 1.12x (2.61x jump on ETs).",
-    eng_c3_t: "Production CI & Packaging",
-    eng_c3_p: "Includes scripts/run_ci.py (45 unit/API tests + 5/5 Spec Gate + link check), multi-stage Docker (dashboard / full), and standard .PLY export.",
+    eng_c2_t: "CGRSB (Fallback Purity Splitter)",
+    eng_c2_p: "Triggered only on Path B (when BA collapses) or unposed graph_da3 mode: controlled unposed ETs ablation jumps 3.68 → 14.13 (RRA@5=100%, conf 1.13 → 3.22).",
+    eng_c3_t: "Production CI & Scaling",
+    eng_c3_p: "Includes scripts/run_ci.py (72 test methods + 7/7 Spec Gate + link check), SQLite WAL / Redis+S3 worker scaling, and non-root Docker.",
     bench_title: "4. Full 13-Dataset (1,945-Image) Benchmark & CGRSB Proof",
     empty_msg: "0 Registered Cameras · 0 3D Points (SfM Collapsed)"
   }
