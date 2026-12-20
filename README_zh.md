@@ -73,7 +73,7 @@ flowchart LR
 | `sacrecoeur+` | 225 | 87.43 | **91.05** | 90.98 | `OOM*` | 41.61 | 90.98 | 90.98 | `3 / 1.00 / 0/3` |
 | **13 集宏平均** | **1,945** | **51.55** | **57.94** | **59.41** | **4.78** | **23.06** | **58.47** | **58.84** | **`74/75 (98.7%)` 一致** |
 
-- <sup>*</sup>`OOM*`：图像数 `> 128` 超过单批 `12 GB` 显存预算的未切图 `DA3-BASE` 集，宏平均计 `0.0`（在 8 个预算内数据集上 `V3` 均值为 `7.76`）。
+- <sup>*</sup>E09 `V3` = `4.78`（13 集，7 个 0 分 = 5 个 `OOM*` skipped（`N > 128`）+ 2 个主机 `MemoryError`（`stairs`/`heritage`）；`6/13` ok 均值 `10.35`）；配置对齐的分块 DA3（`E10`）= `15.76`（13/13 ok，0 OOM）。
 - **核心路由统计**：Router（`58.47`）vs Clean BA（`59.41`，配对 95% CI **`[-3.50, +1.48]`**）；Router 与 Oracle（`58.84`）在 **`74/75`（`98.7%`）个簇上决策一致**，平均遗憾 **`0.37`**。唯一分歧是 `church` 簇（`size=50`，`ratio=0.94`，`7,412` pts，`oracle=DA3`，regret `4.85`）。75 个簇中 `56` 个 `ba_reg_ratio=1.0`、`9` 个 `=0.0`、`10` 个部分注册；阈值扫描 `(0.4, 0)` 与 `(0.4, 200)` 同为 `58.4675`（`min_pts` 不生效）。
 - **配对 bootstrap 95% 置信区间**：Router（`58.47`）vs Clean BA（`59.41`）为 **`-0.94 [-3.50, +1.48]`**；Router（`58.47`）vs 未剪枝 BA（`57.94`）为 **`+0.53 [-6.67, +8.18]`**；Router（`58.47`）相对同分区全 BA（`V4b=57.71`）高 **`+0.75`**，100% 来自 `stairs`（`1.10 → 10.89`）。
 
@@ -110,7 +110,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 个测试函数：[web] 跳过 torch/pandas 用例；[all] 93/93 全跑 + 12/12 Spec Gate + 链接核验
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 12/12 Spec Gate + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -174,7 +174,7 @@ spatial-imc/
 ├── experiments/            # 12 个内容校验 Spec Gate JSON 台账 (E01–E11)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11 GBDT 对比)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、CI 与冒烟脚本
-├── tests/                  # 93 个测试函数（含 test_v391_upgrades.py；[all] 全跑 93）
+├── tests/                  # 93 个测试函数；[web,distributed] 收集 90 个、跳过 13 个；[all] 93/93
 ├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.1)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)

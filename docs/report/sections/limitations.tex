@@ -12,6 +12,6 @@ accuracy relative to aspect-homogeneous batches.
 \item \textbf{Single-batch VRAM limit.} On collections exceeding 128 images (\NumNaiveSkipped{} of \NumDatasets{}),
 unpartitioned DA3 exceeds a 12\,GB laptop GPU budget and is marked \texttt{OOM}$^*$ rather than silently fallen back
 to slow CPU execution.
-\item \textbf{Scope of baselines.} Beyond COLMAP SIFT and unpruned ALIKED+LightGlue BA, we did not benchmark global
-SfM (e.g., GLOMAP~\cite{glomap}) or alternative learned matchers.
+\item \textbf{Scope of baselines.} E10 benchmarks GLOMAP~1.2.0~\cite{glomap} (28.12 unpruned / 28.88 pruned
+1-comp.\ / 44.18 E09-partitioned); VGGT~\cite{vggt}, MASt3R-SfM, and DA3-LARGE remain unbenchmarked (no local weights).
 \end{itemize}

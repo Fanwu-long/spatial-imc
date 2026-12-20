@@ -1,6 +1,6 @@
-# Release Notes — `spatial-imc v3.9.1` (Draft)
+# Release Notes — `spatial-imc v3.9.1`
 
-> **Draft only — do NOT publish until CI on `main` is green after pushing the local fixes.**
+> **CI run `50651035810` — all green** (`test-full-cpu-core`, `test-web-and-contracts (3.10)`, `test-web-and-contracts (3.12)`, and `pages build and deployment` `50651033925` all `success`).
 
 ## Highlights
 

@@ -78,13 +78,7 @@ def resolve_glomap_bin(explicit: str | None = None) -> str | None:
     env_bin = os.environ.get("GLOMAP_BIN")
     if env_bin and Path(env_bin).is_file():
         return str(Path(env_bin))
-    found = shutil.which("glomap")
-    if found:
-        return found
-    default_win = Path(r"D:\spatial_imc_tools\glomap\bin\glomap.exe")
-    if default_win.is_file():
-        return str(default_win)
-    return None
+    return shutil.which("glomap")
 
 
 def probe_external_tools(glomap_bin: str | None = None) -> dict[str, dict[str, Any]]:
@@ -835,7 +829,7 @@ def main() -> int:
     ap.add_argument("--run-glomap", action="store_true", help="Run GLOMAP 1.2.0 global SfM on cached E09 unpruned & clean databases.")
     ap.add_argument("--run-glomap-partitioned", action="store_true", help="Run GLOMAP 1.2.0 independently per E09 match-graph cluster (fair vs Clean BA / V4b).")
     ap.add_argument("--glomap-bin", type=str, default=None)
-    ap.add_argument("--e09-runs-dir", type=Path, default=Path(os.environ.get("E09_RUNS_DIR", r"D:\spatial_imc_runs\e09")))
+    ap.add_argument("--e09-runs-dir", type=Path, default=Path(os.environ.get("E09_RUNS_DIR", str(REPO / "runs" / "e09"))))
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", type=Path, default=OUT_PATH)
     args = ap.parse_args()
@@ -1138,7 +1132,7 @@ def main() -> int:
             "sim3_stitcher": "spatial_imc.foundation.hybrid_pipeline.umeyama_sim3_align",
             "window_ordering": "deterministic_bfs_over_aliked_lg_match_graph",
             "oom_policy": "record null (no silent resolution downgrade)",
-            "glomap_binary": tools["glomap"]["binary"],
+            "glomap_binary": "glomap 1.2.0 (PATH/env GLOMAP_BIN)" if tools["glomap"]["available"] else None,
         },
         "e09_reference_macro_imc25": {
             "V1_unpruned_ba": e09["macro_imc25"]["V1_unpruned_ba"],

@@ -45,7 +45,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e10_external_baselines.json": "0dfa5217b82773bd"
+    "benchmarks/routing_study/e10_external_baselines.json": "50c19c1c53766b09"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e10_external_baselines.json#/n_datasets",

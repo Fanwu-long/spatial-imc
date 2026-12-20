@@ -13,7 +13,7 @@
     "sim3_stitcher": "spatial_imc.foundation.hybrid_pipeline.umeyama_sim3_align",
     "window_ordering": "deterministic_bfs_over_aliked_lg_match_graph",
     "oom_policy": "record null (no silent resolution downgrade)",
-    "glomap_binary": "D:\\spatial_imc_tools\\glomap\\bin\\glomap.exe"
+    "glomap_binary": "glomap 1.2.0 (PATH/env GLOMAP_BIN)"
   },
   "e09_reference_macro_imc25": {
     "V1_unpruned_ba": 57.9359,

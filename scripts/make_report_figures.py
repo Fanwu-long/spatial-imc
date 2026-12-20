@@ -395,12 +395,21 @@ def write_macros(e09: dict) -> None:
         1 for r in per.values()
         if (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
     )
+    naive_mem_err = sum(
+        1 for r in per.values()
+        if (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("MemoryError")
+    )
     naive_ran_scores = [
         r["variants"]["V3_naive_da3"]["imc25"]
         for r in per.values()
-        if not (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+        if not r["variants"].get("V3_naive_da3", {}).get("error")
     ]
     naive_ran_mean = float(np.mean(naive_ran_scores)) if naive_ran_scores else 0.0
+    e10_p = REPO / "benchmarks" / "routing_study" / "e10_external_baselines.json"
+    e10_chunked = (
+        json.loads(e10_p.read_text(encoding="utf-8"))["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]
+        if e10_p.is_file() else 0.0
+    )
     all_clusters = [c for r in per.values() for c in r.get("clusters", [])]
     n_r1 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 1.0)
     n_r0 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 0.0)
@@ -415,7 +424,9 @@ def write_macros(e09: dict) -> None:
         "MacroNaive": f"{mac['V3_naive_da3']:.2f}",
         "MacroNaiveRan": f"{naive_ran_mean:.2f}",
         "NumNaiveSkipped": naive_skipped,
+        "NumNaiveMemErr": naive_mem_err,
         "NumNaiveRan": len(naive_ran_scores),
+        "MacroChunkedDA": f"{e10_chunked:.2f}",
         "MacroFM": f"{mac['V4_always_fm']:.2f}",
         "MacroBAPart": f"{v4b:.2f}",
         "RouterVsBAPartDelta": f"{mac['V5_router'] - v4b:+.2f}",

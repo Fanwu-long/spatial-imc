@@ -145,9 +145,22 @@ def build(e09: dict, gs: dict | None) -> str:
     naive_ran = [
         r["variants"]["V3_naive_da3"]["imc25"]
         for r in e09["per_dataset"].values()
-        if not (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+        if not r["variants"].get("V3_naive_da3", {}).get("error")
     ]
+    naive_skipped = sum(
+        1 for r in e09["per_dataset"].values()
+        if (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+    )
+    naive_mem_err = sum(
+        1 for r in e09["per_dataset"].values()
+        if (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("MemoryError")
+    )
     naive_ran_mean = sum(naive_ran) / len(naive_ran) if naive_ran else 0.0
+    e10_p = REPO / "benchmarks" / "routing_study" / "e10_external_baselines.json"
+    e10_chunked = (
+        json.loads(e10_p.read_text(encoding="utf-8"))["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]
+        if e10_p.is_file() else 0.0
+    )
     gs_block = ""
     if gs:
         gs_block = gs.get("html", "")
@@ -176,7 +189,7 @@ def build(e09: dict, gs: dict | None) -> str:
 
 <section class="col" id="findings"><h2>What we found</h2>
 <ul class="findings">
-<li><b>Clean BA remains the strongest deployable baseline.</b> Unpartitioned naive DA3 scores {f2(mac['V3_naive_da3'])} macro IMC25 ({naive_ran_mean:.2f} across the {len(naive_ran)} collections within 12&nbsp;GB VRAM) and partitioned DA3 {f2(mac['V4_always_fm'])}, compared with COLMAP SIFT at {f2(mac['V0_colmap_sift'])}, unpruned ALIKED+LG BA at {f2(mac['V1_unpruned_ba'])}, and Clean BA at {f2(mac['V2_clean_ba'])}.</li>
+<li><b>Clean BA remains the strongest deployable baseline.</b> E09 V3 naive DA3 scores {f2(mac['V3_naive_da3'])} (13 sets, {naive_skipped + naive_mem_err} zeros = {naive_skipped} OOM-skipped + {naive_mem_err} host MemoryError; {len(naive_ran)}/13 ok mean {naive_ran_mean:.2f}); configuration-aligned chunked DA3 (E10) scores {e10_chunked:.2f} and partitioned DA3 {f2(mac['V4_always_fm'])}, compared with COLMAP SIFT at {f2(mac['V0_colmap_sift'])}, unpruned ALIKED+LG BA at {f2(mac['V1_unpruned_ba'])}, and Clean BA at {f2(mac['V2_clean_ba'])}.</li>
 <li><b>Routing is a collapse fallback, not a macro win over Clean BA.</b> Router scores {f2(mac['V5_router'])} versus Clean BA {f2(mac['V2_clean_ba'])} (paired 95% CI [{clo:+.2f}, {chi:+.2f}], spanning zero; vs. unpruned BA: [{lo:+.2f}, {hi:+.2f}]). Its entire {dv4b:+.2f} gain over same-partition always-BA ({f2(v4b)}) comes from <code>stairs</code> (1.10 &rarr; 10.89).</li>
 <li><b>The rule is bimodal and nearly matches the oracle.</b> Across {rt['n_clusters']} clusters, 56 have registration ratio 1.0, 9 have 0.0, and 10 are partial; thresholds (0.4, 0) and (0.4, 200) both yield {mac['V5_router']:.4f} (<code>min_pts</code> is inactive). Router ({f2(mac['V5_router'])}) agrees with the oracle ({f2(mac['V6_oracle'])}) on 74/75 ({100 * rt['rule_oracle_agreement']:.1f}%, mean regret {rt['mean_regret_imc25']:.2f} vs. Clean BA {f2(mac['V2_clean_ba'])}, CI [{clo:+.2f}, {chi:+.2f}]); the single disagreement is <code>church</code> (size 50, ratio 0.94, 7,412 pts, oracle prefers DA3, regret {rt['max_regret_imc25']:.2f}).</li>
 <li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every number here uses one thread.</li>

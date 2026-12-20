@@ -73,7 +73,7 @@ All figures and tables in the [6-page PDF technical report](docs/report/spatial_
 | `sacrecoeur+` | 225 | 87.43 | **91.05** | 90.98 | `OOM*` | 41.61 | 90.98 | 90.98 | `3 / 1.00 / 0/3` |
 | **Macro Mean (13)** | **1,945** | **51.55** | **57.94** | **59.41** | **4.78** | **23.06** | **58.47** | **58.84** | **`74/75 (98.7%)` agree** |
 
-- <sup>*</sup>`OOM*`: collections with `N > 128` exceed the single-batch `12 GB` VRAM budget for unpartitioned `DA3-BASE` and contribute `0.0` to the macro mean (across the 8 collections within budget, `V3` mean is `7.76`).
+- <sup>*</sup>E09 `V3` = `4.78` (13 collections, 7 zeros = 5 `OOM*` skipped at `N > 128` + 2 host `MemoryError` on `stairs`/`heritage`; `6/13` ok mean `10.35`); configuration-aligned chunked DA3 (`E10`) = `15.76` (13/13 ok, 0 OOM).
 - **Key routing statistics**: Router (`58.47`) vs. Clean BA (`59.41`, paired 95% CI **`[-3.50, +1.48]`**); Router vs. Oracle (`58.84`) agreement **`74/75` (`98.7%`)**, mean regret **`0.37`**. The single disagreement is the `church` cluster (`size=50`, `ratio=0.94`, `7,412` pts, `oracle=DA3`, regret `4.85`). Among the 75 clusters, `56` have `ba_reg_ratio=1.0`, `9` have `0.0`, and `10` are partial; threshold sweep `(0.4, 0)` and `(0.4, 200)` both score `58.4675` (`min_pts` is inactive).
 - **Paired bootstrap 95% CIs**: Router (`58.47`) vs. Clean BA (`59.41`) **`-0.94 [-3.50, +1.48]`**; Router (`58.47`) vs. Unpruned BA (`57.94`) **`+0.53 [-6.67, +8.18]`**; Router (`58.47`) vs. same-partition always-BA (`V4b`, `57.71`) is **`+0.75`**, 100% from `stairs` (`1.10 → 10.89`).
 
@@ -110,7 +110,7 @@ Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions total: [web] skips torch/pandas tests; [all] runs 93/93 + 12/12 Spec Gate + link check
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 12/12 Spec Gate + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -176,7 +176,7 @@ spatial-imc/
 ├── experiments/            # 12 content-verified Spec Gate JSON ledgers (E01–E11)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11 GBDT comparison)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, benchmark_throughput, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 93 test functions (incl. test_v391_upgrades.py; [all] runs 93/93)
+├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93
 ├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.1)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)

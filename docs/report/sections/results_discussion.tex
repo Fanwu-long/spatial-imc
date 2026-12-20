@@ -1,9 +1,10 @@
 \subsection{Main comparison}
 Table~\ref{tab:main} and Figure~\ref{fig:main} compare all seven pipelines across the \NumDatasets{} IMC25
 collections (\NumImages{} images). Running Depth~Anything~3 directly on an unpartitioned multi-scene collection
-(\textbf{V3}) collapses to \MacroNaive{} macro IMC25 overall (and \MacroNaiveRan{} across the \NumNaiveRan{}
-collections within the 128-view single-batch 12\,GB VRAM budget; the remaining \NumNaiveSkipped{} larger collections
-are marked \texttt{OOM}$^*$ and scored 0.0). Partitioning the match graph first (\textbf{V4}) lifts feed-forward
+(\textbf{V3}) collapses to \MacroNaive{} macro IMC25 overall (13 collections, 7 zeros = \NumNaiveSkipped{}
+\texttt{OOM}$^*$ skipped at $N>128$ + \NumNaiveMemErr{} host \texttt{MemoryError}; \NumNaiveRan{}/13 ok mean
+\MacroNaiveRan{}). Configuration-aligned chunked DA3 (E10) reaches \MacroChunkedDA{}, and partitioning the match graph
+first (\textbf{V4}) lifts feed-forward
 reconstruction to \MacroFM{}, confirming that multi-scene separation—not the backbone alone—is the primary
 bottleneck for applying 3D foundation models to unordered dumps.
 

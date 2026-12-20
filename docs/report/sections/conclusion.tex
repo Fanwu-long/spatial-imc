@@ -1,8 +1,9 @@
 We presented a controlled \NumDatasets{}-collection (\NumImages{}-image, \NumClusters{}-cluster) study evaluating
 incremental bundle adjustment against feed-forward 3D foundation models under a shared match-graph partition. Three
 conclusions follow directly from Table~\ref{tab:main}: (1)~pruned deterministic bundle adjustment (\textbf{Clean BA},
-\MacroCleanBA{}) remains the strongest deployable baseline, while unpartitioned naive DA3 collapses to \MacroNaive{}
-(\MacroNaiveRan{} on the \NumNaiveRan{} collections within 12\,GB VRAM) and partitioned DA3 reaches \MacroFM{};
+\MacroCleanBA{}) remains the strongest deployable baseline, while E09 V3 naive DA3 collapses to \MacroNaive{}
+(7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError; \NumNaiveRan{}/13 ok mean
+\MacroNaiveRan{}), E10 chunked DA3 reaches \MacroChunkedDA{}, and partitioned DA3 reaches \MacroFM{};
 (2)~per-cluster routing (\MacroRouter{} vs.\ Clean BA \MacroCleanBA{}, paired 95\% CI [\RouterVsCleanLo{},
 \RouterVsCleanHi{}]) acts specifically as a fallback when BA collapses completely (\texttt{stairs}:
 $1.10\rightarrow10.89$, accounting for 100\% of the \RouterVsBAPartDelta{} gain over same-partition always-BA
@@ -11,6 +12,6 @@ $1.10\rightarrow10.89$, accounting for 100\% of the \RouterVsBAPartDelta{} gain 
 single-thread determinism auditing ($t=1$), paired bootstrap CIs, and a content-verifying experiment gate that turns
 reconstruction benchmarks into reproducible, falsifiable engineering artifacts.
 
-Future work should replace center-cropping with aspect-bucketed DA3 batching, address over-fragmentation in spectral
-bisection via verified Sim(3) re-merging, and evaluate global SfM (GLOMAP) as a third candidate backend under the same
-dual-candidate protocol.
+Future work should address over-fragmentation in spectral bisection via verified Sim(3) re-merging and build a joint
+three-backend gate combining incremental BA, global SfM (E10 shows E09-partitioned GLOMAP~1.2.0 reaches 44.18 macro and
+beats Clean BA on \texttt{church}: 60.70 vs.\ 53.02), and feed-forward DA3 under the same protocol.

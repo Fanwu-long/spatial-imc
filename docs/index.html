@@ -84,7 +84,7 @@ footer{max-width:720px;margin:64px auto 40px;padding-top:20px;border-top:1px sol
 
 <section class="col" id="findings"><h2>What we found</h2>
 <ul class="findings">
-<li><b>Clean BA remains the strongest deployable baseline.</b> Unpartitioned naive DA3 scores 4.8 macro IMC25 (7.76 across the 8 collections within 12&nbsp;GB VRAM) and partitioned DA3 23.1, compared with COLMAP SIFT at 51.5, unpruned ALIKED+LG BA at 57.9, and Clean BA at 59.4.</li>
+<li><b>Clean BA remains the strongest deployable baseline.</b> E09 V3 naive DA3 scores 4.8 (13 sets, 7 zeros = 5 OOM-skipped + 2 host MemoryError; 6/13 ok mean 10.35); configuration-aligned chunked DA3 (E10) scores 15.76 and partitioned DA3 23.1, compared with COLMAP SIFT at 51.5, unpruned ALIKED+LG BA at 57.9, and Clean BA at 59.4.</li>
 <li><b>Routing is a collapse fallback, not a macro win over Clean BA.</b> Router scores 58.5 versus Clean BA 59.4 (paired 95% CI [-3.50, +1.48], spanning zero; vs. unpruned BA: [-6.67, +8.18]). Its entire +0.75 gain over same-partition always-BA (57.7) comes from <code>stairs</code> (1.10 &rarr; 10.89).</li>
 <li><b>The rule is bimodal and nearly matches the oracle.</b> Across 75 clusters, 56 have registration ratio 1.0, 9 have 0.0, and 10 are partial; thresholds (0.4, 0) and (0.4, 200) both yield 58.4675 (<code>min_pts</code> is inactive). Router (58.5) agrees with the oracle (58.8) on 74/75 (98.7%, mean regret 0.37 vs. Clean BA 59.4, CI [-3.50, +1.48]); the single disagreement is <code>church</code> (size 50, ratio 0.94, 7,412 pts, oracle prefers DA3, regret 4.85).</li>
 <li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every number here uses one thread.</li>

@@ -37,9 +37,9 @@ routing policy—including an exhaustive/greedy oracle (\MacroOracle{})—exactl
 IMC25 metric. Across \NumClusters{} clusters, the router agrees with the oracle on 74/75 (\RuleAgreement\%, mean regret
 \MeanRegret{}, single disagreement on \texttt{church}: size~50, ratio~0.94, 7{,}412 pts, regret~\MaxRegret{}), while
 improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta{} entirely from \texttt{stairs}.
-Unpartitioned naive DA3 scores \MacroNaive{} (\MacroNaiveRan{} on the \NumNaiveRan{} collections within the 12\,GB
-VRAM budget) and partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA
-\MacroBA{}. We report negative results openly, audit BA non-determinism, and ship a content-verifying experiment gate
+E09 V3 naive DA3 scores \MacroNaive{} (13 sets, 7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError;
+\NumNaiveRan{}/13 ok mean \MacroNaiveRan{}), configuration-aligned chunked DA3 (E10) scores \MacroChunkedDA{}, and
+partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. We report negative results openly, audit BA non-determinism, and ship a content-verifying experiment gate
 so every number is regenerable from the repository.
 \end{abstract}
 
