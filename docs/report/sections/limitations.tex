@@ -1,0 +1,17 @@
+\begin{itemize}
+\item \textbf{Pose-only benchmark metric.} IMC25 scores camera poses and clustering only; dense geometry produced by
+pose-conditioned DA3 on BA-routed clusters does not affect the benchmark score. Downstream 3DGS evaluation partially
+bridges this gap on \GsplatNumScenes{} multi-scene collections, not all \NumDatasets{}.
+\item \textbf{Monotone pruner capacity.} Because non-negativity zeroed out appearance and matcher-confidence weights
+under collinearity, the shipped pruner effectively relies on five geometric and topological features. On the subset
+of collections with at least 30 true cross-scene edges, leave-one-dataset-out ROC-AUC drops sharply relative to
+pooled ROC-AUC, and over-pruning remains a real risk on dense single-landmark graphs.
+\item \textbf{DA3 mixed-aspect cropping.} When portrait and landscape views appear inside the same cluster batch,
+DA3 center-crops all images to the smallest common frame, discarding border context and hurting unposed pose
+accuracy relative to aspect-homogeneous batches.
+\item \textbf{Single-batch VRAM limit.} On collections exceeding 128 images (\NumNaiveSkipped{} of \NumDatasets{}),
+unpartitioned DA3 exceeds a 12\,GB laptop GPU budget and is marked \texttt{OOM}$^*$ rather than silently fallen back
+to slow CPU execution.
+\item \textbf{Scope of baselines.} Beyond COLMAP SIFT and unpruned ALIKED+LightGlue BA, we did not benchmark global
+SfM (e.g., GLOMAP~\cite{glomap}) or alternative learned matchers.
+\end{itemize}

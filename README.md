@@ -6,13 +6,17 @@
 
 **Depth Anything 3 (ICLR 2026)** · **Monotone LODO Two-Pass Clean BA** · **CGRSB Spectral Bisection** · **RANSAC Sim(3) Submap Fusion** · **FastAPI / Redis / S3 Service**
 
-**English** | [简体中文](README_zh.md) | [**Interactive 3D & Video Showcase**](https://fanwu-long.github.io/spatial-imc/) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
+**English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Version](https://img.shields.io/badge/version-v3.8.1-0ea5e9)
+![Version](https://img.shields.io/badge/version-v3.9-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20valid%20%7C%20E07%E2%80%93E08%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-10%2F10%20valid%20%7C%20E07%E2%80%93E09%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
+
+<br/>
+
+> **New in v3.9 — *When to Trust Bundle Adjustment?*** Controlled 13-dataset (1,945-image, 75-cluster) routing study (`E09`) + 3-scene official `gsplat 1.5.3` slow 12s side-by-side 3DGS comparisons (`E08b`) + compiled 5-page LaTeX technical report: **Naive DA3 `4.78` → Partition+DA3 `23.06` (`4.82×`), SIFT `51.55`, Unpruned BA `57.94`, Clean BA `59.41`, Router `58.47` vs. Oracle `58.84` (`98.7%` cluster agreement, mean regret `0.37`).** Read the [PDF report](docs/report/spatial_imc_report.pdf) or explore the [project page](https://fanwu-long.github.io/spatial-imc/).
 
 <br/>
 

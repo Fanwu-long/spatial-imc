@@ -1,591 +1,192 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Spatial-IMC: Multi-scene 3D reconstruction with graph-partitioned Depth Anything 3 (ICLR 2026), CGRSB spectral bisection, 13-dataset (1,945-image) benchmark, and FastAPI .PLY export." />
-  <meta property="og:title" content="Spatial-IMC · Multi-Scene 3D Reconstruction Showcase" />
-  <meta property="og:description" content="Interactive 3D point cloud inspector, 720p comparison videos, real GPU VRAM/latency scaling, and downloadable .PLY sample." />
-  <meta property="og:image" content="https://fanwu-long.github.io/spatial-imc/assets/imc_studio_cover.png" />
-  <title>Spatial-IMC · 三维重建工程交互展示台 | Interactive 3D &amp; Video Showcase</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --surface: #131924;
-      --surface2: #192130;
-      --border: #273247;
-      --text: #e6edf3;
-      --muted: #93a1b5;
-      --accent: #38bdf8;
-      --green: #34d399;
-      --red: #f87171;
-      --amber: #fbbf24;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .topbar {
-      position: sticky; top: 0; z-index: 50;
-      background: rgba(11, 15, 23, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
-      max-width: 1240px; margin: 0 auto; padding: 12px 20px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: baseline; gap: 10px; }
-    .brand h1 { font-size: 1.25rem; font-weight: 700; }
-    .brand span { color: var(--muted); font-size: 0.85rem; }
-    .nav-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.88rem; }
-    .nav-links a { color: #c9d1d9; }
-    .nav-links a:hover { color: #fff; text-decoration: none; }
-    .nav-actions { display: flex; gap: 8px; align-items: center; }
-
-    .container { max-width: 1240px; margin: 0 auto; padding: 26px 20px 64px; }
-    .pill-btn {
-      background: var(--surface2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 6px 13px; font-size: 0.85rem; cursor: pointer;
-      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .pill-btn:hover { border-color: var(--accent); color: #fff; text-decoration: none; }
-    .pill-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; font-weight: 600; }
-    .pill-btn.primary { background: #0f766e; border-color: #14b8a6; color: #fff; font-weight: 600; }
-    .pill-btn.primary:hover { background: #0d9488; }
-
-    .hero {
-      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-      border: 1px solid var(--border); border-radius: 16px;
-      padding: 26px; margin-bottom: 24px;
-    }
-    .hero h2 { font-size: 1.65rem; font-weight: 700; margin-bottom: 8px; }
-    .hero p { color: #c9d1d9; max-width: 920px; font-size: 0.97rem; }
-
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px; margin-top: 18px;
-    }
-    .kpi-card {
-      background: rgba(19, 25, 36, 0.9); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px 16px;
-    }
-    .kpi-val { font-size: 1.48rem; font-weight: 700; color: var(--green); }
-    .kpi-val.cyan { color: var(--accent); }
-    .kpi-val.amber { color: var(--amber); }
-    .kpi-lbl { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
-
-    .section {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 22px; margin-bottom: 24px;
-    }
-    .section-head {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
-    }
-    .section h2 { font-size: 1.22rem; color: #fff; }
-    .section p { color: #c9d1d9; margin-bottom: 12px; font-size: 0.93rem; }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    /* Video Cinema */
-    .video-frame {
-      background: #070a10; border: 1px solid var(--border);
-      border-radius: 12px; overflow: hidden;
-    }
-    video { display: block; width: 100%; max-height: 620px; background: #070a10; }
-    .video-caption {
-      padding: 12px 16px; background: #0e1420; border-top: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      font-size: 0.88rem; color: #c9d1d9;
-    }
-
-    /* Interactive 3D Split Viewer */
-    .split-canvases { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 820px) { .split-canvases { grid-template-columns: 1fr; } }
-    .canvas-box {
-      background: #070a10; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--border);
-    }
-    .canvas-box.bad { border-color: rgba(248, 113, 113, 0.72); }
-    .canvas-box.good { border-color: rgba(52, 211, 153, 0.78); }
-    .canvas-top {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 9px 14px; background: rgba(19, 25, 36, 0.94);
-      border-bottom: 1px solid var(--border); font-size: 0.85rem; font-weight: 600;
-    }
-    .canvas-top.bad span:first-child { color: var(--red); }
-    .canvas-top.good span:first-child { color: var(--green); }
-    canvas { display: block; width: 100%; height: 370px; cursor: grab; touch-action: none; }
-    canvas:active { cursor: grabbing; }
-    .canvas-metrics {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-      padding: 10px 12px; background: #0d121c; border-top: 1px solid var(--border);
-      font-size: 0.79rem; text-align: center;
-    }
-    .canvas-metrics b { display: block; font-size: 0.90rem; color: var(--text); }
-    .canvas-metrics span { color: var(--muted); }
-    .viewer-toolbar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
-      font-size: 0.85rem; color: var(--muted);
-    }
-    .slider-wrap { display: inline-flex; align-items: center; gap: 8px; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-top: 10px; }
-    .mini-card {
-      background: var(--surface2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 15px;
-    }
-    .mini-card h3 { font-size: 0.96rem; color: var(--accent); margin-bottom: 6px; }
-    .mini-card p, .mini-card code { font-size: 0.86rem; color: #c9d1d9; margin: 0; }
-    .fig { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 12px; }
-    pre {
-      background: #0a0e16; border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px 16px; overflow-x: auto; font-size: 0.84rem; color: #d2e3fc; margin-top: 10px;
-    }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.86rem; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; }
-    th:first-child, td:first-child { text-align: left; }
-    th { color: var(--muted); font-weight: 600; background: #101622; }
-    tr.highlight td { background: rgba(52, 211, 153, 0.08); font-weight: 600; }
-
-    .portfolio-bar {
-      display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
-      margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--border);
-    }
-    footer { text-align: center; color: var(--muted); font-size: 0.84rem; margin-top: 18px; }
-  </style>
-</head>
-<body>
-<nav class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <h1>Spatial-IMC</h1>
-      <span data-i18n="nav_sub">多场景三维重建工程展示台</span>
-    </div>
-    <div class="nav-links">
-      <a href="#videos" data-i18n="nav_vid">实测视频</a>
-      <a href="#inspector" data-i18n="nav_3d">交互式 3D</a>
-      <a href="#systems" data-i18n="nav_sys">系统性能与 API</a>
-      <a href="#benchmark" data-i18n="nav_bench">13 场景基准</a>
-    </div>
-    <div class="nav-actions">
-      <button id="btnZh" class="pill-btn active" onclick="setLang('zh')">简体中文</button>
-      <button id="btnEn" class="pill-btn" onclick="setLang('en')">English</button>
-      <a class="pill-btn" href="https://github.com/Fanwu-long/spatial-imc" target="_blank">GitHub ↗</a>
-    </div>
-  </div>
-</nav>
-
-<div class="container">
-  <!-- Hero -->
-  <section class="hero">
-    <h2 data-i18n="hero_title">输入无序多场景照片，自动拆纯场景并输出稠密彩色三维点云与相机位姿</h2>
-    <p data-i18n="hero_desc">
-      面向真实工程场景中的无序混杂照片（多地标混合、相似物体干扰、离群废片与弱纹理白墙室内），结合 DINOv2+ALIKED+LightGlue 几何图切分、CGRSB 置信度谱二分与 Depth Anything 3 (ICLR 2026) 位姿条件稠密重建，提供 FastAPI 服务、Docker 部署与标准 .PLY / cameras.json 导出。
-    </p>
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-val">47.48</div>
-        <div class="kpi-lbl" data-i18n="kpi1">v3.8.0 统一单入口 4 场景 IMC25（E07 · 超 COLMAP +5.56 / ALIKED+LG +3.68）</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val cyan">19.8M raw pts</div>
-        <div class="kpi-lbl" data-i18n="kpi2">4 场景原始稠密点（真实表面法线 · 12.25s DA3 前向 · 峰值 ≤3.89 GB）</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val amber">0.00 → 10.89</div>
-        <div class="kpi-lbl" data-i18n="kpi3">弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-val">86 Tests · 8/8 Gate</div>
-        <div class="kpi-lbl" data-i18n="kpi4">单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 真实 3DGS 闭环</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Section 1: HD Video Showcase Theater -->
-  <section class="section" id="videos">
-    <div class="section-head">
-      <h2 data-i18n="vid_title">1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）</h2>
-      <div class="controls">
-        <button class="pill-btn active" id="vbtn-ets" onclick="selectVideo('ets')" data-i18n="vtab_ets">ETs 多场景混合 (22图)</button>
-        <button class="pill-btn" id="vbtn-stairs" onclick="selectVideo('stairs')" data-i18n="vtab_stairs">stairs 弱纹理救活 (51图)</button>
-        <button class="pill-btn" id="vbtn-church" onclick="selectVideo('church')" data-i18n="vtab_church">church+theater 多地标 (76图)</button>
-      </div>
-    </div>
-    <div class="video-frame">
-      <video id="demoVideo" controls autoplay loop muted playsinline poster="assets/video_card_ets.png">
-        <source id="demoVideoSrc" src="media/demo_ets_hybrid.mp4" type="video/mp4" />
-      </video>
-      <div class="video-caption">
-        <span id="videoCaption">ETs（22图）：原生 DA3 混拍崩塌（E07 无 CGRSB 对照 3.68）；v3.8.0 统一流水线保留 10+9 双簇（57.53 · RRA@5=100% · 0.30°），端到端 16.9s（DA3 前向 2.27s）。</span>
-        <a class="pill-btn primary" href="data/ets_hybrid_sample.ply" download data-i18n="dl_ply">⬇ 下载真实 .PLY 点云样本</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Section 2: Interactive Real 3D Point Cloud Inspector -->
-  <section class="section" id="inspector">
-    <div class="section-head">
-      <h2 data-i18n="viewer_title">2. 在线交互式真实三维点云检查器（拖拽旋转 · 滚轮缩放）</h2>
-      <div class="controls">
-        <button class="pill-btn active" id="sc-ETs" onclick="selectScene('ETs')">ETs (22)</button>
-        <button class="pill-btn" id="sc-stairs" onclick="selectScene('stairs')">stairs (51)</button>
-        <button class="pill-btn" id="sc-church_theater" onclick="selectScene('church_theater')">church+theater (76)</button>
-        <button class="pill-btn active" id="btnSpin" onclick="toggleSpin()" data-i18n="spin_on">自动旋转: 开</button>
-        <button class="pill-btn active" id="btnCams" onclick="toggleCams()" data-i18n="cams_on">相机点: 开</button>
-        <button class="pill-btn" onclick="resetView()" data-i18n="reset_view">重置视角</button>
-      </div>
-    </div>
-
-    <div class="split-canvases">
-      <div class="canvas-box bad">
-        <div class="canvas-top bad">
-          <span id="beforeLabel">BEFORE</span>
-          <span data-i18n="badge_before">现有方案失效</span>
-        </div>
-        <canvas id="canvasBefore" aria-label="Before baseline 3D point cloud canvas"></canvas>
-        <div class="canvas-metrics" id="metricsBefore"></div>
-      </div>
-
-      <div class="canvas-box good">
-        <div class="canvas-top good">
-          <span id="afterLabel">AFTER</span>
-          <span data-i18n="badge_after">Spatial-IMC 输出</span>
-        </div>
-        <canvas id="canvasAfter" aria-label="After Spatial-IMC 3D point cloud canvas"></canvas>
-        <div class="canvas-metrics" id="metricsAfter"></div>
-      </div>
-    </div>
-    <div class="viewer-toolbar">
-      <span data-i18n="viewer_hint">左右画布同步联动：按住左键拖拽可 360° 自由观察，滚轮缩放。所有坐标与颜色均来自真实 GPU 重建导出。</span>
-      <label class="slider-wrap">
-        <span data-i18n="pt_size">点云大小</span>
-        <input type="range" id="ptSlider" min="1" max="4" step="0.5" value="2" oninput="ptScale=parseFloat(this.value)" />
-      </label>
-    </div>
-  </section>
-
-  <!-- Section 3: Systems Profiling, Engineering Architecture & API -->
-  <section class="section" id="systems">
-    <h2 data-i18n="sys_title">3. 系统性能剖析（显存 / 延迟扩展性）与生产级工程部署</h2>
-    <p data-i18n="sys_desc">
-      在真实多图输入下，前馈三维模型的全局注意力显存与延迟会随图像数 N 急剧上升。我们的图切分模块在推理前将大集合拆为有界纯场景子图，实测在 76 张实拍图上大幅降低端到端延迟与峰值显存，可直接通过 FastAPI REST API 或 Docker 一键部署。
-    </p>
-    <img class="fig" src="assets/system_profile_scaling.png" alt="GPU Latency and VRAM Scaling Profile" />
-    <img class="fig" src="assets/architecture_v35_pipeline.png" alt="System Architecture" />
-
-    <div class="grid-3">
-      <div class="mini-card">
-        <h3>REST API Endpoints</h3>
-        <p><code>POST /api/reconstruct</code><br/><code>GET /api/jobs/{id}</code><br/><code>GET /api/jobs/{id}/export.ply</code><br/><code>GET /api/system/profile</code></p>
-      </div>
-      <div class="mini-card">
-        <h3 data-i18n="eng_c2_t">CGRSB（BA 失效时兜底切分器）</h3>
-        <p data-i18n="eng_c2_p">仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。</p>
-      </div>
-      <div class="mini-card">
-        <h3 data-i18n="eng_c3_t">端到端工程保障</h3>
-        <p data-i18n="eng_c3_p">内置 scripts/run_ci.py（86 项测试含 gradcheck / 混沌测试 + 8/8 Spec Gate + E07/E08 SHA-256 校验），支持 Redis 租约队列与 fail-closed Docker。</p>
-      </div>
-    </div>
-
-    <h3 style="margin:20px 0 10px; font-size:1.05rem; color:#fff;">真实混拍 → 3DGS 端到端闭环（E08 · <code>imc2023_haiper</code> 54 张混拍）</h3>
-    <img class="fig" src="assets/real_3dgs_fountain_compare.png" alt="Real End-to-End 3DGS Fountain Comparison" />
-    <div class="video-frame" style="margin-bottom:14px;">
-      <video controls loop muted playsinline poster="assets/real_3dgs_fountain_compare.png" style="max-height:460px; margin:0 auto;">
-        <source src="media/demo_fountain_3dgs.mp4" type="video/mp4" />
-      </video>
-      <div class="video-caption">
-        <span>Spatial-IMC 自动隔离 23/23 纯 <code>fountain</code>（purity=1.00）→ 14k 各向异性 3DGS：留出 <code>fountain</code> <b>PSNR 13.46 dB / SSIM 0.3930</b>（未分区混拍 11.32 dB / 0.1967，<b>+2.14 dB · 2.00× SSIM</b>）。</span>
-        <a class="pill-btn primary" href="assets/fountain_3dgs_flythrough.gif" download>⬇ 下载环绕 GIF</a>
-      </div>
-    </div>
-
-    <pre><code># One-command local launch or Docker deployment
-pip install -e ".[web]" && spatial-imc serve --host 127.0.0.1 --port 8080
-# Or via Docker Compose:
-docker compose up --build</code></pre>
-  </section>
-
-  <!-- Section 4: Full 13-Scene Benchmark & CGRSB Proof -->
-  <section class="section" id="benchmark">
-    <h2 data-i18n="bench_title">4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证</h2>
-    <img class="fig" src="assets/cluster_13scenes_lodo.png" alt="13-Dataset Full Benchmark" />
-    <img class="fig" src="assets/cgrsb_visual_proof.png" alt="CGRSB Proof" />
-    <img class="fig" src="assets/overview_input_output.png" alt="Input Failure Output Overview" />
-  </section>
-
-  <!-- Portfolio Switcher -->
-  <div class="portfolio-bar">
-    <a class="pill-btn active" href="https://fanwu-long.github.io/spatial-imc/">Spatial-IMC (3D Engineering)</a>
-    <a class="pill-btn" href="https://fanwu-long.github.io/roboworld-worldnav/">RoboWorld WorldNav (Embodied Nav)</a>
-    <a class="pill-btn" href="https://fanwu-long.github.io/name-that-llm/">Name That LLM (Kaggle Forensics)</a>
-    <a class="pill-btn" href="https://fanwu-long.github.io/spatial-gga/">Spatial-GGA (20 FPS Agent SDK)</a>
-  </div>
-  <footer>
-    Spatial-IMC · <a href="https://github.com/Fanwu-long/spatial-imc">github.com/Fanwu-long/spatial-imc</a>
-  </footer>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When to Trust Bundle Adjustment? | Spatial-IMC</title>
+<meta name="description" content="A controlled 13-collection study of routing between incremental SfM and feed-forward 3D foundation models on unordered multi-scene photo collections.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--surface:#f5f6f8;--ink:#14171c;--muted:#566070;--rule:#e3e6eb;--accent:#1d4ed8;--warn:#b45309;
+--serif:"Newsreader",Georgia,serif;--sans:"Inter",-apple-system,"Segoe UI",system-ui,sans-serif;
+--t-body:1.0625rem;--t-sm:0.9375rem;--t-h2:1.75rem}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--t-body);line-height:1.65;
+-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.bar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(8px);
+border-bottom:1px solid transparent;transition:border-color 180ms cubic-bezier(.22,1,.36,1)}
+header.bar.scrolled{border-bottom-color:var(--rule)}
+.bar-in{max-width:1120px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-family:var(--serif);font-size:1.3rem;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.bar nav{display:flex;gap:22px;font-size:var(--t-sm)}.bar nav a{color:var(--muted)}.bar nav a:hover{color:var(--ink);text-decoration:none}
+main{padding:0 28px}
+.title{max-width:980px;margin:64px auto 36px;text-align:center}
+.title h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.6rem,5.6vw,4.4rem);line-height:1.02;letter-spacing:-.03em;margin:0 0 18px}
+.title .sub{font-size:1.2rem;color:var(--muted);max-width:760px;margin:0 auto 22px;line-height:1.5}
+.title .who{font-size:var(--t-body);margin:0 0 26px}
+.actions{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap;font-size:var(--t-sm)}
+.btn{display:inline-block;background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-weight:600;
+transition:background-color 160ms cubic-bezier(.22,1,.36,1)}.btn:hover{background:#2b3340;text-decoration:none}
+figure{margin:0}
+.wide{max-width:1120px;margin:0 auto}
+.col{max-width:720px;margin:0 auto}
+.teaser{margin:28px auto 8px}.teaser img{width:100%;display:block;border-radius:6px}
+figcaption{font-size:var(--t-sm);color:var(--muted);margin-top:10px;line-height:1.55}
+section{padding:56px 0 8px}
+h2{font-family:var(--serif);font-weight:600;font-size:var(--t-h2);letter-spacing:-.015em;line-height:1.2;margin:0 0 16px}
+h3{font-size:var(--t-body);font-weight:650;margin:28px 0 8px}
+p{margin:0 0 16px}
+.abstract{font-size:var(--t-body)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
+.pair img,.wide img.fig{width:100%;display:block;border-radius:6px;background:var(--surface)}
+.findings{list-style:none;padding:0;margin:8px 0 0}
+.findings li{padding:14px 0;border-top:1px solid var(--rule)}
+.findings li:last-child{border-bottom:1px solid var(--rule)}
+.findings b{font-weight:650}
+.tbl-wrap{overflow-x:auto;margin:20px 0 8px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:var(--t-sm);white-space:nowrap}
+th,td{padding:8px 12px;text-align:right}th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;border-bottom:1px solid var(--rule);color:var(--ink)}
+tbody tr+tr td{border-top:1px solid var(--surface)}
+td.best{font-weight:700}td.or{color:var(--muted)}
+tfoot td{border-top:1px solid var(--rule);font-weight:600}
+.compare{position:relative;overflow:hidden;border-radius:6px;user-select:none;background:var(--surface);aspect-ratio:var(--ar,4/3)}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.compare .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.compare .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.compare .lab{position:absolute;bottom:10px;font-size:var(--t-sm);color:#fff;background:rgba(20,23,28,.6);padding:3px 9px;border-radius:4px}
+.compare .l{left:10px}.compare .r{right:10px}
+video{width:100%;display:block;border-radius:6px;background:var(--surface)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;padding:3px;margin:6px 0 14px;font-size:var(--t-sm)}
+.seg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;color:var(--muted);transition:background-color 160ms cubic-bezier(.22,1,.36,1),color 160ms cubic-bezier(.22,1,.36,1)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+pre{background:var(--surface);padding:16px 18px;border-radius:6px;overflow-x:auto;font-size:var(--t-sm);line-height:1.5}
+code{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:.92em}
+footer{max-width:720px;margin:64px auto 40px;padding-top:20px;border-top:1px solid var(--rule);font-size:var(--t-sm);color:var(--muted)}
+@media (max-width:820px){.pair{grid-template-columns:1fr}.bar nav{display:none}.title{margin-top:40px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header class="bar"><div class="bar-in"><a class="brand" href="#">Spatial-IMC</a>
+<nav><a href="#findings">Findings</a><a href="#method">Method</a><a href="#results">Results</a><a href="#rendering">Rendering</a><a href="#system">System</a><a href="report/spatial_imc_report.pdf">Report</a></nav></div></header>
+<main>
+<div class="title">
+<h1>When to trust bundle adjustment?</h1>
+<p class="sub">Routing between incremental SfM and feed-forward 3D foundation models for unordered photo collections that mix several scenes.</p>
+<p class="who">Fanwu Long</p>
+<div class="actions"><a class="btn" href="report/spatial_imc_report.pdf">Read the technical report</a>
+<a href="https://github.com/Fanwu-long/spatial-imc">Code</a><a href="https://github.com/Fanwu-long/spatial-imc/tree/main/benchmarks/routing_study">Raw results</a><a href="#cite">Cite</a></div>
 </div>
+<figure class="wide teaser"><img src="report/figures/fig_teaser_imc2023_haiper.png" alt="Unordered input photos and the clusters recovered by the pipeline">
+<figcaption>Real output on <code>imc2023_haiper</code>: 54 shuffled photos of three places are separated into clusters before any 3D reasoning, and each cluster is routed to bundle adjustment or to the foundation model.</figcaption></figure>
 
+<section class="col" id="abstract"><h2>Summary</h2>
+<p class="abstract">Classical SfM is precise when it works and registers nothing when it does not. Feed-forward 3D models always return an answer, including a confidently wrong one when the input mixes scenes. We measure, on 13 IMC25 collections (1,945 images), how much each paradigm is worth and how close a simple router gets to the best possible per-cluster choice. For every cluster we cache both a bundle-adjusted and a Depth Anything 3 pose hypothesis, so every policy, including an exhaustive oracle, is scored exactly with the official metric.</p></section>
+
+<section class="col" id="findings"><h2>What we found</h2>
+<ul class="findings">
+<li><b>Feed-forward models fail on mixed input.</b> Running Depth Anything 3 on whole collections scores 4.8 macro IMC25. Partitioning first lifts it to 23.1, still far below bundle adjustment at 57.9.</li>
+<li><b>Routing helps only where BA collapses.</b> The router reaches 58.5 (paired 95% interval of the gain over plain BA: -6.67 to +8.18). The oracle bound on the same partition is 58.8.</li>
+<li><b>A two-number rule is almost optimal.</b> Registration ratio and sparse support pick the oracle's choice on 99% of 75 clusters; mean regret is 0.37 points.</li>
+<li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every number here uses one thread.</li>
+</ul></section>
+
+<section class="wide" id="method"><div class="col"><h2>Method</h2>
+<p>A verified match graph is pruned by a logistic model whose weights are constrained to be non-negative, so more geometric evidence never lowers an edge's score. The graph is cut into clusters at weak bridges. For each cluster the router checks how many views a valid BA model registered and how much sparse structure supports it; reliable clusters keep their BA poses and are densified by pose-conditioned DA3, the rest fall back to unposed DA3.</p></div>
+<figure><img class="fig" src="report/figures/fig_method.png" alt="Pipeline diagram"></figure></section>
+
+<section class="wide" id="results"><div class="col"><h2>Results on 13 collections</h2>
+<p>IMC25 score (higher is better), sorted by collection size. All BA runs are deterministic. Bold marks the best deployable method; the oracle column is an upper bound, not a method.</p></div>
+<div class="tbl-wrap"><table><thead><tr><th>Collection</th><th>Images</th><th>COLMAP SIFT</th><th>ALIKED+LG BA</th><th>Clean BA</th><th>Naive DA3</th><th>Partition + DA3</th><th>Router</th><th>Oracle</th></tr></thead><tbody><tr><td>ETs</td><td>22</td><td class="best">64.9</td><td class="">63.2</td><td class="">63.2</td><td class="">3.7</td><td class="">3.7</td><td class="">63.2</td><td class="or">63.2</td></tr><tr><td>stairs</td><td>51</td><td class="">0.0</td><td class="">0.0</td><td class="">1.1</td><td class="">0.0</td><td class="best">10.9</td><td class="best">10.9</td><td class="or">10.9</td></tr><tr><td>haiper</td><td>54</td><td class="">58.3</td><td class="best">61.1</td><td class="">57.7</td><td class="">7.8</td><td class="">25.7</td><td class="">57.7</td><td class="or">57.7</td></tr><tr><td>theater + church</td><td>76</td><td class="">44.4</td><td class="best">54.9</td><td class="">53.0</td><td class="">15.7</td><td class="">44.0</td><td class="">53.0</td><td class="or">57.9</td></tr><tr><td>dioscuri + baalshamin</td><td>138</td><td class="">68.5</td><td class="best">76.6</td><td class="">75.5</td><td class="">18.6</td><td class="">36.4</td><td class="">72.6</td><td class="or">72.6</td></tr><tr><td>fbk_vineyard</td><td>163</td><td class="">0.6</td><td class="">34.6</td><td class="best">54.9</td><td class="">11.5</td><td class="">14.7</td><td class="">54.6</td><td class="or">54.6</td></tr><tr><td>sanmarco + grandplace</td><td>168</td><td class="">81.0</td><td class="">83.2</td><td class="best">84.2</td><td class="or" title="Exceeds single-batch 12 GB VRAM budget (N &gt; 128)">OOM*</td><td class="">19.5</td><td class="best">84.2</td><td class="or">84.2</td></tr><tr><td>amy_gardens</td><td>200</td><td class="">8.7</td><td class="best">23.1</td><td class="">15.7</td><td class="">4.7</td><td class="">7.1</td><td class="">10.3</td><td class="or">10.3</td></tr><tr><td>stpeters + stpauls</td><td>200</td><td class="">84.5</td><td class="">61.5</td><td class="best">89.2</td><td class="or" title="Exceeds single-batch 12 GB VRAM budget (N &gt; 128)">OOM*</td><td class="">32.9</td><td class="best">89.2</td><td class="or">89.2</td></tr><tr><td>heritage</td><td>209</td><td class="best">76.4</td><td class="">55.0</td><td class="">56.1</td><td class="">0.0</td><td class="">3.9</td><td class="">55.0</td><td class="or">55.0</td></tr><tr><td>lizard_pond</td><td>214</td><td class="">14.6</td><td class="best">61.8</td><td class="">43.8</td><td class="or" title="Exceeds single-batch 12 GB VRAM budget (N &gt; 128)">OOM*</td><td class="">22.9</td><td class="">31.5</td><td class="or">31.5</td></tr><tr><td>brandenburg + british + buckingham</td><td>225</td><td class="">80.5</td><td class="best">87.1</td><td class="">86.9</td><td class="or" title="Exceeds single-batch 12 GB VRAM budget (N &gt; 128)">OOM*</td><td class="">36.5</td><td class="">86.9</td><td class="or">86.9</td></tr><tr><td>sacrecoeur + trevi + tajmahal</td><td>225</td><td class="">87.4</td><td class="best">91.0</td><td class="">91.0</td><td class="or" title="Exceeds single-batch 12 GB VRAM budget (N &gt; 128)">OOM*</td><td class="">41.6</td><td class="">91.0</td><td class="or">91.0</td></tr></tbody><tfoot><tr><td>Macro mean</td><td>1,945</td><td>51.5</td><td>57.9</td><td>59.4</td><td>4.8</td><td>23.1</td><td>58.5</td><td>58.8</td></tr></tfoot></table></div>
+<p style="font-size:var(--t-sm);color:var(--muted);margin-top:6px"><sup>*</sup> <code>OOM*</code> indicates collections with more than 128 images that exceed the single-batch 12&nbsp;GB VRAM budget for unpartitioned Depth Anything 3; they contribute 0.0 to the macro mean.</p>
+<figure><img class="fig" src="report/figures/fig_main_results.png" alt="Per-collection scores"></figure>
+<div class="pair">
+<figure><img src="report/figures/fig_threshold_sweep.png" alt="Router threshold sweep"><figcaption>Macro IMC25 as a function of the two router thresholds. The outlined cell is the default rule.</figcaption></figure>
+<figure><img src="report/figures/fig_router_space.png" alt="Router decision space"><figcaption>Every cluster in the study, placed by its two router features and coloured by the oracle's choice. Crosses are clusters where the rule disagrees with the oracle.</figcaption></figure>
+</div>
+<figure style="margin-top:28px"><img class="fig" src="report/figures/fig_partition_quality.png" alt="Partition quality"><figcaption>Partition quality against ground truth. Fragmented scenes cost clustering score no matter which reconstruction path is used.</figcaption></figure>
+<figure style="max-width:580px;margin:28px auto 0"><img class="fig" src="report/figures/fig_runtime.png" alt="Runtime"><figcaption>Bundle adjustment dominates wall time and grows with collection size; DA3 inference over all clusters stays within seconds.</figcaption></figure>
+</section>
+
+
+<section class="wide" id="rendering">
+  <div class="col">
+    <h2>Downstream 3D Gaussian Splatting (3 scenes)</h2>
+    <p>Pose benchmarks do not score rendered appearance. Across 3 distinct multi-scene IMC25 collections, we train official <code>gsplat</code> (SH degree&nbsp;2, <code>DefaultStrategy</code> densification, anisotropy regularization, 3,500&nbsp;iterations) on both the separated clean cluster and the unpartitioned mixed collection, evaluating both on the exact same held-out camera views. Across all 3 scenes, multi-scene separation lifts mean held-out PSNR from <b>11.20&nbsp;dB</b> to <b>12.96&nbsp;dB</b> (<b>+1.76&nbsp;dB</b>) and SSIM from <b>0.396</b> to <b>0.460</b>.</p>
+  </div>
+  <div class="col" style="margin-bottom:6px">
+    <div class="seg" data-seg="sbs-vid"><button type="button" aria-pressed="true" data-src="media/sbs_fountain.mp4" data-poster="assets/sbs_fountain_clean.png" data-cap="Fountain (23 views): slow 12 s side-by-side flythrough. Left: 54 mixed views (fountain + bike + chairs) (8.96 dB / SSIM 0.152). Right: Spatial-IMC clean routed (13.58 dB / SSIM 0.401)." data-clean="assets/sbs_fountain_clean.png" data-naive="assets/sbs_fountain_naive.png" data-gt="assets/sbs_fountain_gt.png" data-ar="420/560" data-lblc="Clean routed (13.6 dB)" data-lbln="Naive mixed (9.0 dB)" data-dcap="Drag to compare shared held-out view (fountain_image_000.png) under identical 3,500-iteration gsplat optimization.">Fountain (23 views)</button><button type="button" aria-pressed="false" data-src="media/sbs_church.mp4" data-poster="assets/sbs_church_clean.png" data-cap="Church (50 views): slow 12 s side-by-side flythrough. Left: 76 mixed views (church + theater) (12.81 dB / SSIM 0.546). Right: Spatial-IMC clean routed (14.31 dB / SSIM 0.551)." data-clean="assets/sbs_church_clean.png" data-naive="assets/sbs_church_naive.png" data-gt="assets/sbs_church_gt.png" data-ar="420/560" data-lblc="Clean routed (14.3 dB)" data-lbln="Naive mixed (12.8 dB)" data-dcap="Drag to compare shared held-out view (church_00004.png) under identical 3,500-iteration gsplat optimization.">Church (50 views)</button><button type="button" aria-pressed="false" data-src="media/sbs_baalshamin.mp4" data-poster="assets/sbs_baalshamin_clean.png" data-cap="Baalshamin (49 views, mixed-aspect): slow 12 s side-by-side flythrough. Left: 60 mixed views (baalshamin + dioscuri + outliers) (11.82 dB / SSIM 0.491). Right: Spatial-IMC clean routed (10.98 dB / SSIM 0.427)." data-clean="assets/sbs_baalshamin_clean.png" data-naive="assets/sbs_baalshamin_naive.png" data-gt="assets/sbs_baalshamin_gt.png" data-ar="560/388" data-lblc="Clean routed (11.0 dB)" data-lbln="Naive mixed (11.8 dB)" data-dcap="Drag to compare shared held-out view (baalshamin_182z.png) under identical 3,500-iteration gsplat optimization.">Baalshamin (49 views, mixed-aspect)</button></div>
+  </div>
+  <figure id="sbs-vid" style="max-width:1040px;margin:0 auto">
+    <video controls muted loop playsinline preload="metadata" poster="assets/sbs_fountain_clean.png" src="media/sbs_fountain.mp4"></video>
+    <figcaption id="sbs-vid-cap">Fountain (23 views): slow 12 s side-by-side flythrough. Left: 54 mixed views (fountain + bike + chairs) (8.96 dB / SSIM 0.152). Right: Spatial-IMC clean routed (13.58 dB / SSIM 0.401).</figcaption>
+  </figure>
+  <div class="pair" style="max-width:1040px;margin:28px auto 0">
+    <figure>
+      <div class="compare" id="cmp-cn" style="--ar:420/560">
+        <img src="assets/sbs_fountain_naive.png" alt="Unpartitioned naive 3DGS render">
+        <img class="top" src="assets/sbs_fountain_clean.png" alt="Spatial-IMC clean routed 3DGS render">
+        <div class="handle"></div>
+        <span class="lab l">Clean routed (13.6 dB)</span>
+        <span class="lab r">Naive mixed (9.0 dB)</span>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare clean routed vs naive mixed render">
+      </div>
+      <figcaption id="cmp-cap">Drag to compare shared held-out view (fountain_image_000.png) under identical 3,500-iteration gsplat optimization.</figcaption>
+    </figure>
+    <figure>
+      <div class="compare" id="cmp-cg" style="--ar:420/560">
+        <img src="assets/sbs_fountain_gt.png" alt="Ground truth held-out image">
+        <img class="top" src="assets/sbs_fountain_clean.png" alt="Spatial-IMC clean routed 3DGS render">
+        <div class="handle"></div>
+        <span class="lab l">Clean 3DGS</span>
+        <span class="lab r">Ground truth</span>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare clean 3DGS render vs ground truth">
+      </div>
+      <figcaption>Clean routed render against the original photograph. No post-processing or colour matching applied.</figcaption>
+    </figure>
+  </div>
+  <div style="max-width:1040px;margin:24px auto 0">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Scene</th><th>Clean (tr+te)</th><th>Naive (tr+te)</th><th>Clean PSNR / SSIM</th><th>Naive PSNR / SSIM</th><th>&Delta;PSNR</th></tr></thead>
+      <tbody><tr><td>Fountain (23 views)</td><td>20+3</td><td>51+3</td><td class="best">13.58 dB / 0.401</td><td>8.96 dB / 0.152</td><td class="best">+4.62 dB</td></tr><tr><td>Church (50 views)</td><td>47+3</td><td>73+3</td><td class="best">14.31 dB / 0.551</td><td>12.81 dB / 0.546</td><td class="best">+1.50 dB</td></tr><tr><td>Baalshamin (49 views, mixed-aspect)</td><td>46+3</td><td>57+3</td><td class="best">10.98 dB / 0.427</td><td>11.82 dB / 0.491</td><td class="best">-0.84 dB</td></tr></tbody>
+      <tfoot><tr><td>Mean (3 scenes)</td><td>&ndash;</td><td>&ndash;</td><td>12.96 dB / 0.460</td><td>11.20 dB / 0.396</td><td>+1.76 dB</td></tr></tfoot>
+    </table></div>
+  </div>
+</section>
+
+
+<section class="col" id="system"><h2>Built to be rerun</h2>
+<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate checks artifact hashes, resolves each reported metric back to the file that produced it and fails CI when an accepted result violates its own acceptance rule.</p>
+<p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
+<pre><code>git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
+pip install -e ".[all]"
+python scripts/run_smoke.py                 # synthetic end-to-end check, no data needed
+python scripts/run_routing_study.py         # full 13-collection study (needs IMC25 data)
+python scripts/make_report_figures.py       # regenerate every figure and table</code></pre></section>
+
+<section class="col" id="limits"><h2>Limitations</h2>
+<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features; on the three collections with at least thirty true cross-scene edges its ROC-AUC is only 0.61, and on <code>haiper</code> it removes 163 edges and costs 3.1 points. Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. No external SfM baseline beyond COLMAP was run.</p></section>
+
+<section class="col" id="cite"><h2>Cite</h2>
+<pre><code>@techreport{long2026spatialimc,
+  title  = {When to Trust Bundle Adjustment? Topology-Aware Routing Between
+            Incremental SfM and Feed-Forward 3D Foundation Models},
+  author = {Long, Fanwu},
+  year   = {2026},
+  url    = {https://github.com/Fanwu-long/spatial-imc}
+}</code></pre></section>
+</main>
+<footer>Spatial-IMC is MIT licensed. Third-party model licenses are listed in the repository.</footer>
 <script>
-const VIDEOS = {
-  ets: {
-    src: "media/demo_ets_hybrid.mp4",
-    zh: "ETs（22图）：原生 DA3 混拍崩塌（无 CGRSB 3.68）；v3.8.0 统一流水线保留 10+9 双簇（57.53 · RRA@5=100% · 0.30°），端到端 16.9s（DA3 前向 2.27s）。",
-    en: "ETs (22 imgs): Naive unposed DA3 collapses (3.68 without CGRSB); v3.8.0 unified pipeline keeps both 10+9 clusters (57.53, RRA@5=100%, 0.30°) in 16.9s wall (2.27s DA3 fwd)."
-  },
-  stairs: {
-    src: "media/demo_stairs_rescue.mp4",
-    zh: "stairs（51图）：COLMAP 与 ALIKED+LG 全灭（0.00）；v3.8.0 自动路由 Path B 恢复 477 万原始点（E07 统一口径 10.89 · 12.15°），端到端 21.6s。",
-    en: "stairs (51 imgs): COLMAP & ALIKED+LG collapse (0.00). v3.8.0 auto-routes Path B to recover 4.77M raw pts (E07 canonical 10.89, 12.15° med rot) in 21.6s wall."
-  },
-  church: {
-    src: "media/demo_church_theater.mp4",
-    zh: "church + theater（76图）：单调 Two-Pass Clean BA 从 54.92 提升至 63.75（+8.82 · 2/2 簇命中裁切内参补偿），端到端 157.2s（DA3 前向 3.68s）。",
-    en: "church + theater (76 imgs): Monotone Two-Pass Clean BA jumps 54.92 → 63.75 (+8.82, 2/2 clusters crop-compensated) in 157.2s wall (3.68s DA3 fwd)."
-  }
-};
-
-const I18N = {
-  zh: {
-    nav_sub: "多场景三维重建工程展示台", nav_vid: "实测视频", nav_3d: "交互式 3D", nav_sys: "系统性能与 API", nav_bench: "13 场景基准",
-    hero_title: "输入无序多场景照片，自动拆纯场景并输出稠密彩色三维点云与相机位姿",
-    hero_desc: "面向真实工程场景中的无序混杂照片（多地标混合、相似物体干扰、离群废片与弱纹理白墙室内），结合 DINOv2+ALIKED+LightGlue 几何图切分、CGRSB 置信度谱二分与 Depth Anything 3 (ICLR 2026) 位姿条件稠密重建，提供 FastAPI 服务、Docker 部署与标准 .PLY / cameras.json 导出。",
-    kpi1: "v3.8.0 统一单入口 4 场景 IMC25（E07 · 超 COLMAP +5.56 / ALIKED+LG +3.68）",
-    kpi2: "4 场景原始稠密点（真实表面法线 · 12.25s DA3 前向 · 峰值 ≤3.89 GB）",
-    kpi3: "弱纹理 stairs 自动 Path B 救活（E07 统一口径 · 12.15° 旋转误差）",
-    kpi4: "单测与 Spec Gate · Redis+S3 可扩展 · 非 root Docker · 真实 3DGS 闭环",
-    vid_title: "1. 实测 720p 三维重建对比视频（RTX 5070 Ti · 504px GPU）",
-    vtab_ets: "ETs 多场景混合 (22图)", vtab_stairs: "stairs 弱纹理救活 (51图)", vtab_church: "church+theater 多地标 (76图)",
-    dl_ply: "⬇ 下载真实 .PLY 点云样本",
-    viewer_title: "2. 在线交互式真实三维点云检查器（拖拽旋转 · 滚轮缩放）",
-    spin_on: "自动旋转: 开", spin_off: "自动旋转: 关", cams_on: "相机点: 开", cams_off: "相机点: 关", reset_view: "重置视角",
-    badge_before: "现有方案失效", badge_after: "Spatial-IMC 输出",
-    viewer_hint: "左右画布同步联动：按住左键拖拽可 360° 自由观察，滚轮缩放。所有坐标与颜色均来自真实 GPU 重建导出。",
-    pt_size: "点云大小",
-    sys_title: "3. 系统性能剖析（显存 / 延迟扩展性）与生产级工程部署",
-    sys_desc: "在真实多图输入下，前馈三维模型的全局注意力显存与延迟会随图像数 N 急剧上升。我们的图切分模块在推理前将大集合拆为有界纯场景子图，实测在 76 张实拍图上大幅降低端到端延迟与峰值显存，可直接通过 FastAPI REST API 或 Docker 一键部署。",
-    eng_c2_t: "CGRSB（BA 失效时兜底切分器）",
-    eng_c2_p: "仅在 Path B（BA 覆盖不足）或无位姿 graph_da3 模式触发：纯无位姿 ETs 消融 3.68 → 14.13（RRA@5=100%，w_conf 1.13 → 3.22）。",
-    eng_c3_t: "端到端工程保障",
-    eng_c3_p: "内置 scripts/run_ci.py（86 项测试含 gradcheck / 混沌测试 + 8/8 Spec Gate + E07/E08 SHA-256 校验），支持 Redis 租约队列与 fail-closed Docker。",
-    bench_title: "4. 全量 13 数据集（1,945 图）实测与 CGRSB 原理验证",
-    empty_msg: "0 注册相机 · 0 三维点（传统 SfM 完全崩溃）"
-  },
-  en: {
-    nav_sub: "Multi-Scene 3D Engineering Showcase", nav_vid: "Demo Videos", nav_3d: "Interactive 3D", nav_sys: "Systems & API", nav_bench: "13-Scene Bench",
-    hero_title: "Turn Unordered Multi-Scene Photo Dumps into Clean Dense 3D Point Clouds & Camera Poses",
-    hero_desc: "Separates mixed landmarks, doppelganger distractors, outliers, and textureless interiors using DINOv2+ALIKED+LightGlue graph partitioning, CGRSB spectral bisection, and Depth Anything 3 (ICLR 2026) pose-conditioned dense lifting — served via FastAPI & Docker with standard .PLY export.",
-    kpi1: "v3.8.0 unified 4-scene macro IMC25 (E07 · +5.56 vs COLMAP, +3.68 vs ALG)",
-    kpi2: "Raw dense pts across 4 scenes (true normals · 12.25s DA3 fwd · ≤3.89 GB)",
-    kpi3: "Textureless stairs auto-rescued via Path B (E07 canonical · 12.15° med rot)",
-    kpi4: "86 Test Methods · 8/8 Spec Gate · Lease Queue · Non-Root Docker",
-    vid_title: "1. 720p 3D Reconstruction Comparison Videos (RTX 5070 Ti · 504px GPU)",
-    vtab_ets: "ETs Mixed Scenes (22)", vtab_stairs: "stairs Rescue (51)", vtab_church: "church+theater (76)",
-    dl_ply: "⬇ Download Real .PLY Sample",
-    viewer_title: "2. Live Interactive 3D Point Cloud Inspector (Drag to Orbit · Scroll to Zoom)",
-    spin_on: "Auto-Spin: ON", spin_off: "Auto-Spin: OFF", cams_on: "Cameras: ON", cams_off: "Cameras: OFF", reset_view: "Reset View",
-    badge_before: "Baseline Failure", badge_after: "Spatial-IMC Output",
-    viewer_hint: "Synced dual-view orbit: drag either canvas to rotate 360°, scroll to zoom. Every point and camera is a real GPU output.",
-    pt_size: "Point Size",
-    sys_title: "3. Systems Profiling (GPU Latency & Peak VRAM Scaling) & Production Deployment",
-    sys_desc: "Unpartitioned feed-forward 3D Transformers suffer steep latency and VRAM growth with image count N. Graph partitioning bounds cluster size before GPU inference, cutting both runtime and peak VRAM while serving .PLY and cameras.json over FastAPI + Docker.",
-    eng_c2_t: "CGRSB (Fallback Purity Splitter)",
-    eng_c2_p: "Triggered only on Path B (when BA collapses) or unposed graph_da3 mode: controlled unposed ETs ablation jumps 3.68 → 14.13 (RRA@5=100%, conf 1.13 → 3.22).",
-    eng_c3_t: "Production CI & Scaling",
-    eng_c3_p: "Includes scripts/run_ci.py (86 tests incl. gradcheck & chaos + 8/8 Spec Gate w/ SHA-256 pinning), at-least-once lease queue, and fail-closed Docker.",
-    bench_title: "4. Full 13-Dataset (1,945-Image) Benchmark & CGRSB Proof",
-    empty_msg: "0 Registered Cameras · 0 3D Points (SfM Collapsed)"
-  }
-};
-
-let LANG = 'zh', CURRENT_VIDEO = 'ets', DATA = null, CURRENT_SCENE = 'ETs';
-let yaw = 0.65, pitch = 0.28, zoom = 1.15, autoSpin = true, showCams = true, ptScale = 2.0;
-let dragging = false, lastX = 0, lastY = 0;
-
-function selectVideo(key) {
-  CURRENT_VIDEO = key;
-  ['ets', 'stairs', 'church'].forEach(k => document.getElementById('vbtn-' + k).classList.toggle('active', k === key));
-  const v = document.getElementById('demoVideo');
-  document.getElementById('demoVideoSrc').src = VIDEOS[key].src;
-  document.getElementById('videoCaption').textContent = VIDEOS[key][LANG];
-  v.load(); v.play().catch(() => {});
-}
-
-function setLang(l) {
-  LANG = l;
-  document.getElementById('btnZh').classList.toggle('active', l === 'zh');
-  document.getElementById('btnEn').classList.toggle('active', l === 'en');
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.getAttribute('data-i18n');
-    if (I18N[l][k]) el.textContent = I18N[l][k];
-  });
-  document.getElementById('btnSpin').textContent = autoSpin ? I18N[l].spin_on : I18N[l].spin_off;
-  document.getElementById('btnCams').textContent = showCams ? I18N[l].cams_on : I18N[l].cams_off;
-  document.getElementById('videoCaption').textContent = VIDEOS[CURRENT_VIDEO][l];
-  updateLabels();
-}
-
-function toggleSpin() {
-  autoSpin = !autoSpin;
-  document.getElementById('btnSpin').classList.toggle('active', autoSpin);
-  document.getElementById('btnSpin').textContent = autoSpin ? I18N[LANG].spin_on : I18N[LANG].spin_off;
-}
-function toggleCams() {
-  showCams = !showCams;
-  document.getElementById('btnCams').classList.toggle('active', showCams);
-  document.getElementById('btnCams').textContent = showCams ? I18N[LANG].cams_on : I18N[LANG].cams_off;
-}
-function resetView() { yaw = CURRENT_SCENE === 'stairs' ? -0.7 : 0.65; pitch = 0.28; zoom = 1.15; }
-
-function selectScene(name) {
-  CURRENT_SCENE = name;
-  ['ETs', 'stairs', 'church_theater'].forEach(s => document.getElementById('sc-' + s).classList.toggle('active', s === name));
-  resetView(); updateLabels();
-}
-
-function renderMetrics(elId, m) {
-  const keys = LANG === 'zh'
-    ? [['IMC25', m.imc25], ['旋转误差', m.rot_err], ['三维点数', m.points], ['GPU 耗时', m.time]]
-    : [['IMC25', m.imc25], ['Rot Error', m.rot_err], ['3D Points', m.points], ['Time', m.time]];
-  document.getElementById(elId).innerHTML = keys.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
-}
-function updateLabels() {
-  if (!DATA) return;
-  const sc = DATA.scenes[CURRENT_SCENE];
-  document.getElementById('beforeLabel').textContent = LANG === 'zh' ? sc.before.label_zh : sc.before.label_en;
-  document.getElementById('afterLabel').textContent = LANG === 'zh' ? sc.after.label_zh : sc.after.label_en;
-  renderMetrics('metricsBefore', sc.before.metrics);
-  renderMetrics('metricsAfter', sc.after.metrics);
-}
-
-function drawCloud(canvas, cloud) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-    canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
-  }
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, W, H);
-
-  const pts = cloud.points, cols = cloud.colors, cams = cloud.cameras;
-  if (!pts || pts.length === 0) {
-    ctx.fillStyle = '#f87171'; ctx.font = `bold ${Math.round(15 * dpr)}px sans-serif`;
-    ctx.textAlign = 'center'; ctx.fillText(I18N[LANG].empty_msg, W / 2, H / 2); return;
-  }
-
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const f = Math.min(W, H) * 0.56 * zoom, cx = W * 0.5, cy0 = H * 0.52;
-  const pSize = Math.max(1.2, ptScale * dpr);
-  const n = pts.length / 3;
-  const projected = new Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = pts[i*3], y = pts[i*3+1], z = pts[i*3+2];
-    const rx = x * cy + z * sy, rz = -x * sy + z * cy;
-    const ry = y * cp - rz * sp, dz = y * sp + rz * cp + 2.6;
-    projected[i] = [dz, rx, ry, i];
-  }
-  projected.sort((a, b) => b[0] - a[0]);
-  for (let k = 0; k < n; k++) {
-    const [dz, rx, ry, i] = projected[k];
-    if (dz <= 0.25) continue;
-    const sx = cx + (rx / dz) * f, sy2 = cy0 - (ry / dz) * f;
-    if (sx < -4 || sx > W + 4 || sy2 < -4 || sy2 > H + 4) continue;
-    ctx.fillStyle = `rgb(${cols[i*3]},${cols[i*3+1]},${cols[i*3+2]})`;
-    ctx.fillRect(sx, sy2, pSize, pSize);
-  }
-  if (showCams) {
-    const nc = cams.length / 3;
-    for (let i = 0; i < nc; i++) {
-      const x = cams[i*3], y = cams[i*3+1], z = cams[i*3+2];
-      const rx = x * cy + z * sy, rz = -x * sy + z * cy;
-      const ry = y * cp - rz * sp, dz = y * sp + rz * cp + 2.6;
-      if (dz <= 0.25) continue;
-      const sx = cx + (rx / dz) * f, sy2 = cy0 - (ry / dz) * f;
-      ctx.beginPath(); ctx.arc(sx, sy2, 4.2 * dpr, 0, Math.PI * 2);
-      ctx.fillStyle = '#00e5ff'; ctx.fill();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
-    }
-  }
-}
-
-let LOAD_STATE = 'loading';
-let pinchDist = null;
-function attachOrbit(el) {
-  el.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointerup', () => { dragging = false; });
-  el.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    yaw += (e.clientX - lastX) * 0.008;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - lastY) * 0.006));
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  el.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.55, Math.min(2.6, zoom * (e.deltaY > 0 ? 0.92 : 1.08))); }, { passive: false });
-  el.addEventListener('touchmove', e => {
-    if (e.touches.length === 2) {
-      e.preventDefault();
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const d = Math.hypot(dx, dy);
-      if (pinchDist !== null && d > 0) zoom = Math.max(0.55, Math.min(2.6, zoom * (d / pinchDist)));
-      pinchDist = d;
-    }
-  }, { passive: false });
-  el.addEventListener('touchend', () => { pinchDist = null; });
-}
-attachOrbit(document.getElementById('canvasBefore'));
-attachOrbit(document.getElementById('canvasAfter'));
-
-function drawStatus(canvas, msg, col) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = col; ctx.font = `bold ${Math.round(14 * dpr)}px sans-serif`;
-  ctx.textAlign = 'center'; ctx.fillText(msg, canvas.width / 2, canvas.height / 2);
-}
-
-function loop() {
-  if (autoSpin && !dragging) yaw += 0.008;
-  if (DATA) {
-    const sc = DATA.scenes[CURRENT_SCENE];
-    drawCloud(document.getElementById('canvasBefore'), sc.before.data);
-    drawCloud(document.getElementById('canvasAfter'), sc.after.data);
-  } else if (LOAD_STATE === 'loading') {
-    drawStatus(document.getElementById('canvasBefore'), LANG === 'zh' ? '正在加载真实 3D 点云数据 (1.7 MB)...' : 'Loading real 3D point clouds (1.7 MB)...', '#93a1b5');
-    drawStatus(document.getElementById('canvasAfter'), LANG === 'zh' ? '正在加载真实 3D 点云数据 (1.7 MB)...' : 'Loading real 3D point clouds (1.7 MB)...', '#93a1b5');
-  } else if (LOAD_STATE === 'error') {
-    drawStatus(document.getElementById('canvasBefore'), LANG === 'zh' ? '点云加载失败，请刷新重试' : 'Failed to load showcase_3d.json', '#f87171');
-    drawStatus(document.getElementById('canvasAfter'), LANG === 'zh' ? '点云加载失败，请刷新重试' : 'Failed to load showcase_3d.json', '#f87171');
-  }
-  requestAnimationFrame(loop);
-}
-loop();
-
-fetch('data/showcase_3d.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(d => {
-    // Convert coordinate arrays once into Float32Array / Uint8Array for smoother 60fps rendering
-    Object.values(d.scenes).forEach(sc => {
-      [sc.before.data, sc.after.data].forEach(c => {
-        c.points = new Float32Array(c.points || []);
-        c.colors = new Uint8Array(c.colors || []);
-        c.cameras = new Float32Array(c.cameras || []);
-      });
-    });
-    DATA = d; LOAD_STATE = 'ready'; selectScene('ETs');
-  })
-  .catch(err => { console.error('Failed to load showcase_3d.json:', err); LOAD_STATE = 'error'; });
-</script>
-</body>
-</html>
+const bar=document.querySelector('header.bar');
+addEventListener('scroll',()=>bar.classList.toggle('scrolled',scrollY>8),{passive:true});
+document.querySelectorAll('.compare').forEach(c=>{const i=c.querySelector('input');const f=()=>c.style.setProperty('--x',i.value+'%');i.addEventListener('input',f);f();});
+document.querySelectorAll('[data-seg]').forEach(g=>{const btns=g.querySelectorAll('button');const tgt=document.getElementById(g.dataset.seg);
+btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.setAttribute('aria-pressed',x===b));
+const v=tgt.querySelector('video');if(v){v.src=b.dataset.src;v.poster=b.dataset.poster||'';v.load();v.play().catch(()=>{});}
+const cap=document.getElementById(g.dataset.seg+'-cap');if(cap)cap.textContent=b.dataset.cap||'';
+if(b.dataset.clean){const c1=document.getElementById('cmp-cn');const c2=document.getElementById('cmp-cg');
+if(c1){c1.style.setProperty('--ar',b.dataset.ar||'4/3');c1.querySelector('img:not(.top)').src=b.dataset.naive;c1.querySelector('img.top').src=b.dataset.clean;
+c1.querySelector('.lab.l').textContent=b.dataset.lblc;c1.querySelector('.lab.r').textContent=b.dataset.lbln;}
+if(c2){c2.style.setProperty('--ar',b.dataset.ar||'4/3');c2.querySelector('img:not(.top)').src=b.dataset.gt;c2.querySelector('img.top').src=b.dataset.clean;}
+const dc=document.getElementById('cmp-cap');if(dc)dc.textContent=b.dataset.dcap||'';}}));});
+</script></body></html>

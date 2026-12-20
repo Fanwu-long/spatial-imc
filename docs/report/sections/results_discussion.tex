@@ -1,0 +1,82 @@
+\subsection{Main comparison}
+Table~\ref{tab:main} and Figure~\ref{fig:main} compare all seven pipelines across the \NumDatasets{} IMC25
+collections (\NumImages{} images). Running Depth~Anything~3 directly on an unpartitioned multi-scene collection
+(\textbf{V3}) collapses to \MacroNaive{} macro IMC25 overall (and \MacroNaiveRan{} across the \NumNaiveRan{}
+collections within the 128-view single-batch 12\,GB VRAM budget; the remaining \NumNaiveSkipped{} larger collections
+are marked \texttt{OOM}$^*$ and scored 0.0). Partitioning the match graph first (\textbf{V4}) lifts feed-forward
+reconstruction to \MacroFM{}, confirming that multi-scene separation—not the backbone alone—is the primary
+bottleneck for applying 3D foundation models to unordered dumps.
+
+Classical deterministic bundle adjustment remains strong on well-textured collections: unpruned ALIKED+LightGlue BA
+(\textbf{V1}) reaches \MacroBA{}, and monotone edge pruning (\textbf{V2}) reaches \MacroCleanBA{}. However,
+edge pruning is not uniformly beneficial: gains on cross-scene-heavy collections are partly offset by over-pruning
+on well-connected collections such as \texttt{imc2023\_haiper} (Appendix~\ref{app:variance}).
+
+\subsection{Routing accuracy and regret}
+The topology-aware router (\textbf{V5}) reaches \MacroRouter{} macro IMC25, compared against \MacroOracle{} for the
+exhaustive/greedy oracle upper bound (\textbf{V6}) on the exact same partition. The paired bootstrap 95\% confidence
+interval for the difference versus unpruned BA is [\RouterVsBALo{}, \RouterVsBAHi{}] (mean \RouterVsBAMean{}), and
+versus Clean BA is [\RouterVsCleanLo{}, \RouterVsCleanHi{}] (mean \RouterVsCleanMean{}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_threshold_sweep}
+\caption{Macro IMC25 across the two router thresholds (\texttt{min\_ratio} and \texttt{min\_pts}). The outlined cell
+marks the default rule ($\rho^\star=0.40$, $s^\star=200$).}
+\label{fig:sweep}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_router_space}
+\caption{All \NumClusters{} clusters plotted by BA registration ratio and sparse-point support, coloured by the
+oracle's preferred backend. Crosses mark clusters where the default rule disagrees with the oracle.}
+\label{fig:router_space}
+\end{figure}
+
+Across \NumClusters{} recovered clusters, the two-parameter rule agrees with the oracle on \RuleAgreement\% of
+decisions, incurring a mean regret of \MeanRegret{} IMC25 points (maximum \MaxRegret{}). The oracle prefers DA3 on
+\OracleDAShare\% of clusters—concentrated in low-texture or weakly connected subsets where incremental BA either
+fails to register or collapses into tiny models (Figures~\ref{fig:sweep}--\ref{fig:router_space}).
+
+\subsection{Partition quality and runtime}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_partition_quality}
+\caption{Weighted cluster purity (dark) and fraction of ground-truth scenes fragmented across multiple clusters
+(amber). Fragmentation imposes an irreversible clustering penalty shared by both BA and DA3 paths.}
+\label{fig:partition}
+\end{figure*}
+
+Figure~\ref{fig:partition} isolates graph partitioning errors from reconstruction errors. While cluster purity is
+high on most collections, over-fragmentation (splitting a single true landmark into multiple components) caps the
+achievable IMC25 score regardless of whether BA or DA3 is chosen for each piece.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_runtime}
+\caption{Per-collection wall time on log scale. Single-thread deterministic COLMAP BA dominates total runtime and
+scales steeply with $N$; batched DA3 inference over all clusters stays within seconds on a laptop RTX~5070~Ti.}
+\label{fig:runtime}
+\end{figure}
+
+\IfFileExists{tables/macros_3dgs.tex}{%
+\subsection{Downstream 3D Gaussian Splatting}
+To verify that multi-scene separation improves downstream neural rendering rather than pose scores alone, we train
+official \texttt{gsplat}~\cite{gsplat} (SH degree~2, \texttt{DefaultStrategy} densification, anisotropy hinge
+regularization, \GsplatIters{} iterations) across \GsplatNumScenes{} distinct multi-scene collections:
+\texttt{church} (\texttt{imc2023\_theather\_imc2024\_church}), \texttt{baalshamin}
+(\texttt{imc2024\_dioscuri\_baalshamin}), and \texttt{fountain} (\texttt{imc2023\_haiper}). In each case both the
+separated clean cluster and the unpartitioned mixed collection are evaluated on the exact same shared held-out
+views (Table~\ref{tab:3dgs}). Multi-scene separation lifts mean held-out PSNR from \GsplatMeanNaivePSNR{}\,dB to
+\GsplatMeanCleanPSNR{}\,dB (\GsplatMeanDeltaPSNR{}\,dB) and SSIM from \GsplatMeanNaiveSSIM{} to
+\GsplatMeanCleanSSIM{}.%
+\IfFileExists{tables/table_3dgs.tex}{%
+\begin{table}[ht]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_3dgs.tex}}
+\caption{Equal-iteration \texttt{gsplat} 3DGS comparison across \GsplatNumScenes{} multi-scene collections. Both
+paths are scored on the exact same shared held-out camera views.}
+\label{tab:3dgs}
+\end{table}}{}%
+}{}

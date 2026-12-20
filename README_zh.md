@@ -6,13 +6,17 @@
 
 融合 **Depth Anything 3 (ICLR 2026)** · **单调非负 LODO Two-Pass Clean BA** · **CGRSB 置信度谱二分** · **RANSAC Sim(3) 子图融合** · **FastAPI / Redis / S3 生产服务**
 
-[English](README.md) | **简体中文** | [**在线交互式 3D 与视频展示台**](https://fanwu-long.github.io/spatial-imc/) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
+[English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Version](https://img.shields.io/badge/version-v3.8.1-0ea5e9)
+![Version](https://img.shields.io/badge/version-v3.9-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-8%2F8%20valid%20%7C%20E07%E2%80%93E08%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-10%2F10%20valid%20%7C%20E07%E2%80%93E09%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
+
+<br/>
+
+> **v3.9 重磅更新 —《何时该信任光束法平差？》**：已完成全量 **13 数据集（1,945 张图，75 个簇）** 双候选可控路由研究（`E09`）、**3 组真实多场景官方 `gsplat 1.5.3` 慢速 12s 并排分屏 3DGS 对比**（`E08b`）与编译好的 **5 页 LaTeX 技术报告**：**Naive DA3 `4.78` → Partition+DA3 `23.06`（`4.82×`），SIFT `51.55`，Unpruned BA `57.94`，Clean BA `59.41`，Router `58.47` vs Oracle `58.84`（74/75 簇一致 = `98.7%`，均值遗憾 `0.37`）。** 查看 [技术报告 PDF](docs/report/spatial_imc_report.pdf) 或访问 [在线展示页](https://fanwu-long.github.io/spatial-imc/)。
 
 <br/>
 

@@ -1,0 +1,143 @@
+{
+  "n_scenes": 3,
+  "scenes": {
+    "fountain": {
+      "scene": "fountain",
+      "resolution": [
+        420,
+        560
+      ],
+      "video_seconds": 12.0,
+      "fps": 24,
+      "frames": 288,
+      "iterations": 3500,
+      "sh_degree": 2,
+      "shared_test_views": [
+        "fountain_image_000.png",
+        "fountain_image_071.png",
+        "fountain_image_143.png"
+      ],
+      "primary_view": "fountain_image_000.png",
+      "primary_clean_psnr_db": 13.77,
+      "primary_clean_ssim": 0.3719,
+      "primary_naive_psnr_db": 9.29,
+      "primary_naive_ssim": 0.1349,
+      "psnr_delta_db": 4.62,
+      "ssim_delta": 0.2494,
+      "clean": {
+        "num_train_views": 20,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 543926,
+        "train_seconds": 50.2,
+        "test_psnr_db": 13.58,
+        "test_ssim": 0.4013
+      },
+      "naive": {
+        "num_train_views": 51,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 205331,
+        "train_seconds": 38.6,
+        "test_psnr_db": 8.96,
+        "test_ssim": 0.1519
+      },
+      "compare_mp4": "D:\\spatial_imc_runs\\gsplat_sbs\\fountain\\compare.mp4",
+      "label": "Fountain (23 views)",
+      "dataset": "imc2023_haiper",
+      "naive_desc": "54 mixed views (fountain + bike + chairs)"
+    },
+    "church": {
+      "scene": "church",
+      "resolution": [
+        420,
+        560
+      ],
+      "video_seconds": 12.0,
+      "fps": 24,
+      "frames": 288,
+      "iterations": 3500,
+      "sh_degree": 2,
+      "shared_test_views": [
+        "church_00004.png",
+        "church_00028.png",
+        "church_00073.png"
+      ],
+      "primary_view": "church_00004.png",
+      "primary_clean_psnr_db": 16.6,
+      "primary_clean_ssim": 0.5677,
+      "primary_naive_psnr_db": 15.17,
+      "primary_naive_ssim": 0.5528,
+      "psnr_delta_db": 1.5,
+      "ssim_delta": 0.0052,
+      "clean": {
+        "num_train_views": 47,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 149241,
+        "train_seconds": 40.2,
+        "test_psnr_db": 14.31,
+        "test_ssim": 0.551
+      },
+      "naive": {
+        "num_train_views": 73,
+        "num_test_views": 3,
+        "init_gaussians": 80000,
+        "final_gaussians": 111308,
+        "train_seconds": 38.4,
+        "test_psnr_db": 12.81,
+        "test_ssim": 0.5458
+      },
+      "compare_mp4": "D:\\spatial_imc_runs\\gsplat_sbs\\church\\compare.mp4",
+      "label": "Church (50 views)",
+      "dataset": "imc2023_theather_imc2024_church",
+      "naive_desc": "76 mixed views (church + theater)"
+    },
+    "baalshamin": {
+      "scene": "baalshamin",
+      "resolution": [
+        560,
+        388
+      ],
+      "video_seconds": 12.0,
+      "fps": 24,
+      "frames": 288,
+      "iterations": 3500,
+      "sh_degree": 2,
+      "shared_test_views": [
+        "baalshamin_182z.png",
+        "baalshamin_19765295615_6a8758cc07_o.png",
+        "baalshamin_85328479_89f3b31dfa_o.png"
+      ],
+      "primary_view": "baalshamin_182z.png",
+      "primary_clean_psnr_db": 5.42,
+      "primary_clean_ssim": 0.2832,
+      "primary_naive_psnr_db": 11.92,
+      "primary_naive_ssim": 0.4461,
+      "psnr_delta_db": -0.84,
+      "ssim_delta": -0.0644,
+      "clean": {
+        "num_train_views": 46,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 96776,
+        "train_seconds": 40.9,
+        "test_psnr_db": 10.98,
+        "test_ssim": 0.427
+      },
+      "naive": {
+        "num_train_views": 57,
+        "num_test_views": 3,
+        "init_gaussians": 80000,
+        "final_gaussians": 91550,
+        "train_seconds": 39.6,
+        "test_psnr_db": 11.82,
+        "test_ssim": 0.4914
+      },
+      "compare_mp4": "D:\\spatial_imc_runs\\gsplat_sbs\\baalshamin\\compare.mp4",
+      "label": "Baalshamin (49 views, mixed-aspect)",
+      "dataset": "imc2024_dioscuri_baalshamin",
+      "naive_desc": "60 mixed views (baalshamin + dioscuri + outliers)"
+    }
+  }
+}

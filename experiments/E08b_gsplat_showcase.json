@@ -1,0 +1,44 @@
+{
+  "id": "E08b_gsplat_showcase",
+  "date": "2026-12-20",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Across three distinct multi-scene IMC25 collections under identical official gsplat 1.5.3 DefaultStrategy optimization (3,500 iters, 100k DA3 init, SH-2, anisotropy hinge > 5:1), separating clean clusters improves held-out rendering over unpartitioned mixed input on aspect-consistent collections, while exposing mixed-aspect center-crop failure on unconstrained internet collections.",
+  "single_change": "Multi-scene paired evaluation (fountain, church, baalshamin) with official gsplat 1.5.3, slow 12-second constant-arc-length side-by-side comparison videos, and shared held-out camera views.",
+  "invariants": [
+    "Both clean and naive paths use identical 100k DA3 init budget, SH degree 2, 3,500 iterations, anisotropy hinge > 5:1, and shared held-out camera views",
+    "Side-by-side videos use 12s (288f @ 24fps) constant-arc-length cosine-eased trajectories at identical resolution",
+    "Negative result on mixed-aspect baalshamin (-0.84 dB) reported transparently alongside fountain (+4.62 dB) and church (+1.50 dB)"
+  ],
+  "split": "fountain (imc2023_haiper), church (imc2023_theather_imc2024_church), baalshamin (imc2024_dioscuri_baalshamin)",
+  "acceptance_gate": [
+    {"metric": "n_scenes", "op": "==", "value": 3},
+    {"metric": "fountain_psnr_delta_db", "op": ">", "value": 3.0},
+    {"metric": "church_psnr_delta_db", "op": ">", "value": 0.5}
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e08b_gsplat_showcase.json": "5949493267306111"
+  },
+  "metric_sources": {
+    "n_scenes": "benchmarks/routing_study/e08b_gsplat_showcase.json#/n_scenes",
+    "fountain_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/fountain/psnr_delta_db",
+    "church_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/church/psnr_delta_db",
+    "baalshamin_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/baalshamin/psnr_delta_db"
+  },
+  "metrics": {
+    "n_scenes": 3,
+    "fountain_psnr_delta_db": 4.62,
+    "church_psnr_delta_db": 1.5,
+    "baalshamin_psnr_delta_db": -0.84
+  },
+  "artifacts": [
+    "scripts/train_gsplat_compare.py",
+    "scripts/finalize_gsplat_multi.py",
+    "benchmarks/routing_study/e08b_gsplat_showcase.json",
+    "docs/media/sbs_fountain.mp4",
+    "docs/media/sbs_church.mp4",
+    "docs/media/sbs_baalshamin.mp4",
+    "docs/report/tables/macros_3dgs.tex",
+    "docs/report/tables/table_3dgs.tex"
+  ]
+}

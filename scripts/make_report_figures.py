@@ -1,0 +1,427 @@
+"""Generate every technical-report / project-page figure directly from benchmark JSON.
+
+No number in the report is hand-copied: all plots and LaTeX tables are produced here from
+``benchmarks/routing_study/e09_routing_study.json`` (and optional gsplat results).
+
+Outputs -> docs/report/figures/*.pdf|png and docs/report/tables/*.tex
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[1]
+FIG = REPO / "docs" / "report" / "figures"
+TAB = REPO / "docs" / "report" / "tables"
+FIG.mkdir(parents=True, exist_ok=True)
+TAB.mkdir(parents=True, exist_ok=True)
+
+# Restrained academic palette: ink, one accent, neutral greys
+INK = "#1b1f24"
+MUTED = "#6b7280"
+GRID = "#e5e7eb"
+ACCENT = "#1d4ed8"
+WARN = "#b45309"
+PALETTE = {
+    "V1_unpruned_ba": "#9ca3af",
+    "V2_clean_ba": "#4b5563",
+    "V3_naive_da3": "#f59e0b",
+    "V4_always_fm": "#d97706",
+    "V5_router": ACCENT,
+    "V6_oracle": "#93c5fd",
+}
+LABELS = {
+    "V0_colmap_sift": "COLMAP SIFT",
+    "V1_unpruned_ba": "ALIKED+LG BA",
+    "V2_clean_ba": "Clean BA",
+    "V3_naive_da3": "Naive DA3",
+    "V4_always_fm": "Partition + DA3",
+    "V4b_always_ba_partitioned": "Partition + BA",
+    "V5_router": "Router (ours)",
+    "V6_oracle": "Oracle router",
+}
+SHORT = {
+    "amy_gardens": "amy_gardens",
+    "ETs": "ETs",
+    "fbk_vineyard": "fbk_vineyard",
+    "imc2023_haiper": "haiper",
+    "imc2023_heritage": "heritage",
+    "imc2023_theather_imc2024_church": "theater+church",
+    "imc2024_dioscuri_baalshamin": "dioscuri",
+    "imc2024_lizard_pond": "lizard_pond",
+    "pt_brandenburg_british_buckingham": "brandenburg+",
+    "pt_piazzasanmarco_grandplace": "sanmarco+",
+    "pt_sacrecoeur_trevi_tajmahal": "sacrecoeur+",
+    "pt_stpeters_stpauls": "stpeters+",
+    "stairs": "stairs",
+}
+
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 9,
+    "axes.edgecolor": MUTED,
+    "axes.labelcolor": INK,
+    "axes.titlesize": 10,
+    "axes.titleweight": "bold",
+    "xtick.color": INK,
+    "ytick.color": INK,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.color": GRID,
+    "grid.linewidth": 0.6,
+    "savefig.dpi": 220,
+    "savefig.bbox": "tight",
+})
+
+
+def save(fig: plt.Figure, name: str) -> None:
+    fig.savefig(FIG / f"{name}.pdf")
+    fig.savefig(FIG / f"{name}.png")
+    plt.close(fig)
+    print("saved", name)
+
+
+# --------------------------------------------------------------------------- method
+def fig_method() -> None:
+    fig, ax = plt.subplots(figsize=(12.2, 3.3))
+    ax.set_xlim(0, 132)
+    ax.set_ylim(0, 32)
+    ax.axis("off")
+    ax.grid(False)
+
+    def box(x, y, w, h, title, sub, fc="#ffffff", ec=INK, tc=INK):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=1.2", fc=fc, ec=ec, lw=1.1))
+        ax.text(x + w / 2, y + h * 0.68, title, ha="center", va="center", fontsize=8.6, weight="bold", color=tc)
+        ax.text(x + w / 2, y + h * 0.32, sub, ha="center", va="center", fontsize=7.2, color=MUTED, linespacing=1.35)
+
+    def arrow(x0, y0, x1, y1, color=INK):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=10, lw=1.0, color=color))
+
+    w, h, y = 18, 11, 11
+    xs = [0.5, 21.5, 42.5, 63.5, 84.5]
+    box(xs[0], y, w, h, "Photo collection", "unordered, multi-scene,\noutliers, mixed aspect")
+    box(xs[1], y, w, h, "Match graph", "DINOv2 retrieval +\nALIKED / LightGlue")
+    box(xs[2], y, w, h, "Edge pruning", "monotone logistic\nmodel, 5 features")
+    box(xs[3], y, w, h, "Partition", "bridges + spectral\nsplit, |C| <= 128")
+    box(xs[4], y, w, h, "Router", "per cluster: BA\ncoverage + support")
+    for a, b in zip(xs[:-1], xs[1:]):
+        arrow(a + w + 0.4, y + h / 2, b - 0.4, y + h / 2)
+    box(114, 20.5, 17.5, 10, "Path A", "keep BA poses,\nDA3 densifies", fc="#eff6ff", ec=ACCENT, tc=ACCENT)
+    box(114, 1.0, 17.5, 10, "Path B", "unposed DA3\nposes + geometry", fc="#fffbeb", ec=WARN, tc=WARN)
+    arrow(xs[4] + w + 0.4, y + h * 0.7, 113.6, 25.5, ACCENT)
+    arrow(xs[4] + w + 0.4, y + h * 0.3, 113.6, 6.0, WARN)
+    ax.text(104.8, 23.8, "BA reliable", ha="center", va="center", fontsize=7.2, color=ACCENT)
+    ax.text(104.8, 8.6, "BA collapsed", ha="center", va="center", fontsize=7.2, color=WARN)
+    ax.text(xs[2], 5.2, "Clean BA = COLMAP incremental mapping on the pruned graph (deterministic, 1 thread)",
+            fontsize=7.2, color=MUTED, ha="left", va="center")
+    ax.add_patch(FancyArrowPatch((xs[2] + w / 2, y - 0.4), (xs[2] + w / 2, 6.6), arrowstyle="-", lw=0.8,
+                                 color=MUTED, linestyle=(0, (2, 2))))
+    save(fig, "fig_method")
+
+
+# ---------------------------------------------------------------------------- results
+def load_e09() -> dict | None:
+    p = REPO / "benchmarks" / "routing_study" / "e09_routing_study.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def ordered_datasets(e09: dict) -> list[str]:
+    per = e09["per_dataset"]
+    return sorted(per, key=lambda d: per[d]["n_images"])
+
+
+def fig_main(e09: dict) -> None:
+    per = e09["per_dataset"]
+    dss = ordered_datasets(e09)
+    keys = ["V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_always_fm", "V5_router", "V6_oracle"]
+    x = np.arange(len(dss))
+    w = 0.135
+    fig, ax = plt.subplots(figsize=(10.5, 3.4))
+    for i, k in enumerate(keys):
+        vals = [per[d]["variants"][k]["imc25"] or 0.0 for d in dss]
+        ax.bar(x + (i - 2.5) * w, vals, w, color=PALETTE[k], label=LABELS[k], edgecolor="white", linewidth=0.4)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{SHORT.get(d, d)}\n({per[d]['n_images']})" for d in dss], fontsize=7.0, rotation=24, ha="right", rotation_mode="anchor")
+    ax.set_ylabel("IMC25 score")
+    ax.set_ylim(0, 100)
+    ax.grid(axis="x", visible=False)
+    ax.legend(ncol=6, fontsize=7.4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.13))
+    save(fig, "fig_main_results")
+
+
+def fig_sweep(e09: dict) -> None:
+    sw = e09["threshold_sweep_macro"]
+    ratios = sorted({s["min_ratio"] for s in sw})
+    pts = sorted({s["min_pts"] for s in sw})
+    grid = np.zeros((len(pts), len(ratios)))
+    for s in sw:
+        grid[pts.index(s["min_pts"]), ratios.index(s["min_ratio"])] = s["macro_imc25"]
+    fig, ax = plt.subplots(figsize=(4.6, 2.9))
+    ax.grid(False)
+    im = ax.imshow(grid, cmap="Blues", aspect="auto", origin="lower")
+    for i in range(len(pts)):
+        for j in range(len(ratios)):
+            v = grid[i, j]
+            ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7.4,
+                    color="white" if v > grid.min() + 0.6 * (grid.max() - grid.min()) else INK)
+    ax.set_xticks(range(len(ratios)))
+    ax.set_xticklabels(["never BA" if r > 1 else f"{r:.1f}" for r in ratios])
+    ax.set_yticks(range(len(pts)))
+    ax.set_yticklabels([str(p) for p in pts])
+    ax.set_xlabel("min BA registration ratio")
+    ax.set_ylabel("min sparse points")
+    rr = e09["router_rule"]
+    if rr["min_ratio"] in ratios and rr["min_sparse_pts"] in pts:
+        ax.add_patch(plt.Rectangle((ratios.index(rr["min_ratio"]) - 0.5, pts.index(rr["min_sparse_pts"]) - 0.5), 1, 1,
+                                   fill=False, ec=WARN, lw=1.6))
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03, label="macro IMC25")
+    save(fig, "fig_threshold_sweep")
+
+
+def fig_router_space(e09: dict) -> None:
+    pts_x, pts_y, col, mk = [], [], [], []
+    for d, r in e09["per_dataset"].items():
+        for c in r["clusters"]:
+            pts_x.append(c["ba_reg_ratio"])
+            pts_y.append(np.log10(max(1, c["ba_best_model_pts"])))
+            col.append(ACCENT if c["oracle_choice"] == "ba" else WARN)
+            mk.append("o" if c["rule_choice"] == c["oracle_choice"] else "x")
+    fig, ax = plt.subplots(figsize=(4.6, 2.9))
+    for x, y, c, m in zip(pts_x, pts_y, col, mk):
+        ax.scatter(x, y, c=c, marker=m, s=26 if m == "o" else 40, linewidths=1.2, alpha=0.85)
+    ax.axvline(e09["router_rule"]["min_ratio"], color=MUTED, ls="--", lw=0.8)
+    ax.axhline(np.log10(max(1, e09["router_rule"]["min_sparse_pts"])), color=MUTED, ls="--", lw=0.8)
+    ax.set_xlabel("BA registration ratio within cluster")
+    ax.set_ylabel("log10 sparse points (best model)")
+    ax.scatter([], [], c=ACCENT, marker="o", label="oracle prefers BA")
+    ax.scatter([], [], c=WARN, marker="o", label="oracle prefers DA3")
+    ax.scatter([], [], c=MUTED, marker="x", label="rule disagrees")
+    ax.legend(fontsize=7, frameon=False, loc="lower right")
+    save(fig, "fig_router_space")
+
+
+def fig_partition(e09: dict) -> None:
+    per = e09["per_dataset"]
+    dss = ordered_datasets(e09)
+    pur = [per[d]["partition"]["weighted_purity"] or 0 for d in dss]
+    frag = [len(per[d]["partition"]["fragmented_scenes"]) / max(1, per[d]["partition"]["n_gt_scenes"]) for d in dss]
+    x = np.arange(len(dss))
+    fig, ax = plt.subplots(figsize=(10.5, 2.4))
+    ax.bar(x - 0.18, pur, 0.36, color=INK, label="cluster purity (weighted)")
+    ax.bar(x + 0.18, frag, 0.36, color=WARN, label="fraction of GT scenes fragmented")
+    ax.set_xticks(x)
+    ax.set_xticklabels([SHORT.get(d, d) for d in dss], fontsize=7.0, rotation=24, ha="right", rotation_mode="anchor")
+    ax.set_ylim(0, 1.05)
+    ax.grid(axis="x", visible=False)
+    ax.legend(ncol=2, fontsize=7.4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.2))
+    save(fig, "fig_partition_quality")
+
+
+def fig_runtime(e09: dict) -> None:
+    per = e09["per_dataset"]
+    n = np.array([per[d]["n_images"] for d in per])
+    ba = np.array([per[d]["timings"].get("clean_ba_s", 0) for d in per])
+    da3 = np.array([per[d]["timings"].get("da3_candidates_s", 0) for d in per])
+    fig, ax = plt.subplots(figsize=(4.6, 2.9))
+    bm = ba > 0.05
+    dm = da3 > 0.05
+    ax.scatter(n[bm], ba[bm], color=INK, s=22, label="Clean BA (CPU, 1 thread)")
+    ax.scatter(n[dm], da3[dm], color=WARN, s=22, label="DA3 on all clusters (GPU)")
+    ax.set_xlabel("images in collection")
+    ax.set_ylabel("seconds")
+    ax.set_yscale("log")
+    ax.legend(fontsize=7, frameon=False)
+    save(fig, "fig_runtime")
+
+
+# ------------------------------------------------------------------------------ tables
+def fmt(v: float | None, best: float | None = None) -> str:
+    if v is None:
+        return "--"
+    s = f"{v:.1f}"
+    return f"\\textbf{{{s}}}" if best is not None and abs(v - best) < 1e-6 else s
+
+
+def table_main(e09: dict) -> None:
+    per = e09["per_dataset"]
+    dss = ordered_datasets(e09)
+    keys = ["V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_always_fm", "V5_router", "V6_oracle"]
+    lines = [
+        "\\begin{tabular}{lr" + "r" * len(keys) + "}",
+        "\\toprule",
+        "Dataset & $N$ & " + " & ".join(LABELS[k] for k in keys) + " \\\\",
+        "\\midrule",
+    ]
+    for d in dss:
+        vals = [per[d]["variants"][k].get("imc25") for k in keys]
+        best = max(v for k, v in zip(keys, vals) if v is not None and k != "V6_oracle")
+        cells = []
+        for k, v in zip(keys, vals):
+            err = per[d]["variants"][k].get("error") if k == "V3_naive_da3" else None
+            if err and ("skipped" in err or "OutOfMemory" in err or "OOM" in err):
+                cells.append("OOM$^*$")
+            else:
+                cells.append(fmt(v, best if k != "V6_oracle" else None))
+        lines.append(f"{SHORT.get(d, d).replace('_', chr(92) + '_')} & {per[d]['n_images']} & " + " & ".join(cells) + " \\\\")
+    lines.append("\\midrule")
+    mac = e09["macro_imc25"]
+    lines.append("Macro mean & " + str(e09["n_images"]) + " & " + " & ".join(fmt(mac.get(k)) for k in keys) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (TAB / "table_main.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_main.tex")
+
+
+def write_macros(e09: dict) -> None:
+    """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
+    mac = e09["macro_imc25"]
+    rt = e09["routing"]
+    per = e09["per_dataset"]
+    naive_skipped = sum(
+        1 for r in per.values()
+        if (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+    )
+    naive_ran_scores = [
+        r["variants"]["V3_naive_da3"]["imc25"]
+        for r in per.values()
+        if not (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+    ]
+    naive_ran_mean = float(np.mean(naive_ran_scores)) if naive_ran_scores else 0.0
+    m = {
+        "NumDatasets": e09["n_datasets"],
+        "NumImages": f"{e09['n_images']:,}".replace(",", "{,}"),
+        "MacroSift": f"{mac['V0_colmap_sift']:.2f}" if mac.get("V0_colmap_sift") is not None else "--",
+        "MacroBA": f"{mac['V1_unpruned_ba']:.2f}",
+        "MacroCleanBA": f"{mac['V2_clean_ba']:.2f}",
+        "MacroNaive": f"{mac['V3_naive_da3']:.2f}",
+        "MacroNaiveRan": f"{naive_ran_mean:.2f}",
+        "NumNaiveSkipped": naive_skipped,
+        "NumNaiveRan": len(naive_ran_scores),
+        "MacroFM": f"{mac['V4_always_fm']:.2f}",
+        "MacroRouter": f"{mac['V5_router']:.2f}",
+        "MacroOracle": f"{mac['V6_oracle']:.2f}",
+        "RouterVsCleanMean": f"{e09['router_vs_clean_ba_delta_mean']:+.2f}",
+        "RouterVsCleanLo": f"{e09['router_vs_clean_ba_delta_ci95'][0]:+.2f}",
+        "RouterVsCleanHi": f"{e09['router_vs_clean_ba_delta_ci95'][1]:+.2f}",
+        "RouterVsBAMean": f"{e09['router_vs_unpruned_ba_delta_mean']:+.2f}",
+        "RouterVsBALo": f"{e09['router_vs_unpruned_ba_delta_ci95'][0]:+.2f}",
+        "RouterVsBAHi": f"{e09['router_vs_unpruned_ba_delta_ci95'][1]:+.2f}",
+        "NumClusters": rt["n_clusters"],
+        "RuleAgreement": f"{100 * rt['rule_oracle_agreement']:.1f}",
+        "MeanRegret": f"{rt['mean_regret_imc25']:.2f}",
+        "MaxRegret": f"{rt['max_regret_imc25']:.2f}",
+        "OracleDAShare": f"{100 * rt['oracle_da3_share']:.1f}",
+    }
+    (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
+    print("saved macros.tex")
+
+
+def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> None:
+    """Real thumbnails: shuffled input collection -> recovered clusters with the chosen route."""
+    import os
+
+    import pandas as pd
+    from PIL import Image
+
+    sys.path.insert(0, str(REPO))
+    sys.path.insert(0, str(REPO / "scripts"))
+    from run_routing_study import load_edges  # noqa: E402
+
+    from spatial_imc.foundation.hybrid_pipeline import partition_match_graph_to_clusters
+    from spatial_imc.graph_ml.edge_pruner import MatchGraphEdgePruner, build_edge_feature_matrix
+
+    root = Path(os.environ.get("IMC_DATA_ROOT", str(REPO / "data")))
+    db = root / "cluster_runs" / ds / "aliked_lightglue" / "database.db"
+    img_dir = root / "raw" / "train" / ds
+    if not db.is_file():
+        print("teaser skipped (no data)")
+        return
+    gt = pd.read_csv(root / "raw" / "train_labels.csv")
+    gt_map = dict(zip(gt[gt["dataset"] == ds]["image"], gt[gt["dataset"] == ds]["scene"]))
+    names, obs = load_edges(ds, db)
+    pruner = MatchGraphEdgePruner.load(REPO / "models" / "edge_pruner_lodo.json")
+    X = build_edge_feature_matrix(obs)
+    probs = pruner.predict_proba(X)
+    keep = pruner.keep_mask_connectivity_safe(obs, X, threshold=0.45, min_node_degree=3, min_rescue_prob=0.20)
+    wts: dict[tuple[str, str], float] = {}
+    for o, p, k in zip(obs, probs, keep):
+        if k:
+            key = (o.image0, o.image1) if o.image0 < o.image1 else (o.image1, o.image0)
+            wts[key] = max(wts.get(key, 0.0), max(float(p), 0.45))
+    es = sorted(wts)
+    part = partition_match_graph_to_clusters(names, es, [wts[e] for e in es], score_threshold=0.45, min_cluster_size=3,
+                                             prune_weak_bridges=True, weak_bridge_threshold=0.62, max_cluster_size=128,
+                                             use_overlap=False)
+    feats = {c["cluster"]: c for c in e09["per_dataset"].get(ds, {}).get("clusters", [])}
+
+    def thumb(n: str, s: int = 96) -> np.ndarray:
+        im = Image.open(img_dir / n).convert("RGB")
+        w, h = im.size
+        m = min(w, h)
+        im = im.crop(((w - m) // 2, (h - m) // 2, (w - m) // 2 + m, (h - m) // 2 + m)).resize((s, s), Image.LANCZOS)
+        return np.asarray(im)
+
+    rng = np.random.default_rng(3)
+    shuffled = list(names)
+    rng.shuffle(shuffled)
+    rows = [("Input: %d unordered photos" % len(names), shuffled[: max_per_row * 2], None)]
+    for ci, cl in enumerate(part.clusters):
+        f = feats.get(ci, {})
+        route = {"ba": "BA poses", "da3": "DA3 poses"}.get(f.get("rule_choice", ""), "")
+        scene = f.get("gt_top_scene") or max(set(gt_map.get(n, "?") for n in cl), key=[gt_map.get(n) for n in cl].count)
+        rows.append((f"Cluster {ci + 1}: {len(cl)} views, GT scene '{scene}', purity {f.get('gt_purity', 1):.2f}, route {route}", cl[:max_per_row], ci))
+    if part.outliers:
+        rows.append((f"Rejected as outliers: {len(part.outliers)}", list(part.outliers)[:max_per_row], -1))
+
+    n_rows = sum(2 if (i == 0) else 1 for i in range(len(rows)))
+    fig = plt.figure(figsize=(10.5, 0.82 * n_rows + 0.45 * len(rows)))
+    gs = fig.add_gridspec(n_rows + len(rows), max_per_row, hspace=0.05, wspace=0.04)
+    r = 0
+    for idx, (title, imgs, _) in enumerate(rows):
+        tax = fig.add_subplot(gs[r, :])
+        tax.axis("off")
+        tax.text(0.0, 0.1, title, fontsize=8.6, weight="bold" if idx else "normal", color=INK if idx else MUTED,
+                 transform=tax.transAxes)
+        r += 1
+        lines = 2 if idx == 0 else 1
+        for li in range(lines):
+            for j in range(max_per_row):
+                k = li * max_per_row + j
+                ax = fig.add_subplot(gs[r, j])
+                ax.axis("off")
+                if k < len(imgs):
+                    ax.imshow(thumb(imgs[k]))
+            r += 1
+    save(fig, f"fig_teaser_{ds}")
+
+
+def main() -> None:
+    fig_method()
+    e09 = load_e09()
+    if e09 is None or e09.get("n_datasets", 0) < 2:
+        print("E09 results not ready; only method figure generated.")
+        return
+    fig_main(e09)
+    fig_sweep(e09)
+    fig_router_space(e09)
+    fig_partition(e09)
+    fig_runtime(e09)
+    table_main(e09)
+    write_macros(e09)
+    for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
+        try:
+            fig_teaser(e09, ds)
+        except Exception as exc:  # data may be absent on CI machines
+            print(f"teaser {ds} skipped: {exc}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

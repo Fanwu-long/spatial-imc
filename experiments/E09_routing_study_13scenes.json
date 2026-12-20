@@ -1,0 +1,58 @@
+{
+  "id": "E09_routing_study_13scenes",
+  "date": "2026-12-20",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Across all 13 IMC25 collections (1,945 images), caching both a deterministic BA pose hypothesis and a Depth Anything 3 hypothesis per match-graph cluster enables exact scoring of routing policies and an exhaustive/greedy oracle, quantifying when feed-forward models should replace bundle adjustment.",
+  "single_change": "Controlled dual-candidate 13-dataset evaluation protocol (V0-V6) with single-thread deterministic COLMAP BA, paired bootstrap 95% CIs, threshold sweep, and partition purity/fragmentation diagnostics.",
+  "invariants": [
+    "All BA runs use num_threads=1 (verified bit-identical across n=5 repeats)",
+    "All variants scored with the unchanged official IMC25 metric",
+    "Collections with N > 128 exceeding single-batch 12 GB VRAM budget for naive DA3 are recorded explicitly as OOM* (0.0)",
+    "Negative findings reported openly (router vs Clean BA paired 95% CI [-3.50, +1.48]; over-fragmentation on lizard_pond and amy_gardens)"
+  ],
+  "split": "All 13 IMC25 training collections with cached ALIKED+LightGlue databases (1,945 images, 75 recovered clusters)",
+  "acceptance_gate": [
+    {"metric": "n_datasets", "op": "==", "value": 13},
+    {"metric": "n_images", "op": "==", "value": 1945},
+    {"metric": "rule_oracle_agreement", "op": ">=", "value": 0.90},
+    {"metric": "macro_partition_da3_vs_naive_delta", "op": ">", "value": 10.0}
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e09_routing_study.json": "a08ba121c39b0437"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/routing_study/e09_routing_study.json#/n_datasets",
+    "n_images": "benchmarks/routing_study/e09_routing_study.json#/n_images",
+    "macro_v0_sift": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V0_colmap_sift",
+    "macro_v1_unpruned_ba": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V1_unpruned_ba",
+    "macro_v2_clean_ba": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V2_clean_ba",
+    "macro_v3_naive_da3": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V3_naive_da3",
+    "macro_v4_partition_da3": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V4_always_fm",
+    "macro_v5_router": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V5_router",
+    "macro_v6_oracle": "benchmarks/routing_study/e09_routing_study.json#/macro_imc25/V6_oracle",
+    "rule_oracle_agreement": "benchmarks/routing_study/e09_routing_study.json#/routing/rule_oracle_agreement",
+    "mean_regret_imc25": "benchmarks/routing_study/e09_routing_study.json#/routing/mean_regret_imc25"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "n_images": 1945,
+    "macro_v0_sift": 51.5452,
+    "macro_v1_unpruned_ba": 57.9359,
+    "macro_v2_clean_ba": 59.4082,
+    "macro_v3_naive_da3": 4.7755,
+    "macro_v4_partition_da3": 23.0609,
+    "macro_partition_da3_vs_naive_delta": 18.2854,
+    "macro_v5_router": 58.4675,
+    "macro_v6_oracle": 58.8405,
+    "rule_oracle_agreement": 0.9867,
+    "mean_regret_imc25": 0.373
+  },
+  "artifacts": [
+    "scripts/run_routing_study.py",
+    "scripts/make_report_figures.py",
+    "benchmarks/routing_study/e09_routing_study.json",
+    "docs/report/spatial_imc_report.pdf",
+    "docs/index.html"
+  ]
+}

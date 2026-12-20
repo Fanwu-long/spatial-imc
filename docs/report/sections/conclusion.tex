@@ -1,0 +1,11 @@
+We presented a controlled \NumDatasets{}-collection (\NumImages{}-image) study of when incremental bundle adjustment
+should be trusted versus replaced by a feed-forward 3D foundation model on unordered multi-scene photo collections.
+Three conclusions stand out: (1)~feed-forward models cannot safely replace multi-scene graph partitioning on mixed
+input (\MacroNaive{} naive vs.\ \MacroFM{} partitioned); (2)~a transparent two-threshold router agrees with an
+exhaustive/greedy oracle on \RuleAgreement\% of \NumClusters{} clusters with mean regret \MeanRegret{}; and
+(3)~single-thread deterministic execution, paired bootstrap intervals, and a content-verifying experiment gate turn
+reconstruction benchmarks into reproducible engineering artifacts rather than anecdotal runs.
+
+Future work should replace center-cropping with aspect-bucketed DA3 batching, address over-fragmentation in spectral
+bisection via verified Sim(3) re-merging, and evaluate global SfM (GLOMAP) as a third candidate backend under the same
+dual-candidate protocol.

@@ -1,0 +1,167 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=0.72in,columnsep=0.28in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.2em}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\input{tables/macros.tex}
+\IfFileExists{tables/macros_3dgs.tex}{\input{tables/macros_3dgs.tex}}{}
+
+\title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
+\large Topology-Aware Routing Between Incremental SfM and Feed-Forward 3D Foundation Models\\for Unordered Multi-Scene Photo Collections}
+\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v3.9}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Real photo dumps mix several landmarks, visually similar distractors, stray outliers and textureless interiors.
+Classical incremental Structure-from-Motion (SfM) is accurate when it works but collapses on weak texture, while
+feed-forward 3D foundation models never ``fail to register'' yet silently fuse unrelated scenes into one frame.
+We study \emph{when each paradigm should be trusted} with a controlled protocol on \NumDatasets{} IMC25 multi-scene
+collections (\NumImages{} images): for the same match-graph partition we cache \emph{both} a bundle-adjusted pose
+hypothesis and a Depth~Anything~3 (DA3) hypothesis for every cluster, which makes every routing policy, including
+an exhaustive oracle, exactly scorable with the official metric. Naive DA3 on whole collections scores
+\MacroNaive{} macro IMC25, partitioned DA3 \MacroFM{}, deterministic bundle adjustment \MacroBA{}, and a simple
+coverage-based router \MacroRouter{} against an oracle upper bound of \MacroOracle{}. The router agrees with the
+oracle on \RuleAgreement\% of \NumClusters{} clusters (mean regret \MeanRegret{}). We report negative results
+openly, quantify bundle-adjustment non-determinism, and describe the production system (lease-based job queue,
+content-verifying experiment gate) that makes every number in this report regenerable from the repository.
+\end{abstract}
+
+\section{Introduction}
+Two paradigms dominate camera-pose recovery from unordered images. \emph{Incremental SfM}~\cite{colmap} with
+learned features and matchers~\cite{aliked,lightglue} reaches sub-degree rotation error on well-textured scenes, but
+it can register zero images on repetitive or textureless content. \emph{Feed-forward 3D foundation
+models}~\cite{dust3r,vggt,da3} regress poses and dense depth for any batch in seconds, but they assume the batch
+depicts a single scene; on mixed collections they produce one confidently wrong reconstruction.
+
+Practical pipelines therefore need a decision: for which subset of images should we trust bundle adjustment (BA),
+and for which should we fall back to the foundation model? This report makes that decision measurable.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A \textbf{dual-candidate evaluation protocol}: per cluster we cache a BA and a DA3 pose hypothesis, so any
+routing policy, threshold sweep and the exhaustive oracle are scored exactly with the official IMC25 metric, with
+no re-running of reconstruction.
+\item A \textbf{13-dataset study} (\NumImages{} images) of seven pipelines, with deterministic single-thread BA,
+paired bootstrap confidence intervals and per-cluster routing regret.
+\item A \textbf{monotone edge pruner} whose coefficients are constrained non-negative, an honest account of where
+it helps and where it hurts, and a corrected three-class evaluation protocol.
+\item A \textbf{reproducible production system}: lease-based at-least-once job queue, stage-boundary
+cancellation, and an experiment gate that verifies artifact hashes and metric provenance.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Incremental and global SfM.} COLMAP~\cite{colmap} remains the reference incremental pipeline; global
+methods~\cite{glomap} trade robustness for speed. Both depend on a clean view graph; doppelganger edges between
+look-alike structures corrupt it~\cite{doppelgangers}.
+\textbf{Learned matching.} ALIKED~\cite{aliked} keypoints with LightGlue~\cite{lightglue} matching are a strong
+default for IMC-style data; retrieval with DINOv2~\cite{dinov2} limits the quadratic pair budget.
+\textbf{Feed-forward reconstruction.} DUSt3R~\cite{dust3r}, VGGT~\cite{vggt} and Depth~Anything~3~\cite{da3}
+predict poses and dense geometry jointly. Their failure mode on multi-scene input is the motivation of this work.
+\textbf{Benchmarks.} The Image Matching Challenge 2025~\cite{imc25} scores pose accuracy (mAA) jointly with scene
+clustering, which penalises both fragmentation and cross-scene fusion.
+
+\section{Problem Setup}
+A collection $\mathcal{I}=\{I_1,\dots,I_N\}$ contains images of $S$ unknown scenes plus outliers. A method outputs, for
+every image, either \emph{outlier} or a pair (cluster label $c_i$, pose $[R_i\,|\,t_i]$). IMC25 matches predicted
+clusters to ground-truth scenes and reports a score combining mean average accuracy of relative poses with
+clustering quality; we use the official implementation unchanged.
+
+\section{Method}
+\subsection{Verified match graph}
+DINOv2 global descriptors select candidate pairs; ALIKED+LightGlue matches are verified with two-view geometry,
+yielding edges $e=(i,j)$ with raw matches $m_e$ and inliers $n_e$.
+
+\subsection{Monotone edge pruning}
+Each edge receives features $x_e\in\mathbb{R}^{d}$ (log inliers, inlier ratio, normalised min/max node degree,
+common-neighbour Jaccard). We fit a class-weighted logistic model
+\begin{equation}
+\min_{w\ge 0,\,b}\;\sum_e \omega_{y_e}\,\ell\!\left(y_e,\;w^\top \tilde{x}_e + b\right) + \tfrac{\lambda}{2}\lVert w\rVert^2,
+\end{equation}
+where $\tilde{x}_e$ is standardised and $\omega$ balances classes. The non-negativity constraint encodes the prior that
+more geometric evidence never makes an edge \emph{less} likely to be correct; unconstrained fits produced physically
+meaningless negative weights on collinear features. Pruning keeps edges with $p_e\ge\tau$ and rescues the most
+probable incident edges of any node whose degree would fall below a floor (connectivity safety).
+
+\subsection{Partition and routing}
+The pruned graph is split into connected components, weak bridges are cut, and oversized components are split
+spectrally ($|C|\le128$). For each cluster $C$ the router computes the BA registration ratio
+$\rho_C=|\{i\in C:\ \text{registered by a valid BA model}\}|/|C|$ and the sparse support $s_C$ of the best model, and
+routes
+\begin{equation}
+\text{route}(C)=\begin{cases}\text{BA (Path A)} & \rho_C\ge\rho^\star \;\wedge\; s_C\ge s^\star\\
+\text{DA3 (Path B)} & \text{otherwise}\end{cases}
+\end{equation}
+with $\rho^\star=0.40$, $s^\star=200$. Path A keeps BA poses and lets pose-conditioned DA3 densify geometry; Path B uses
+unposed DA3 poses.
+
+\section{Experimental Protocol}
+\textbf{Data.} All \NumDatasets{} IMC25 training collections with cached ALIKED+LightGlue databases
+(\NumImages{} images, 22--225 per collection).
+\textbf{Variants.} V0 COLMAP SIFT (legacy reference); V1 unpruned ALIKED+LG BA; V2 Clean BA (pruned graph);
+V3 naive DA3 on the whole collection; V4 partition + DA3 everywhere; V5 router; V6 oracle router.
+\textbf{Determinism.} BA runs with one thread and a fixed seed. A five-repeat audit shows that eight-thread BA varies by
+up to 3.7 IMC25 points on \texttt{ETs} while single-thread BA is bit-identical (Appendix~\ref{app:variance}).
+\textbf{Oracle.} For $k\le10$ clusters we enumerate all $2^k$ assignments; otherwise greedy coordinate ascent.
+\textbf{Statistics.} Dataset-level differences are summarised by their mean and a 5{,}000-sample paired bootstrap
+95\% interval.
+
+\section{Results}
+\begin{table*}[t]
+\centering\small
+\resizebox{\textwidth}{!}{\input{tables/table_main.tex}}
+\caption{IMC25 score per collection (sorted by size $N$). Bold: best non-oracle method. The oracle column is an upper
+bound for routing on the same partition, not a deployable method.}
+\label{tab:main}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_main_results}
+\caption{Per-collection IMC25 for the six pipelines evaluated on the shared partition.}
+\label{fig:main}
+\end{figure*}
+
+\input{sections/results_discussion.tex}
+
+\section{Systems Engineering}
+\input{sections/systems.tex}
+
+\section{Limitations and Negative Results}
+\input{sections/limitations.tex}
+
+\section{Conclusion}
+\input{sections/conclusion.tex}
+
+\appendix
+\section{BA Determinism Audit}\label{app:variance}
+\input{sections/appendix_variance.tex}
+
+\begin{thebibliography}{99}\small
+\bibitem{colmap} J.~L. Sch\"onberger and J.-M. Frahm. Structure-from-Motion Revisited. CVPR, 2016.
+\bibitem{glomap} L.~Pan, D.~Bar\'ath, M.~Pollefeys, J.~L. Sch\"onberger. Global Structure-from-Motion Revisited. ECCV, 2024.
+\bibitem{aliked} X.~Zhao et al. ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation. IEEE TIM, 2023.
+\bibitem{lightglue} P.~Lindenberger, P.-E. Sarlin, M.~Pollefeys. LightGlue: Local Feature Matching at Light Speed. ICCV, 2023.
+\bibitem{dinov2} M.~Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024.
+\bibitem{dust3r} S.~Wang et al. DUSt3R: Geometric 3D Vision Made Easy. CVPR, 2024.
+\bibitem{vggt} J.~Wang et al. VGGT: Visual Geometry Grounded Transformer. CVPR, 2025.
+\bibitem{da3} H.~Lin et al. Depth Anything 3: Recovering the Visual Space from Any Views. ICLR, 2026.
+\bibitem{doppelgangers} R.~Cai et al. Doppelgangers: Learning to Disambiguate Images of Similar Structures. ICCV, 2023.
+\bibitem{imc25} Image Matching Challenge 2025. Kaggle competition and official evaluation code, 2025.
+\bibitem{3dgs} B.~Kerbl et al. 3D Gaussian Splatting for Real-Time Radiance Field Rendering. SIGGRAPH, 2023.
+\bibitem{gsplat} V.~Ye et al. gsplat: An Open-Source Library for Gaussian Splatting. JMLR, 2025.
+\end{thebibliography}
+\end{document}

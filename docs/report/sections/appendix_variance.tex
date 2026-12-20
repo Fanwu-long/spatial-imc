@@ -1,0 +1,19 @@
+We ran each configuration five times on two collections (Table~\ref{tab:variance}). With eight threads COLMAP's
+incremental mapper is non-deterministic: on \texttt{ETs} the same pruned database produced IMC25 scores between
+59.46 and 63.16 (std 1.66). With one thread and a fixed seed all five runs were identical on both collections. The
+regression of Clean BA on \texttt{haiper} ($-3.08$) is therefore a deterministic effect of over-pruning (163 edges
+removed), not noise. All BA numbers in this report use one thread.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Collection & Unpruned & 8 threads (n=5) & 1 thread (n=5)\\
+\midrule
+ETs & 59.46 & $60.57\pm1.66$ & $63.16\pm0.00$\\
+haiper & 60.82 & $57.74\pm0.00$ & $57.74\pm0.00$\\
+\bottomrule
+\end{tabular}
+\caption{Clean BA determinism audit (IMC25).}
+\label{tab:variance}
+\end{table}
