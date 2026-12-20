@@ -7,6 +7,12 @@ import unittest
 
 import numpy as np
 
+try:
+    import torch  # noqa: F401
+    HAVE_TORCH = True
+except ImportError:
+    HAVE_TORCH = False
+
 REPO = Path(__file__).resolve().parents[1]
 
 
@@ -19,6 +25,7 @@ def _load_trainer_module():
 
 
 class Test3DGSTrainerHelpers(unittest.TestCase):
+    @unittest.skipUnless(HAVE_TORCH, "torch unavailable")
     def test_write_3dgs_ply_binary_schema(self) -> None:
         mod = _load_trainer_module()
         with tempfile.TemporaryDirectory() as tmp:

@@ -18,15 +18,12 @@ from pathlib import Path
 import time
 from typing import Any
 
-import numpy as np
-from PIL import Image
-import torch
-import torch.nn.functional as F
-
 SH_C0 = 0.28209479177387814
 
 
 def _read_binary_or_ascii_ply(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
     raw = path.read_bytes()
     marker = b"end_header\n"
     pos = raw.find(marker)
@@ -80,6 +77,8 @@ def _write_3dgs_ply(
     logit_opacities: np.ndarray,
     rgb: np.ndarray,
 ) -> int:
+    import numpy as np
+
     n = len(means)
     f_dc = (np.clip(rgb, 0.0, 1.0) - 0.5) / SH_C0
     qn = quats / np.maximum(np.linalg.norm(quats, axis=1, keepdims=True), 1e-8)
@@ -120,6 +119,9 @@ def _write_3dgs_ply(
 
 
 def _quat_to_rotmat(quats: torch.Tensor) -> torch.Tensor:
+    import torch
+    import torch.nn.functional as F
+
     q = F.normalize(quats, dim=-1)
     w, x, y, z = q.unbind(-1)
     r = torch.stack(
@@ -140,6 +142,10 @@ def _load_workspace(
     max_gaussians: int = 8000,
     device: torch.device,
 ) -> tuple[list[dict[str, Any]], np.ndarray, np.ndarray]:
+    import numpy as np
+    from PIL import Image
+    import torch
+
     tr = json.loads((workspace / "transforms.json").read_text(encoding="utf-8"))
     gl_to_cv = np.diag([1.0, -1.0, -1.0, 1.0])
     views: list[dict[str, Any]] = []
@@ -188,6 +194,7 @@ def _load_workspace(
 
 
 def _estimate_knn_scales(pts: np.ndarray, k: int = 3) -> np.ndarray:
+    import numpy as np
     from scipy.spatial import cKDTree
 
     tree = cKDTree(pts)
@@ -198,6 +205,8 @@ def _estimate_knn_scales(pts: np.ndarray, k: int = 3) -> np.ndarray:
 
 
 def _ssim_simple(img1: torch.Tensor, img2: torch.Tensor) -> torch.Tensor:
+    import torch.nn.functional as F
+
     # Numerically safe differentiable local-window SSIM on (H, W, 3)
     x = img1.permute(2, 0, 1).unsqueeze(0)
     y = img2.permute(2, 0, 1).unsqueeze(0)
@@ -234,6 +243,8 @@ def render_gaussians_tiled(
     max_screen_radius: float = 20.0,
 ) -> torch.Tensor:
     """Fast differentiable chunked-tiled 2D elliptical Gaussian splatting renderer (no tile seams)."""
+    import torch
+
     device = means.device
     p_cam = means @ r_w2c.T + t_w2c[None, :]
     z = p_cam[:, 2]
@@ -361,6 +372,11 @@ def train_and_evaluate(
     render_orbit_frames: int = 36,
     tile_size: int = 32,
 ) -> dict[str, Any]:
+    import numpy as np
+    from PIL import Image
+    import torch
+    import torch.nn.functional as F
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     out_dir.mkdir(parents=True, exist_ok=True)
     views, pts_np, cols_np = _load_workspace(workspace, max_side=max_side, max_gaussians=max_gaussians, device=device)

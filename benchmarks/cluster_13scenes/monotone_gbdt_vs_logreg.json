@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E11_pruner_gbdt_lodo",
+  "label_policy": "3-class (same_scene=1, cross_scene=0, unknown/outlier/missing_gt=dropped)",
+  "n_datasets": 13,
+  "n_edges": 19701,
+  "pos_edges": 19042,
+  "neg_edges": 659,
+  "n_unknown_edges_dropped": 285,
+  "monotonic_cst": {
+    "log_raw_matches": 1,
+    "log_inliers": 1,
+    "inlier_ratio": 1,
+    "conf_mean": 1,
+    "conf_median": 1,
+    "conf_p90": 1,
+    "conf_std": 1,
+    "spatial_spread_0": 0,
+    "spatial_spread_1": 0,
+    "visual_cosine": 0,
+    "is_calibrated_geom": 0,
+    "deg_min_norm": 1,
+    "deg_max_norm": 1,
+    "common_neighbors_jaccard": 1
+  },
+  "nonzero_features_in_sqlite_db": [
+    "log_raw_matches",
+    "log_inliers",
+    "inlier_ratio",
+    "is_calibrated_geom",
+    "deg_min_norm",
+    "deg_max_norm",
+    "common_neighbors_jaccard"
+  ],
+  "zero_placeholder_features_in_sqlite_db": [
+    "conf_mean",
+    "conf_median",
+    "conf_p90",
+    "conf_std",
+    "spatial_spread_0",
+    "spatial_spread_1",
+    "visual_cosine"
+  ],
+  "logreg_5d": {
+    "pooled_roc_auc": 0.9447,
+    "pooled_roc_auc_ci95": [
+      0.9405,
+      0.949
+    ],
+    "macro_dataset_roc_auc": 0.8713,
+    "macro_ds_roc_auc_min30neg": 0.6073,
+    "n_datasets_min30neg": 3,
+    "pooled_pr_auc": 0.998,
+    "recall_at_fpr20": 0.9199
+  },
+  "gbdt_14d_monotone": {
+    "pooled_roc_auc": 0.9364,
+    "pooled_roc_auc_ci95": [
+      0.9296,
+      0.9425
+    ],
+    "macro_dataset_roc_auc": 0.8721,
+    "macro_ds_roc_auc_min30neg": 0.6073,
+    "n_datasets_min30neg": 3,
+    "pooled_pr_auc": 0.9972,
+    "recall_at_fpr20": 0.9152
+  },
+  "delta_gbdt_minus_logreg": {
+    "pooled_roc_auc": -0.0083,
+    "pooled_roc_auc_ci95": [
+      -0.0135,
+      -0.0041
+    ],
+    "macro_dataset_roc_auc": 0.0008,
+    "macro_dataset_roc_auc_ci95": [
+      -0.0198,
+      0.0241
+    ],
+    "macro_ds_roc_auc_min30neg": -0.0
+  },
+  "per_dataset": {
+    "ETs": {
+      "n_edges": 82,
+      "pos_edges": 72,
+      "neg_edges": 10,
+      "gbdt_roc_auc": 0.9806,
+      "logreg_roc_auc": 1.0,
+      "delta_gbdt_minus_logreg": -0.0194,
+      "gbdt_roc_auc_ci95": [
+        0.947,
+        1.0
+      ],
+      "gbdt_pr_auc": 0.9974
+    },
+    "amy_gardens": {
+      "n_edges": 726,
+      "pos_edges": 726,
+      "neg_edges": 0
+    },
+    "fbk_vineyard": {
+      "n_edges": 1505,
+      "pos_edges": 1037,
+      "neg_edges": 468,
+      "gbdt_roc_auc": 0.6908,
+      "logreg_roc_auc": 0.72,
+      "delta_gbdt_minus_logreg": -0.0292,
+      "gbdt_roc_auc_ci95": [
+        0.6641,
+        0.7153
+      ],
+      "gbdt_pr_auc": 0.8535
+    },
+    "imc2023_haiper": {
+      "n_edges": 304,
+      "pos_edges": 261,
+      "neg_edges": 43,
+      "gbdt_roc_auc": 0.6628,
+      "logreg_roc_auc": 0.5885,
+      "delta_gbdt_minus_logreg": 0.0743,
+      "gbdt_roc_auc_ci95": [
+        0.586,
+        0.733
+      ],
+      "gbdt_pr_auc": 0.9296
+    },
+    "imc2023_heritage": {
+      "n_edges": 522,
+      "pos_edges": 520,
+      "neg_edges": 2,
+      "gbdt_roc_auc": 0.9587,
+      "logreg_roc_auc": 0.9885,
+      "delta_gbdt_minus_logreg": -0.0298,
+      "gbdt_roc_auc_ci95": [
+        0.9431,
+        0.9731
+      ],
+      "gbdt_pr_auc": 0.9997
+    },
+    "imc2023_theather_imc2024_church": {
+      "n_edges": 858,
+      "pos_edges": 856,
+      "neg_edges": 2,
+      "gbdt_roc_auc": 0.9936,
+      "logreg_roc_auc": 0.9982,
+      "delta_gbdt_minus_logreg": -0.0046,
+      "gbdt_roc_auc_ci95": [
+        0.987,
+        0.9988
+      ],
+      "gbdt_pr_auc": 1.0
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "n_edges": 898,
+      "pos_edges": 891,
+      "neg_edges": 7,
+      "gbdt_roc_auc": 0.9788,
+      "logreg_roc_auc": 0.9789,
+      "delta_gbdt_minus_logreg": -0.0001,
+      "gbdt_roc_auc_ci95": [
+        0.9632,
+        0.9924
+      ],
+      "gbdt_pr_auc": 0.9998
+    },
+    "imc2024_lizard_pond": {
+      "n_edges": 502,
+      "pos_edges": 497,
+      "neg_edges": 5,
+      "gbdt_roc_auc": 0.9875,
+      "logreg_roc_auc": 0.9256,
+      "delta_gbdt_minus_logreg": 0.0619,
+      "gbdt_roc_auc_ci95": [
+        0.9691,
+        0.9985
+      ],
+      "gbdt_pr_auc": 0.9998
+    },
+    "pt_brandenburg_british_buckingham": {
+      "n_edges": 3990,
+      "pos_edges": 3986,
+      "neg_edges": 4,
+      "gbdt_roc_auc": 1.0,
+      "logreg_roc_auc": 1.0,
+      "delta_gbdt_minus_logreg": 0.0,
+      "gbdt_roc_auc_ci95": [
+        1.0,
+        1.0
+      ],
+      "gbdt_pr_auc": 1.0
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "n_edges": 2629,
+      "pos_edges": 2629,
+      "neg_edges": 0
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "n_edges": 3833,
+      "pos_edges": 3833,
+      "neg_edges": 0
+    },
+    "pt_stpeters_stpauls": {
+      "n_edges": 3602,
+      "pos_edges": 3593,
+      "neg_edges": 9,
+      "gbdt_roc_auc": 1.0,
+      "logreg_roc_auc": 0.9998,
+      "delta_gbdt_minus_logreg": 0.0002,
+      "gbdt_roc_auc_ci95": [
+        1.0,
+        1.0
+      ],
+      "gbdt_pr_auc": 1.0
+    },
+    "stairs": {
+      "n_edges": 250,
+      "pos_edges": 141,
+      "neg_edges": 109,
+      "gbdt_roc_auc": 0.4682,
+      "logreg_roc_auc": 0.5134,
+      "delta_gbdt_minus_logreg": -0.0452,
+      "gbdt_roc_auc_ci95": [
+        0.3972,
+        0.5407
+      ],
+      "gbdt_pr_auc": 0.5944
+    }
+  },
+  "replace_shipped_model": false
+}

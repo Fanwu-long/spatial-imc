@@ -1,4 +1,4 @@
-# Spatial-IMC v3.8 · Engineering Architecture, Paper Lineage & Production Deployment
+# Spatial-IMC v3.9 · Engineering Architecture, Paper Lineage & Production Deployment
 
 ## 1. The Scientific Problem: Unstructured Multi-Scene SfM & "Visual Doppelgangers"
 
@@ -11,7 +11,7 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 
 ## 2. Baseline → Modern SOTA → Frontier Landscape
 
-| Paradigm | Representative Papers | Role in `Spatial-IMC v3.8` | Strengths & Failure Modes |
+| Paradigm | Representative Papers | Role in `Spatial-IMC v3.9` | Strengths & Failure Modes |
 |---|---|---|---|
 | **Classical Baseline** | **COLMAP + SIFT** (*Schönberger & Frahm, CVPR 2016*) | Implemented baseline (`colmap_sift`) | Sub-pixel accuracy on textured scenes; collapses on repetitive `stairs` (`0/51`) and $O(N^2)$ exhaustive scaling. |
 | **Global Visual Retrieval** | **DINOv2** (*Oquab et al., TMLR 2024*) | Implemented (`spatial_imc/retrieval/dinov2_retriever.py`) | Compresses $O(N^2)$ pairs to $O(N \cdot K)$ top-25 candidates and provides semantic cosine similarity. |
@@ -21,7 +21,7 @@ Real-world 3D reconstruction from unorganized photo collections (drone surveys, 
 
 ---
 
-## 3. Unified Algorithm & Topology-Routed Dataflow (`v3.8`)
+## 3. Unified Algorithm & Topology-Routed Dataflow (`v3.9`)
 
 Both `spatial-imc reconstruct` (CLI) and `POST /api/reconstruct` (FastAPI) execute the exact same unified orchestrator (`spatial_imc/foundation/orchestrator.py`):
 
@@ -38,7 +38,7 @@ flowchart TB
 
     subgraph S2["Stage 2 · Connectivity-Safe Graph Partitioning"]
         PRUNE["Monotone 5-D LODO Pruner (14-D schema)<br/>Degree-Floor Safe (min_deg=3, rescue≥0.20)"]
-        TARJAN["Iterative Tarjan Weak-Bridge Cut<br/>+ Spectral VRAM Split (max_cluster_size=64)"]
+        TARJAN["Iterative Tarjan Weak-Bridge Cut<br/>+ Spectral VRAM Split (max_cluster_size=128)"]
         PRUNE --> TARJAN
     end
 
@@ -70,6 +70,18 @@ flowchart TB
     ROUTER -- "Yes (Textured / Coherent BA)" --> PA --> OUT
     ROUTER -- "No (Textureless / BA Collapse)" --> PB --> OUT
 ```
+
+---
+
+## 3.1 Canonical Default Parameters (`v3.9`, Synchronized With `README.md`)
+
+| Knob | Default | Role / Operational Guidance |
+|---|---|---|
+| `--ba-threads` | `1` | Keep `1` for reproducible deterministic benchmarks; increase only for non-canonical throughput |
+| `--edge-threshold` | `0.45` | Monotone 5-D LODO edge pruner threshold; lower to `0.30–0.35` on dense single-landmark captures (`haiper`, `lizard_pond`) |
+| `--min-ratio` / `--min-sparse` | `0.40` / `200` | Topology router BA-trust gate (`ρ* = 0.40`, `s* = 200`); raise `min-ratio` to `0.60` if sparse partial BA models hurt your scenes |
+| `--max-cluster-size` | `128` | Spectral split cap per cluster (`|C| ≤ 128`); lower to `48–64` on GPUs with `< 12 GB` VRAM |
+| `--process-res` | `504` | DA3 inference resolution; lower to `378` for faster previews or tight VRAM |
 
 ---
 

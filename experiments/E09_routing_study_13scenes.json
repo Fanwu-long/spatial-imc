@@ -13,13 +13,29 @@
   ],
   "split": "All 13 IMC25 training collections with cached ALIKED+LightGlue databases (1,945 images, 75 recovered clusters)",
   "acceptance_gate": [
-    {"metric": "n_datasets", "op": "==", "value": 13},
-    {"metric": "n_images", "op": "==", "value": 1945},
-    {"metric": "rule_oracle_agreement", "op": ">=", "value": 0.90},
-    {"metric": "macro_partition_da3_vs_naive_delta", "op": ">", "value": 10.0}
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "n_images",
+      "op": "==",
+      "value": 1945
+    },
+    {
+      "metric": "rule_oracle_agreement",
+      "op": ">=",
+      "value": 0.9
+    },
+    {
+      "metric": "macro_partition_da3_vs_naive_delta",
+      "op": ">",
+      "value": 10.0
+    }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e09_routing_study.json": "a08ba121c39b0437"
+    "benchmarks/routing_study/e09_routing_study.json": "1dfe4e99f7e3e24b"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e09_routing_study.json#/n_datasets",

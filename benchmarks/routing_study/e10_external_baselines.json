@@ -1,0 +1,1770 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E10_external_baselines",
+  "n_datasets": 13,
+  "n_images": 1945,
+  "config": {
+    "process_res": 504,
+    "window_size": 64,
+    "pad_window_size": 48,
+    "overlap": 8,
+    "edge_threshold": 0.45,
+    "max_cluster_size": 128,
+    "sim3_stitcher": "spatial_imc.foundation.hybrid_pipeline.umeyama_sim3_align",
+    "window_ordering": "deterministic_bfs_over_aliked_lg_match_graph",
+    "oom_policy": "record null (no silent resolution downgrade)",
+    "glomap_binary": "D:\\spatial_imc_tools\\glomap\\bin\\glomap.exe"
+  },
+  "e09_reference_macro_imc25": {
+    "V1_unpruned_ba": 57.9359,
+    "V2_clean_ba": 59.4082,
+    "V3_naive_da3_all_with_oom_zero": 4.7755,
+    "V4_always_fm": 23.0609,
+    "V5_router": 58.4675
+  },
+  "external_tool_status": {
+    "da3_chunked_unpartitioned": {
+      "status": "completed",
+      "reason": null
+    },
+    "da3_pad_partitioned": {
+      "status": "completed",
+      "reason": null
+    },
+    "da3_pad_chunked_partitioned": {
+      "status": "completed",
+      "reason": null
+    },
+    "glomap": {
+      "status": "completed",
+      "reason": null
+    },
+    "glomap_partitioned_clean": {
+      "status": "completed",
+      "reason": null
+    },
+    "da3_large_partitioned": {
+      "status": "skipped",
+      "reason": "models--depth-anything--DA3-LARGE directory exists in HF_HOME but contains no weight files (.safetensors/.bin/.pt); offline mode enabled"
+    },
+    "vggt": {
+      "status": "skipped",
+      "reason": "vggt package and ~5 GB facebook/VGGT-1B weights not installed locally; skipped under tight host virtual memory"
+    },
+    "mast3r_sfm": {
+      "status": "skipped",
+      "reason": "mast3r / dust3r packages and pretrained weights not installed locally; skipped under tight host virtual memory"
+    }
+  },
+  "macros": {
+    "da3_chunked_unpartitioned": {
+      "n_total": 13,
+      "n_ok": 13,
+      "n_null_oom": 0,
+      "macro_in_budget_only": 15.7552,
+      "macro_all_with_null_as_zero": 15.7552
+    },
+    "da3_pad_partitioned": {
+      "n_total": 13,
+      "n_ok": 9,
+      "n_null_oom": 4,
+      "macro_in_budget_only": 18.7215,
+      "macro_all_with_null_as_zero": 12.961
+    },
+    "da3_pad_chunked_partitioned": {
+      "n_total": 13,
+      "n_ok": 13,
+      "n_null_oom": 0,
+      "macro_in_budget_only": 21.0482,
+      "macro_all_with_null_as_zero": 21.0482,
+      "n_datasets_evaluated": 13
+    },
+    "glomap_unpruned": {
+      "n_total": 13,
+      "n_ok": 13,
+      "n_null_oom": 0,
+      "macro_in_budget_only": 28.1222,
+      "macro_all_with_null_as_zero": 28.1222,
+      "n_datasets_evaluated": 13
+    },
+    "glomap_clean": {
+      "n_total": 13,
+      "n_ok": 13,
+      "n_null_oom": 0,
+      "macro_in_budget_only": 28.8796,
+      "macro_all_with_null_as_zero": 28.8796,
+      "n_datasets_evaluated": 13
+    },
+    "glomap_partitioned_clean": {
+      "n_total": 13,
+      "n_ok": 13,
+      "n_null_oom": 0,
+      "macro_in_budget_only": 44.1822,
+      "macro_all_with_null_as_zero": 44.1822,
+      "n_datasets_evaluated": 13
+    }
+  },
+  "per_dataset": {
+    "ETs": {
+      "dataset": "ETs",
+      "n_images": 22,
+      "n_clusters": 1,
+      "e09_ref": {
+        "V2_clean_ba": 63.1579,
+        "V3_naive_da3": 3.6822,
+        "V3_error": null,
+        "V4_always_fm": 3.7037
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 3.6822,
+        "maa": 1.92,
+        "clusterness": 43.18,
+        "status": "ok",
+        "n_windows": 1,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 22,
+        "mean_conf": 1.1282,
+        "peak_vram_gb": 2.208,
+        "elapsed_s": 3.28,
+        "stitch_logs": []
+      },
+      "da3_pad_partitioned": {
+        "imc25": 0.0,
+        "maa": 0.0,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 1,
+        "mean_conf": 1.0429,
+        "peak_vram_gb": 3.373,
+        "elapsed_s": 1.09,
+        "padding_intrinsics_sample": {
+          "image": "another_et_another_et001.png",
+          "preproc": {
+            "orig_w": 360,
+            "orig_h": 640,
+            "scale_ref_w": 284,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -110,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 633.8028,
+            "fl_y": 634.9206,
+            "cx": 180.0,
+            "cy": 320.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -110,
+            "batch_crop_top": 0,
+            "w": 360,
+            "h": 640
+          }
+        }
+      },
+      "wall_seconds": 4.67,
+      "glomap_unpruned": {
+        "imc25": 31.5789,
+        "maa": 23.08,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 10,
+        "elapsed_s": 1.12
+      },
+      "glomap_clean": {
+        "imc25": 33.3333,
+        "maa": 25.0,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 10,
+        "elapsed_s": 1.23
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 0.0,
+        "maa": 0.0,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 1,
+        "mean_conf": 1.0429,
+        "peak_vram_gb": 3.373,
+        "elapsed_s": 1.09,
+        "padding_intrinsics_sample": {
+          "image": "another_et_another_et001.png",
+          "preproc": {
+            "orig_w": 360,
+            "orig_h": 640,
+            "scale_ref_w": 284,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -110,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 633.8028,
+            "fl_y": 634.9206,
+            "cx": 180.0,
+            "cy": 320.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -110,
+            "batch_crop_top": 0,
+            "w": 360,
+            "h": 640
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 1
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 33.3333,
+        "maa": 25.0,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 1,
+        "n_models": 1,
+        "registered": 10,
+        "failed_clusters": 0,
+        "elapsed_s": 0.85
+      }
+    },
+    "amy_gardens": {
+      "dataset": "amy_gardens",
+      "n_images": 200,
+      "n_clusters": 20,
+      "e09_ref": {
+        "V2_clean_ba": 15.6725,
+        "V3_naive_da3": 4.7088,
+        "V3_error": null,
+        "V4_always_fm": 7.0991
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 9.6618,
+        "maa": 5.08,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 200,
+        "mean_conf": 1.1007,
+        "peak_vram_gb": 2.965,
+        "elapsed_s": 5.64,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.3411,
+            "center_rmse": 0.4498,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.3089,
+            "center_rmse": 0.0992,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 32,
+            "overlap_views": 8,
+            "scale": 0.8053,
+            "center_rmse": 0.2328,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 4.2236,
+        "maa": 2.16,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 20,
+        "mean_conf": 1.5473,
+        "peak_vram_gb": 4.156,
+        "elapsed_s": 8.15,
+        "padding_intrinsics_sample": {
+          "image": "peach_0004.png",
+          "preproc": {
+            "orig_w": 576,
+            "orig_h": 1024,
+            "scale_ref_w": 284,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -110,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1014.0845,
+            "fl_y": 1015.873,
+            "cx": 288.0,
+            "cy": 512.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -110,
+            "batch_crop_top": 0,
+            "w": 576,
+            "h": 1024
+          }
+        }
+      },
+      "wall_seconds": 145.82,
+      "glomap_unpruned": {
+        "imc25": 19.4731,
+        "maa": 10.79,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 76,
+        "elapsed_s": 18.09
+      },
+      "glomap_clean": {
+        "imc25": 8.5055,
+        "maa": 4.44,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 40,
+        "elapsed_s": 6.52
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 4.2236,
+        "maa": 2.16,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 20,
+        "mean_conf": 1.5473,
+        "peak_vram_gb": 4.156,
+        "elapsed_s": 8.15,
+        "padding_intrinsics_sample": {
+          "image": "peach_0004.png",
+          "preproc": {
+            "orig_w": 576,
+            "orig_h": 1024,
+            "scale_ref_w": 284,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -110,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1014.0845,
+            "fl_y": 1015.873,
+            "cx": 288.0,
+            "cy": 512.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -110,
+            "batch_crop_top": 0,
+            "w": 576,
+            "h": 1024
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 20
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 0.2535,
+        "maa": 0.13,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 20,
+        "n_models": 17,
+        "registered": 69,
+        "failed_clusters": 3,
+        "elapsed_s": 40.64
+      }
+    },
+    "fbk_vineyard": {
+      "dataset": "fbk_vineyard",
+      "n_images": 163,
+      "n_clusters": 2,
+      "e09_ref": {
+        "V2_clean_ba": 54.9077,
+        "V3_naive_da3": 11.5436,
+        "V3_error": null,
+        "V4_always_fm": 14.6892
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 11.7647,
+        "maa": 7.14,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_windows": 3,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 163,
+        "mean_conf": 1.4683,
+        "peak_vram_gb": 3.778,
+        "elapsed_s": 16.5,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.3003,
+            "center_rmse": 0.156,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 51,
+            "overlap_views": 8,
+            "scale": 0.0345,
+            "center_rmse": 0.0671,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": null,
+        "maa": null,
+        "clusterness": null,
+        "status": "oom",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 324.00 MiB. GPU 0 has a total capacity of 11.91 GiB of which 1019.74 MiB is free. Of the allocated memory 8.32 GiB is allo",
+        "n_clusters": 2,
+        "elapsed_s": 0.0
+      },
+      "wall_seconds": 73.99,
+      "glomap_unpruned": {
+        "imc25": 22.4138,
+        "maa": 16.88,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 160,
+        "elapsed_s": 15.88
+      },
+      "glomap_clean": {
+        "imc25": 25.1012,
+        "maa": 20.13,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 75,
+        "elapsed_s": 12.04
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 16.0325,
+        "maa": 9.74,
+        "clusterness": 45.29,
+        "status": "ok",
+        "n_clusters": 2,
+        "n_windows": 4,
+        "window_size": 48,
+        "overlap": 8,
+        "mean_conf": 1.2807,
+        "peak_vram_gb": 5.316,
+        "elapsed_s": 18.38
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 23.393,
+        "maa": 18.02,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_clusters": 2,
+        "n_models": 1,
+        "registered": 47,
+        "failed_clusters": 1,
+        "elapsed_s": 15.63
+      }
+    },
+    "imc2023_haiper": {
+      "dataset": "imc2023_haiper",
+      "n_images": 54,
+      "n_clusters": 2,
+      "e09_ref": {
+        "V2_clean_ba": 57.7382,
+        "V3_naive_da3": 7.8431,
+        "V3_error": null,
+        "V4_always_fm": 25.7037
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 7.8431,
+        "maa": 4.44,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_windows": 1,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 54,
+        "mean_conf": 1.6942,
+        "peak_vram_gb": 4.399,
+        "elapsed_s": 3.27,
+        "stitch_logs": []
+      },
+      "da3_pad_partitioned": {
+        "imc25": 28.4551,
+        "maa": 18.33,
+        "clusterness": 63.53,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 3.8325,
+        "peak_vram_gb": 4.156,
+        "elapsed_s": 3.35,
+        "padding_intrinsics_sample": {
+          "image": "bike_image_004.png",
+          "preproc": {
+            "orig_w": 1440,
+            "orig_h": 1920,
+            "scale_ref_w": 378,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -63,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1904.7619,
+            "fl_y": 1904.7619,
+            "cx": 720.0,
+            "cy": 960.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -63,
+            "batch_crop_top": 0,
+            "w": 1440,
+            "h": 1920
+          }
+        }
+      },
+      "wall_seconds": 10.89,
+      "glomap_unpruned": {
+        "imc25": 22.2222,
+        "maa": 16.67,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 31,
+        "elapsed_s": 10.79
+      },
+      "glomap_clean": {
+        "imc25": 26.2626,
+        "maa": 21.67,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 31,
+        "elapsed_s": 7.54
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 28.4551,
+        "maa": 18.33,
+        "clusterness": 63.53,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 3.8325,
+        "peak_vram_gb": 4.156,
+        "elapsed_s": 3.35,
+        "padding_intrinsics_sample": {
+          "image": "bike_image_004.png",
+          "preproc": {
+            "orig_w": 1440,
+            "orig_h": 1920,
+            "scale_ref_w": 378,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -63,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1904.7619,
+            "fl_y": 1904.7619,
+            "cx": 720.0,
+            "cy": 960.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -63,
+            "batch_crop_top": 0,
+            "w": 1440,
+            "h": 1920
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 2
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 55.7134,
+        "maa": 48.33,
+        "clusterness": 65.75,
+        "status": "ok",
+        "n_clusters": 2,
+        "n_models": 2,
+        "registered": 48,
+        "failed_clusters": 0,
+        "elapsed_s": 10.56
+      }
+    },
+    "imc2023_heritage": {
+      "dataset": "imc2023_heritage",
+      "n_images": 209,
+      "n_clusters": 11,
+      "e09_ref": {
+        "V2_clean_ba": 56.1449,
+        "V3_naive_da3": 0.0,
+        "V3_error": "MemoryError: Unable to allocate 563. MiB for an array with shape (209, 336, 350, 3) and data type float64",
+        "V4_always_fm": 3.8604
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 10.815,
+        "maa": 7.01,
+        "clusterness": 23.6,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 209,
+        "mean_conf": 1.1299,
+        "peak_vram_gb": 3.244,
+        "elapsed_s": 20.63,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.4619,
+            "center_rmse": 0.1068,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.1079,
+            "center_rmse": 0.0276,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 41,
+            "overlap_views": 8,
+            "scale": 0.1152,
+            "center_rmse": 0.0196,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 18.0033,
+        "maa": 9.89,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 11,
+        "mean_conf": 1.839,
+        "peak_vram_gb": 4.97,
+        "elapsed_s": 7.88,
+        "padding_intrinsics_sample": {
+          "image": "wall_dsc_4928_acr.png",
+          "preproc": {
+            "orig_w": 6048,
+            "orig_h": 4032,
+            "scale_ref_w": 504,
+            "scale_ref_h": 336,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -84
+          },
+          "inverted_example": {
+            "fl_x": 6000.0,
+            "fl_y": 6000.0,
+            "cx": 3024.0,
+            "cy": 2016.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -84,
+            "w": 6048,
+            "h": 4032
+          }
+        }
+      },
+      "wall_seconds": 74.99,
+      "glomap_unpruned": {
+        "imc25": 15.2566,
+        "maa": 9.89,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 26,
+        "elapsed_s": 11.22
+      },
+      "glomap_clean": {
+        "imc25": 24.1102,
+        "maa": 18.88,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 32,
+        "elapsed_s": 34.22
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 18.0033,
+        "maa": 9.89,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 11,
+        "mean_conf": 1.839,
+        "peak_vram_gb": 4.97,
+        "elapsed_s": 7.88,
+        "padding_intrinsics_sample": {
+          "image": "wall_dsc_4928_acr.png",
+          "preproc": {
+            "orig_w": 6048,
+            "orig_h": 4032,
+            "scale_ref_w": 504,
+            "scale_ref_h": 336,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -84
+          },
+          "inverted_example": {
+            "fl_x": 6000.0,
+            "fl_y": 6000.0,
+            "cx": 3024.0,
+            "cy": 2016.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -84,
+            "w": 6048,
+            "h": 4032
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 11
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 43.8202,
+        "maa": 28.06,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 11,
+        "n_models": 10,
+        "registered": 106,
+        "failed_clusters": 1,
+        "elapsed_s": 44.73
+      }
+    },
+    "imc2023_theather_imc2024_church": {
+      "dataset": "imc2023_theather_imc2024_church",
+      "n_images": 76,
+      "n_clusters": 2,
+      "e09_ref": {
+        "V2_clean_ba": 53.0184,
+        "V3_naive_da3": 15.6627,
+        "V3_error": null,
+        "V4_always_fm": 44.0111
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 14.6341,
+        "maa": 8.57,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_windows": 2,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 76,
+        "mean_conf": 1.4587,
+        "peak_vram_gb": 3.823,
+        "elapsed_s": 3.94,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 20,
+            "overlap_views": 8,
+            "scale": 0.4266,
+            "center_rmse": 0.071,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 27.1605,
+        "maa": 15.71,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 1.5629,
+        "peak_vram_gb": 5.44,
+        "elapsed_s": 5.58,
+        "padding_intrinsics_sample": {
+          "image": "church_00004.png",
+          "preproc": {
+            "orig_w": 768,
+            "orig_h": 1024,
+            "scale_ref_w": 378,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -63,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1015.873,
+            "fl_y": 1015.873,
+            "cx": 384.0,
+            "cy": 512.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -63,
+            "batch_crop_top": 0,
+            "w": 768,
+            "h": 1024
+          }
+        }
+      },
+      "wall_seconds": 18.25,
+      "glomap_unpruned": {
+        "imc25": 40.4255,
+        "maa": 33.93,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 50,
+        "elapsed_s": 9.52
+      },
+      "glomap_clean": {
+        "imc25": 41.4226,
+        "maa": 35.36,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 50,
+        "elapsed_s": 8.44
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 27.1605,
+        "maa": 15.71,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 1.5629,
+        "peak_vram_gb": 5.44,
+        "elapsed_s": 5.58,
+        "padding_intrinsics_sample": {
+          "image": "church_00004.png",
+          "preproc": {
+            "orig_w": 768,
+            "orig_h": 1024,
+            "scale_ref_w": 378,
+            "scale_ref_h": 504,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": -63,
+            "crop_top": 0
+          },
+          "inverted_example": {
+            "fl_x": 1015.873,
+            "fl_y": 1015.873,
+            "cx": 384.0,
+            "cy": 512.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": -63,
+            "batch_crop_top": 0,
+            "w": 768,
+            "h": 1024
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 2
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 60.6965,
+        "maa": 43.57,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "n_models": 2,
+        "registered": 74,
+        "failed_clusters": 0,
+        "elapsed_s": 11.78
+      }
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "dataset": "imc2024_dioscuri_baalshamin",
+      "n_images": 138,
+      "n_clusters": 8,
+      "e09_ref": {
+        "V2_clean_ba": 75.5043,
+        "V3_naive_da3": 18.6415,
+        "V3_error": null,
+        "V4_always_fm": 36.3636
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 28.8973,
+        "maa": 22.22,
+        "clusterness": 41.3,
+        "status": "ok",
+        "n_windows": 3,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 138,
+        "mean_conf": 1.2151,
+        "peak_vram_gb": 2.257,
+        "elapsed_s": 3.95,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.5417,
+            "center_rmse": 0.3715,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 26,
+            "overlap_views": 8,
+            "scale": 0.0616,
+            "center_rmse": 0.0723,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 36.0531,
+        "maa": 21.99,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 8,
+        "mean_conf": 1.9541,
+        "peak_vram_gb": 5.378,
+        "elapsed_s": 11.11,
+        "padding_intrinsics_sample": {
+          "image": "baalshamin_182z.png",
+          "preproc": {
+            "orig_w": 1754,
+            "orig_h": 1216,
+            "scale_ref_w": 504,
+            "scale_ref_h": 349,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -77
+          },
+          "inverted_example": {
+            "fl_x": 1740.0794,
+            "fl_y": 1742.1203,
+            "cx": 877.0,
+            "cy": 609.7421,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -77,
+            "w": 1754,
+            "h": 1216
+          }
+        }
+      },
+      "wall_seconds": 40.76,
+      "glomap_unpruned": {
+        "imc25": 36.0762,
+        "maa": 31.48,
+        "clusterness": 42.24,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 58,
+        "elapsed_s": 16.38
+      },
+      "glomap_clean": {
+        "imc25": 37.2093,
+        "maa": 29.63,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 48,
+        "elapsed_s": 13.6
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 36.0531,
+        "maa": 21.99,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 8,
+        "mean_conf": 1.9541,
+        "peak_vram_gb": 5.378,
+        "elapsed_s": 11.11,
+        "padding_intrinsics_sample": {
+          "image": "baalshamin_182z.png",
+          "preproc": {
+            "orig_w": 1754,
+            "orig_h": 1216,
+            "scale_ref_w": 504,
+            "scale_ref_h": 349,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -77
+          },
+          "inverted_example": {
+            "fl_x": 1740.0794,
+            "fl_y": 1742.1203,
+            "cx": 877.0,
+            "cy": 609.7421,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -77,
+            "w": 1754,
+            "h": 1216
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 8
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 67.6876,
+        "maa": 51.16,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 8,
+        "n_models": 8,
+        "registered": 122,
+        "failed_clusters": 0,
+        "elapsed_s": 25.72
+      }
+    },
+    "imc2024_lizard_pond": {
+      "dataset": "imc2024_lizard_pond",
+      "n_images": 214,
+      "n_clusters": 17,
+      "e09_ref": {
+        "V2_clean_ba": 43.771,
+        "V3_naive_da3": 0.0,
+        "V3_error": "skipped: N=214 > max_naive_views=128 (single-batch 12 GB VRAM budget)",
+        "V4_always_fm": 22.9008
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 22.5163,
+        "maa": 15.37,
+        "clusterness": 42.06,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 214,
+        "mean_conf": 1.0678,
+        "peak_vram_gb": 3.777,
+        "elapsed_s": 10.08,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.3064,
+            "center_rmse": 0.1841,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.3951,
+            "center_rmse": 0.08,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 46,
+            "overlap_views": 8,
+            "scale": 0.2677,
+            "center_rmse": 0.044,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 21.0797,
+        "maa": 11.78,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 17,
+        "mean_conf": 1.5865,
+        "peak_vram_gb": 3.719,
+        "elapsed_s": 9.83,
+        "padding_intrinsics_sample": {
+          "image": "pond_00306.png",
+          "preproc": {
+            "orig_w": 1024,
+            "orig_h": 768,
+            "scale_ref_w": 504,
+            "scale_ref_h": 378,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -63
+          },
+          "inverted_example": {
+            "fl_x": 1015.873,
+            "fl_y": 1015.873,
+            "cx": 512.0,
+            "cy": 384.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -63,
+            "w": 1024,
+            "h": 768
+          }
+        }
+      },
+      "wall_seconds": 59.7,
+      "glomap_unpruned": {
+        "imc25": 29.9799,
+        "maa": 21.41,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 61,
+        "elapsed_s": 9.21
+      },
+      "glomap_clean": {
+        "imc25": 28.0992,
+        "maa": 19.54,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 37,
+        "elapsed_s": 7.55
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 21.0797,
+        "maa": 11.78,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 17,
+        "mean_conf": 1.5865,
+        "peak_vram_gb": 3.719,
+        "elapsed_s": 9.83,
+        "padding_intrinsics_sample": {
+          "image": "pond_00306.png",
+          "preproc": {
+            "orig_w": 1024,
+            "orig_h": 768,
+            "scale_ref_w": 504,
+            "scale_ref_h": 378,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -63
+          },
+          "inverted_example": {
+            "fl_x": 1015.873,
+            "fl_y": 1015.873,
+            "cx": 512.0,
+            "cy": 384.0,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -63,
+            "w": 1024,
+            "h": 768
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 17
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 24.2424,
+        "maa": 13.79,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 17,
+        "n_models": 14,
+        "registered": 103,
+        "failed_clusters": 3,
+        "elapsed_s": 40.25
+      }
+    },
+    "pt_brandenburg_british_buckingham": {
+      "dataset": "pt_brandenburg_british_buckingham",
+      "n_images": 225,
+      "n_clusters": 3,
+      "e09_ref": {
+        "V2_clean_ba": 86.911,
+        "V3_naive_da3": 0.0,
+        "V3_error": "skipped: N=225 > max_naive_views=128 (single-batch 12 GB VRAM budget)",
+        "V4_always_fm": 36.5184
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 21.169,
+        "maa": 15.51,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 225,
+        "mean_conf": 2.2764,
+        "peak_vram_gb": 2.691,
+        "elapsed_s": 8.43,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 1.2172,
+            "center_rmse": 0.0621,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 1.6375,
+            "center_rmse": 0.1898,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 57,
+            "overlap_views": 8,
+            "scale": 2.0729,
+            "center_rmse": 0.0849,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": null,
+        "maa": null,
+        "clusterness": null,
+        "status": "oom",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 286.00 MiB. GPU 0 has a total capacity of 11.91 GiB of which 6.04 GiB is free. Of the allocated memory 4.49 GiB is allocat",
+        "n_clusters": 3,
+        "elapsed_s": 0.0
+      },
+      "wall_seconds": 76.19,
+      "glomap_unpruned": {
+        "imc25": 25.8156,
+        "maa": 21.06,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 75,
+        "elapsed_s": 26.9
+      },
+      "glomap_clean": {
+        "imc25": 25.8156,
+        "maa": 21.06,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 75,
+        "elapsed_s": 26.8
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 33.0435,
+        "maa": 19.79,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_windows": 6,
+        "window_size": 48,
+        "overlap": 8,
+        "mean_conf": 3.6125,
+        "peak_vram_gb": 5.316,
+        "elapsed_s": 21.06
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 55.6791,
+        "maa": 47.8,
+        "clusterness": 66.67,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_models": 2,
+        "registered": 150,
+        "failed_clusters": 1,
+        "elapsed_s": 45.28
+      }
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "dataset": "pt_piazzasanmarco_grandplace",
+      "n_images": 168,
+      "n_clusters": 3,
+      "e09_ref": {
+        "V2_clean_ba": 84.1823,
+        "V3_naive_da3": 0.0,
+        "V3_error": "skipped: N=168 > max_naive_views=128 (single-batch 12 GB VRAM budget)",
+        "V4_always_fm": 19.4986
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 19.603,
+        "maa": 12.19,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_windows": 3,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 168,
+        "mean_conf": 3.0338,
+        "peak_vram_gb": 2.965,
+        "elapsed_s": 6.43,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 1.4422,
+            "center_rmse": 0.1878,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 56,
+            "overlap_views": 8,
+            "scale": 0.9028,
+            "center_rmse": 0.0686,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": null,
+        "maa": null,
+        "clusterness": null,
+        "status": "oom",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 184.00 MiB. GPU 0 has a total capacity of 11.91 GiB of which 8.46 GiB is free. Of the allocated memory 2.22 GiB is allocat",
+        "n_clusters": 3,
+        "elapsed_s": 0.0
+      },
+      "wall_seconds": 76.53,
+      "glomap_unpruned": {
+        "imc25": 45.3626,
+        "maa": 41.51,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 100,
+        "elapsed_s": 25.72
+      },
+      "glomap_clean": {
+        "imc25": 45.6376,
+        "maa": 41.98,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 99,
+        "elapsed_s": 29.58
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 21.7331,
+        "maa": 12.19,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_windows": 6,
+        "window_size": 48,
+        "overlap": 8,
+        "mean_conf": 3.8905,
+        "peak_vram_gb": 5.316,
+        "elapsed_s": 13.83
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 38.8679,
+        "maa": 31.79,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_models": 1,
+        "registered": 68,
+        "failed_clusters": 2,
+        "elapsed_s": 40.39
+      }
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "dataset": "pt_sacrecoeur_trevi_tajmahal",
+      "n_images": 225,
+      "n_clusters": 3,
+      "e09_ref": {
+        "V2_clean_ba": 90.9779,
+        "V3_naive_da3": 0.0,
+        "V3_error": "skipped: N=225 > max_naive_views=128 (single-batch 12 GB VRAM budget)",
+        "V4_always_fm": 41.6132
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 17.8117,
+        "maa": 12.15,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 225,
+        "mean_conf": 2.0856,
+        "peak_vram_gb": 2.915,
+        "elapsed_s": 10.01,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 2.4463,
+            "center_rmse": 0.1149,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 1.2535,
+            "center_rmse": 0.0714,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 57,
+            "overlap_views": 8,
+            "scale": 1.054,
+            "center_rmse": 0.1854,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": null,
+        "maa": null,
+        "clusterness": null,
+        "status": "oom",
+        "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 570.00 MiB. GPU 0 has a total capacity of 11.91 GiB of which 8.41 GiB is free. Of the allocated memory 2.12 GiB is allocat",
+        "n_clusters": 3,
+        "elapsed_s": 0.0
+      },
+      "wall_seconds": 73.77,
+      "glomap_unpruned": {
+        "imc25": 30.303,
+        "maa": 27.78,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 75,
+        "elapsed_s": 24.93
+      },
+      "glomap_clean": {
+        "imc25": 30.303,
+        "maa": 27.78,
+        "clusterness": 33.33,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 75,
+        "elapsed_s": 22.11
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 34.3241,
+        "maa": 20.72,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_windows": 6,
+        "window_size": 48,
+        "overlap": 8,
+        "mean_conf": 3.6795,
+        "peak_vram_gb": 5.316,
+        "elapsed_s": 19.11
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 86.7628,
+        "maa": 76.62,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_models": 3,
+        "registered": 225,
+        "failed_clusters": 0,
+        "elapsed_s": 48.25
+      }
+    },
+    "pt_stpeters_stpauls": {
+      "dataset": "pt_stpeters_stpauls",
+      "n_images": 200,
+      "n_clusters": 2,
+      "e09_ref": {
+        "V2_clean_ba": 89.222,
+        "V3_naive_da3": 0.0,
+        "V3_error": "skipped: N=200 > max_naive_views=128 (single-batch 12 GB VRAM budget)",
+        "V4_always_fm": 32.9386
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 25.5278,
+        "maa": 17.14,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_windows": 4,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 200,
+        "mean_conf": 3.5031,
+        "peak_vram_gb": 2.591,
+        "elapsed_s": 13.59,
+        "stitch_logs": [
+          {
+            "window": 1,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 2.1491,
+            "center_rmse": 0.0379,
+            "aligned": true
+          },
+          {
+            "window": 2,
+            "size": 64,
+            "overlap_views": 8,
+            "scale": 0.9194,
+            "center_rmse": 0.1765,
+            "aligned": true
+          },
+          {
+            "window": 3,
+            "size": 32,
+            "overlap_views": 8,
+            "scale": 2.4239,
+            "center_rmse": 0.1491,
+            "aligned": true
+          }
+        ]
+      },
+      "da3_pad_partitioned": {
+        "imc25": 29.2629,
+        "maa": 17.14,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 2.6946,
+        "peak_vram_gb": 8.761,
+        "elapsed_s": 30.73,
+        "padding_intrinsics_sample": {
+          "image": "st_pauls_cathedral_00162897_2573777698.png",
+          "preproc": {
+            "orig_w": 1050,
+            "orig_h": 778,
+            "scale_ref_w": 504,
+            "scale_ref_h": 373,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -65
+          },
+          "inverted_example": {
+            "fl_x": 1041.6667,
+            "fl_y": 1042.8954,
+            "cx": 525.0,
+            "cy": 390.0429,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -65,
+            "w": 1050,
+            "h": 778
+          }
+        }
+      },
+      "wall_seconds": 286.09,
+      "glomap_unpruned": {
+        "imc25": 45.582,
+        "maa": 41.88,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 100,
+        "elapsed_s": 41.31
+      },
+      "glomap_clean": {
+        "imc25": 46.4088,
+        "maa": 43.3,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 100,
+        "elapsed_s": 40.91
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 29.2629,
+        "maa": 17.14,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "mean_conf": 2.6946,
+        "peak_vram_gb": 8.761,
+        "elapsed_s": 30.73,
+        "padding_intrinsics_sample": {
+          "image": "st_pauls_cathedral_00162897_2573777698.png",
+          "preproc": {
+            "orig_w": 1050,
+            "orig_h": 778,
+            "scale_ref_w": 504,
+            "scale_ref_h": 373,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -65
+          },
+          "inverted_example": {
+            "fl_x": 1041.6667,
+            "fl_y": 1042.8954,
+            "cx": 525.0,
+            "cy": 390.0429,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -65,
+            "w": 1050,
+            "h": 778
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 2
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 83.9192,
+        "maa": 72.29,
+        "clusterness": 100.0,
+        "status": "ok",
+        "n_clusters": 2,
+        "n_models": 2,
+        "registered": 200,
+        "failed_clusters": 0,
+        "elapsed_s": 66.04
+      }
+    },
+    "stairs": {
+      "dataset": "stairs",
+      "n_images": 51,
+      "n_clusters": 1,
+      "e09_ref": {
+        "V2_clean_ba": 1.0989,
+        "V3_naive_da3": 0.0,
+        "V3_error": "MemoryError: Unable to allocate 141. MiB for an array with shape (51, 308, 392, 3) and data type float64",
+        "V4_always_fm": 10.8911
+      },
+      "da3_chunked_unpartitioned": {
+        "imc25": 10.8911,
+        "maa": 6.11,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_windows": 1,
+        "window_size": 64,
+        "overlap": 8,
+        "registered": 51,
+        "mean_conf": 1.0295,
+        "peak_vram_gb": 4.538,
+        "elapsed_s": 6.78,
+        "stitch_logs": []
+      },
+      "da3_pad_partitioned": {
+        "imc25": 4.2553,
+        "maa": 2.22,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 1,
+        "mean_conf": 1.0515,
+        "peak_vram_gb": 4.686,
+        "elapsed_s": 3.92,
+        "padding_intrinsics_sample": {
+          "image": "stairs_split_1_1710453576271.png",
+          "preproc": {
+            "orig_w": 1280,
+            "orig_h": 1024,
+            "scale_ref_w": 504,
+            "scale_ref_h": 403,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -50
+          },
+          "inverted_example": {
+            "fl_x": 1269.8413,
+            "fl_y": 1270.4715,
+            "cx": 640.0,
+            "cy": 513.2705,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -50,
+            "w": 1280,
+            "h": 1024
+          }
+        }
+      },
+      "wall_seconds": 14.76,
+      "glomap_unpruned": {
+        "imc25": 1.0989,
+        "maa": 0.56,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 43,
+        "elapsed_s": 3.9
+      },
+      "glomap_clean": {
+        "imc25": 3.2258,
+        "maa": 1.67,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_models": 1,
+        "registered": 33,
+        "elapsed_s": 2.31
+      },
+      "da3_pad_chunked_partitioned": {
+        "imc25": 4.2553,
+        "maa": 2.22,
+        "clusterness": 50.0,
+        "status": "ok",
+        "n_clusters": 1,
+        "mean_conf": 1.0515,
+        "peak_vram_gb": 4.686,
+        "elapsed_s": 3.92,
+        "padding_intrinsics_sample": {
+          "image": "stairs_split_1_1710453576271.png",
+          "preproc": {
+            "orig_w": 1280,
+            "orig_h": 1024,
+            "scale_ref_w": 504,
+            "scale_ref_h": 403,
+            "batch_w": 504,
+            "batch_h": 504,
+            "crop_left": 0,
+            "crop_top": -50
+          },
+          "inverted_example": {
+            "fl_x": 1269.8413,
+            "fl_y": 1270.4715,
+            "cx": 640.0,
+            "cy": 513.2705,
+            "inference_w": 504,
+            "inference_h": 504,
+            "batch_crop_left": 0,
+            "batch_crop_top": -50,
+            "w": 1280,
+            "h": 1024
+          }
+        },
+        "reused_single_batch": true,
+        "n_windows": 1
+      },
+      "glomap_partitioned_clean": {
+        "imc25": 0.0,
+        "maa": 0.0,
+        "clusterness": 0.0,
+        "status": "no_model",
+        "n_clusters": 1,
+        "n_models": 0,
+        "registered": 0,
+        "failed_clusters": 1,
+        "elapsed_s": 9.16
+      }
+    }
+  }
+}

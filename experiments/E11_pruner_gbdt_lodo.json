@@ -1,0 +1,68 @@
+{
+  "id": "E11_pruner_gbdt_lodo",
+  "date": "2026-12-20",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Replacing the shipped 5-D monotone non-negative logistic pruner with a 14-D monotone HistGradientBoostingClassifier improves 13-fold LODO cross-scene edge discrimination, particularly on the 3 hard datasets with >=30 negative edges (0.6073).",
+  "single_change": "Compare fit_monotone_gbdt (14-D schema, +1 monotonicity on log_raw_matches/log_inliers/inlier_ratio/conf_*/deg_*/jaccard, 0 on is_calibrated_geom/spatial_spread_*/visual_cosine) vs shipped 5-D monotone logistic regression on identical 3-class labels and 13-fold LODO splits.",
+  "invariants": [
+    "Exact same 3-class edge labeling (19,701 labeled edges: 19,042 pos / 659 neg; 285 unknown/outlier dropped)",
+    "Exact same 13-fold Leave-One-Dataset-Out split as E07 monotone_13scenes_summary.json",
+    "Shipped models/edge_pruner_lodo.json is retained unless GBDT strictly beats logreg on pooled AUC (95% CI > 0), macro-dataset AUC, and min-30-neg AUC",
+    "Placeholder zero features in SQLite DBs (conf_*, spatial_spread_*, visual_cosine) are disclosed explicitly"
+  ],
+  "split": "13-fold Leave-One-Dataset-Out CV over 19,701 labeled edges across all 13 IMC25 ALIKED+LightGlue databases",
+  "acceptance_gate": [
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "n_edges",
+      "op": "==",
+      "value": 19701
+    },
+    {
+      "metric": "logreg_pooled_auc",
+      "op": ">",
+      "value": 0.9
+    },
+    {
+      "metric": "gbdt_pooled_auc",
+      "op": ">",
+      "value": 0.9
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json": "e2dd8c599f1d79c9"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/n_datasets",
+    "n_edges": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/n_edges",
+    "logreg_pooled_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/logreg_5d/pooled_roc_auc",
+    "logreg_macro_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/logreg_5d/macro_dataset_roc_auc",
+    "logreg_min30neg_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/logreg_5d/macro_ds_roc_auc_min30neg",
+    "gbdt_pooled_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/gbdt_14d_monotone/pooled_roc_auc",
+    "gbdt_macro_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/gbdt_14d_monotone/macro_dataset_roc_auc",
+    "gbdt_min30neg_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/gbdt_14d_monotone/macro_ds_roc_auc_min30neg",
+    "delta_pooled_auc": "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json#/delta_gbdt_minus_logreg/pooled_roc_auc"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "n_edges": 19701,
+    "logreg_pooled_auc": 0.9447,
+    "logreg_macro_auc": 0.8713,
+    "logreg_min30neg_auc": 0.6073,
+    "gbdt_pooled_auc": 0.9364,
+    "gbdt_macro_auc": 0.8721,
+    "gbdt_min30neg_auc": 0.6073,
+    "delta_pooled_auc": -0.0083,
+    "replace_shipped_model": false
+  },
+  "artifacts": [
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "scripts/run_13scene_monotone_lodo.py",
+    "benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json"
+  ]
+}

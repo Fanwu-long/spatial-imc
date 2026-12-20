@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-10%2F10%20valid%20%7C%20E07%E2%80%93E09%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-12%2F12%20valid%20%7C%20E07%E2%80%93E11%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,9 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Core Research Question**: *Given a partitioned view graph, for which clusters should we trust bundle adjustment (BA), and for which should we fall back to a feed-forward 3D foundation model?*
-
-Instead of anecdotal comparisons, `v3.9.0` introduces a **dual-candidate evaluation protocol**: for every match-graph cluster we cache *both* a deterministic BA hypothesis and a DA3 hypothesis, so any routing policy—including an exhaustive/greedy oracle upper bound—is scored exactly with the unchanged official IMC25 metric.
+**Main Finding (v3.9.1)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Our primary methodological contribution is the **dual-candidate evaluation protocol**: for the same match-graph partition we cache *both* a single-thread deterministic BA hypothesis and a DA3 hypothesis per cluster, so any routing policy—including an exhaustive/greedy oracle (`58.84`)—is scored exactly with the unchanged official IMC25 metric.
 
 ---
 
@@ -52,9 +50,9 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.9.0` Results (Auto-Generated From JSON)
+## 3. Verified `v3.9.1` Results (Auto-Generated From JSON)
 
-All figures and tables in the [5-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`benchmarks/routing_study/e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json) and [`benchmarks/routing_study/e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json).
+All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`benchmarks/routing_study/e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`benchmarks/routing_study/e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), and [`benchmarks/routing_study/e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json). **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
 ### A. 13-Dataset Controlled Routing Study (`E09` · 1,945 Images · 75 Clusters · Official IMC25)
 
@@ -76,12 +74,12 @@ All figures and tables in the [5-page PDF technical report](docs/report/spatial_
 | **Macro Mean (13)** | **1,945** | **51.55** | **57.94** | **59.41** | **4.78** | **23.06** | **58.47** | **58.84** | **`74/75 (98.7%)` agree** |
 
 - <sup>*</sup>`OOM*`: collections with `N > 128` exceed the single-batch `12 GB` VRAM budget for unpartitioned `DA3-BASE` and contribute `0.0` to the macro mean (across the 8 collections within budget, `V3` mean is `7.76`).
-- **Key routing statistics**: Router vs. Oracle agreement **`98.7%`** (`74/75` clusters), mean regret **`0.37`** IMC25 points (max `4.85` on `theater+church`), oracle prefers DA3 on **`14.7%`** of clusters.
-- **Paired bootstrap 95% CIs**: Router vs. Clean BA **`-0.94 [-3.50, +1.48]`**; Router vs. Unpruned BA **`+0.53 [-6.67, +8.18]`**; Partitioned BA (`V4b`) is `57.71` vs. unpartitioned Clean BA `59.41` (reflecting fragmentation loss).
+- **Key routing statistics**: Router (`58.47`) vs. Clean BA (`59.41`, paired 95% CI **`[-3.50, +1.48]`**); Router vs. Oracle (`58.84`) agreement **`74/75` (`98.7%`)**, mean regret **`0.37`**. The single disagreement is the `church` cluster (`size=50`, `ratio=0.94`, `7,412` pts, `oracle=DA3`, regret `4.85`). Among the 75 clusters, `56` have `ba_reg_ratio=1.0`, `9` have `0.0`, and `10` are partial; threshold sweep `(0.4, 0)` and `(0.4, 200)` both score `58.4675` (`min_pts` is inactive).
+- **Paired bootstrap 95% CIs**: Router (`58.47`) vs. Clean BA (`59.41`) **`-0.94 [-3.50, +1.48]`**; Router (`58.47`) vs. Unpruned BA (`57.94`) **`+0.53 [-6.67, +8.18]`**; Router (`58.47`) vs. same-partition always-BA (`V4b`, `57.71`) is **`+0.75`**, 100% from `stairs` (`1.10 → 10.89`).
 
-### B. 3-Scene Official `gsplat 1.5.3` Side-by-Side 3DGS Comparison (`E08b` · 12s Slow Videos)
+### B. 3-Scene Official `gsplat 1.5.3` Qualitative Pilot (`E08b` · 3 scenes, 3 views each, 12s Slow Videos)
 
-Both clean routed clusters and unpartitioned mixed collections are trained under **identical** settings (`100k` DA3 init, `SH` degree `2`, `3,500` iterations, `DefaultStrategy`, anisotropy hinge `>5:1`) and scored on the **exact same shared held-out camera views**:
+Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not full rendering verification). Both clean routed clusters and unpartitioned mixed collections are trained under **identical** settings (`100k` DA3 init, `SH` degree `2`, `3,500` iterations, `DefaultStrategy`, anisotropy hinge `>5:1`) and scored on the **exact same shared held-out camera views**:
 
 | Scene | Clean Views (`tr+te`) | Naive Views (`tr+te`) | Clean PSNR / SSIM | Naive PSNR / SSIM | ΔPSNR | Side-by-Side 12s Video |
 |---|---:|---:|---:|---:|---:|---|
@@ -99,10 +97,10 @@ Both clean routed clusters and unpartitioned mixed collections are trained under
 
 ### D. Honest Negative Results & Limitations
 
-- **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router's paired 95% CI vs. Clean BA to span zero.
+- **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router (`58.47`) paired 95% CI vs. Clean BA (`59.41`) to span zero (`[-3.50, +1.48]`).
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
-- **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3 collections with ≥30 true cross-scene edges, LODO ROC-AUC is `0.6073` (vs. `0.9447` pooled). `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
-- **Pose-only benchmark**: IMC25 does not score the dense geometry generated on Path A; only `E08b` (3 scenes) evaluates rendered appearance. No external global SfM baseline (e.g., GLOMAP) was benchmarked yet.
+- **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
+- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; legacy `E08b` is a qualitative pilot (3 scenes, 3 views each, 3,500 iters, PSNR ≤14.31 dB). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), and DA3 pad-chunked (`21.05`); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.
 
 ---
 
@@ -112,34 +110,41 @@ Both clean routed clusters and unpartitioned mixed collections are trained under
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 86 unit/API/autograd/chaos tests + 10/10 Spec Gate + link check
+python scripts/run_ci.py       # 93 test functions total: [web] skips torch/pandas tests; [all] runs 93/93 + 12/12 Spec Gate + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
+> **Windows PowerShell 5.1 note**: replace `&&` with `;` (e.g., `git clone https://github.com/Fanwu-long/spatial-imc; cd spatial-imc`).
 
 ### Option 2 — Reconstruct Your Own Unordered Photo Folder (GPU)
 ```bash
 pip install -e ".[all]"
+# --no-deps is mandatory: Depth-Anything-3 pins numpy<2, xformers, open3d, moviepy==1.0.3,
+# and requires-python <=3.13. On Python 3.14, add --ignore-requires-python if pip enforces it.
 pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"
+# Runtime deps skipped by --no-deps (if not already installed):
+pip install einops safetensors torchvision
 
 # Works on arbitrary .jpg/.png folders (no GT labels needed!)
 spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --out-dir out_3d
 
 # Export a source-resolution-aligned 3DGS / Nerfstudio workspace for any cluster
+# (Windows PowerShell: replace trailing `\` with backtick `` ` ``)
 python scripts/export_to_3dgs.py \
   --cluster-dir out_3d/clusters/cluster_0 \
   --images-dir /path/to/your_photos \
   --out-dir gs_workspace
 ```
+> **Offline / local DA3 checkout**: skip the `git+https` install and set `DA3_SRC_PATH=/path/to/depth-anything-3/src` (plus `HF_HOME` and `HF_HUB_OFFLINE=1` once `DA3-BASE` weights are cached).
 
 ### Option 3 — Production Service & Horizontal Scaling
 | Profile | Command | Architecture |
 |---|---|---|
-| **CPU Dashboard** | `docker compose up -d spatial-imc-dashboard` | Non-root container serving API, 3D Studio & benchmarks |
-| **Single-Node GPU** | `docker compose --profile full up -d` | SQLite WAL + shared `gpu_lock` + API key / rate limit / `/api/metrics` |
-| **Distributed** | `docker compose --profile distributed up -d` | Stateless API replicas + `RedisJobQueue` (lease/retry/DLQ/idempotency) + `MinIO/S3` + `spatial-imc worker` |
+| **CPU Dashboard** | `SPATIAL_IMC_API_KEY=<key> docker compose up -d spatial-imc-dashboard` | Non-root container serving API, 3D Studio & benchmarks |
+| **Single-Node GPU** | `SPATIAL_IMC_API_KEY=<key> docker compose --profile full up -d` | SQLite WAL + shared `gpu_lock` + API key / rate limit / `/api/metrics` |
+| **Distributed** | `SPATIAL_IMC_API_KEY=<key> MINIO_ROOT_USER=<u> MINIO_ROOT_PASSWORD=<p> docker compose --profile distributed up -d` | Stateless API + `RedisJobQueue` (lease/retry/DLQ/idempotency) + `MinIO/S3` + `spatial-imc-gpu-worker` service |
 
-Set `SPATIAL_IMC_API_KEY` (and `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` for `--profile distributed`).
+`SPATIAL_IMC_API_KEY` is required by `docker-compose.yml` even for the CPU dashboard (PowerShell: `$env:SPATIAL_IMC_API_KEY="<key>"; docker compose ...`). Note: Docker Engine was not installed on the local verification host, so Compose profiles are config-inspected only.
 
 ---
 
@@ -162,19 +167,22 @@ Spatial-IMC requires **no ground-truth labels** at inference time and generalize
 
 ## 6. Reproducibility & Repository Map
 
-Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags, sharding advice, and script-to-artifact provenance live in **[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)**.
+Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags, clean-venv verification log, and script-to-artifact provenance live in **[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)**. See also [`CHANGELOG.md`](CHANGELOG.md), [`docs/THROUGHPUT.md`](docs/THROUGHPUT.md), and [`docs/CASE_STUDY_church.md`](docs/CASE_STUDY_church.md).
 
 ```text
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 10 content-verified Spec Gate JSON ledgers (E01–E09)
-├── benchmarks/             # Raw reproducible JSON outputs (e09_routing_study.json, e08b_gsplat_showcase.json)
-├── scripts/                # Runners (run_routing_study, train_gsplat_compare, make_report_figures, build_project_page, run_ci, run_smoke)
-├── tests/                  # 86 unit, API, import-contract, gradcheck & distributed chaos tests
+├── experiments/            # 12 content-verified Spec Gate JSON ledgers (E01–E11)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11 GBDT comparison)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, benchmark_throughput, make_report_figures, run_ci, run_smoke)
+├── tests/                  # 93 test functions (incl. test_v391_upgrades.py; [all] runs 93/93)
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.1)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
-│   ├── report/             # 5-page LaTeX technical report source, generated tables/macros, figures & compiled PDF
+│   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
+│   ├── CASE_STUDY_church.md# Exact integer decomposition of sole rule != oracle disagreement
+│   ├── report/             # 6-page LaTeX technical report source, generated tables/macros, figures & compiled PDF
 │   ├── media/              # 3 slow 12s side-by-side gsplat comparison MP4s (8.0 MB total)
 │   └── adr/                # Architecture Decision Records (0001–0003)
 ├── REPRODUCIBILITY.md      # Exact commands, determinism rules, provenance map

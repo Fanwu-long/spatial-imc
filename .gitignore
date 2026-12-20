@@ -53,3 +53,9 @@ credentials.json
 access_token
 *.cookies
 tmp*/
+
+# LaTeX build intermediates
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc

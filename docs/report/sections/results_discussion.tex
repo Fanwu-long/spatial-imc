@@ -7,16 +7,20 @@ are marked \texttt{OOM}$^*$ and scored 0.0). Partitioning the match graph first 
 reconstruction to \MacroFM{}, confirming that multi-scene separation—not the backbone alone—is the primary
 bottleneck for applying 3D foundation models to unordered dumps.
 
-Classical deterministic bundle adjustment remains strong on well-textured collections: unpruned ALIKED+LightGlue BA
-(\textbf{V1}) reaches \MacroBA{}, and monotone edge pruning (\textbf{V2}) reaches \MacroCleanBA{}. However,
-edge pruning is not uniformly beneficial: gains on cross-scene-heavy collections are partly offset by over-pruning
-on well-connected collections such as \texttt{imc2023\_haiper} (Appendix~\ref{app:variance}).
+Classical deterministic bundle adjustment remains the strongest deployable baseline: legacy COLMAP SIFT (\textbf{V0})
+scores \MacroSift{}, unpruned ALIKED+LightGlue BA (\textbf{V1}) reaches \MacroBA{}, and monotone edge pruning
+(\textbf{V2}, \textbf{Clean BA}) reaches \MacroCleanBA{}. However, edge pruning is not uniformly beneficial: gains on
+cross-scene-heavy collections (\texttt{pt\_stpeters\_stpauls}: $+27.67$, \texttt{fbk\_vineyard}: $+20.32$) are partly
+offset by over-pruning or fragmentation on \texttt{imc2024\_lizard\_pond} ($-18.00$), \texttt{amy\_gardens} ($-7.45$),
+and \texttt{imc2023\_haiper} ($-3.38$, Appendix~\ref{app:variance}).
 
 \subsection{Routing accuracy and regret}
-The topology-aware router (\textbf{V5}) reaches \MacroRouter{} macro IMC25, compared against \MacroOracle{} for the
-exhaustive/greedy oracle upper bound (\textbf{V6}) on the exact same partition. The paired bootstrap 95\% confidence
-interval for the difference versus unpruned BA is [\RouterVsBALo{}, \RouterVsBAHi{}] (mean \RouterVsBAMean{}), and
-versus Clean BA is [\RouterVsCleanLo{}, \RouterVsCleanHi{}] (mean \RouterVsCleanMean{}).
+The topology-aware router (\textbf{V5}, \MacroRouter{}) is slightly below \textbf{Clean BA} (\MacroCleanBA{}; paired
+bootstrap 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}) and close to the
+exhaustive/greedy oracle upper bound (\textbf{V6}, \MacroOracle{}) on the exact same partition. Versus unpruned BA
+(\textbf{V1}, \MacroBA{}), the paired 95\% CI is [\RouterVsBALo{}, \RouterVsBAHi{}] (mean \RouterVsBAMean{}).
+Relative to same-partition always-BA (\textbf{V4b}, \MacroBAPart{}), \textbf{V5} gains only \RouterVsBAPartDelta{} macro
+IMC25—and 100\% of that gain comes from a single collapsed collection, \texttt{stairs} ($1.10\rightarrow10.89$).
 
 \begin{figure}[t]
 \centering
@@ -34,10 +38,37 @@ oracle's preferred backend. Crosses mark clusters where the default rule disagre
 \label{fig:router_space}
 \end{figure}
 
-Across \NumClusters{} recovered clusters, the two-parameter rule agrees with the oracle on \RuleAgreement\% of
-decisions, incurring a mean regret of \MeanRegret{} IMC25 points (maximum \MaxRegret{}). The oracle prefers DA3 on
-\OracleDAShare\% of clusters—concentrated in low-texture or weakly connected subsets where incremental BA either
-fails to register or collapses into tiny models (Figures~\ref{fig:sweep}--\ref{fig:router_space}).
+Across \NumClusters{} recovered clusters, the BA registration ratio is strongly bimodal: \NumRatioOne{} clusters have
+$\rho_C=1.0$, \NumRatioZero{} have $\rho_C=0.0$, and only \NumRatioPartial{} are partially registered. In the
+threshold sweep (Figure~\ref{fig:sweep}), $(\rho^\star, s^\star)=(0.4, 0)$ and $(0.4, 200)$ both yield
+58.4675~macro IMC25, meaning \texttt{min\_pts} is inactive at the default operating point. The rule agrees with the
+oracle on 74/\NumClusters{} clusters (\RuleAgreement\%, mean regret \MeanRegret{} vs.\ Clean BA \MacroCleanBA{},
+CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}]); the single disagreement is the \texttt{church} cluster
+(\texttt{size}=50, $\rho_C=0.94$, 7{,}412 sparse pts, oracle prefers DA3, regret \MaxRegret{}; see
+\texttt{docs/CASE\_STUDY\_church.md}). The oracle prefers
+DA3 on \OracleDAShare\% of clusters (Figures~\ref{fig:sweep}--\ref{fig:router_space}).
+
+\IfFileExists{tables/table_lodo.tex}{%
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_lodo.tex}}
+\caption{Leave-one-dataset-out (LODO) out-of-sample threshold selection versus in-sample \textbf{V5} Router
+(\MacroRouter{}, paired 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}] vs.\ Clean BA \MacroCleanBA{}) and
+Clean BA (\MacroCleanBA{}). Eleven of 13 folds select $(0.4, 0)$ under lexicographic-smallest tie-breaking;
+the two shifts occur on \texttt{stairs} ($(0.0, 0)$) and \texttt{imc2023\_heritage} ($(0.0, 1000)$).}
+\label{tab:lodo}
+\end{table}}{}
+
+\IfFileExists{tables/table_e10.tex}{%
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_e10.tex}}
+\caption{E10 DA3 configuration and GLOMAP~1.2.0 baselines (does not alter Table~\ref{tab:main}). Sliding-window
+chunking eliminates all OOMs for DA3 (15.76 unpartitioned, 21.05 pad-chunked) yet remains far below Clean BA
+(59.41); adding our E09 match-graph partition lifts GLOMAP~1.2.0 from 28.88 (single-component) to 44.18
+(winning on \texttt{church}: 60.70 vs.\ 53.02), while Clean BA still leads on 13-dataset macro.}
+\label{tab:e10}
+\end{table}}{}
 
 \subsection{Partition quality and runtime}
 \begin{figure*}[t]
@@ -61,8 +92,9 @@ scales steeply with $N$; batched DA3 inference over all clusters stays within se
 \end{figure}
 
 \IfFileExists{tables/macros_3dgs.tex}{%
-\subsection{Downstream 3D Gaussian Splatting}
-To verify that multi-scene separation improves downstream neural rendering rather than pose scores alone, we train
+\subsection{Downstream 3D Gaussian Splatting (qualitative pilot)}
+As a qualitative pilot (3~scenes, 3~shared held-out views each, \GsplatIters{}~iterations, PSNR $\le$14.31\,dB; not a
+full rendering verification), we train
 official \texttt{gsplat}~\cite{gsplat} (SH degree~2, \texttt{DefaultStrategy} densification, anisotropy hinge
 regularization, \GsplatIters{} iterations) across \GsplatNumScenes{} distinct multi-scene collections:
 \texttt{church} (\texttt{imc2023\_theather\_imc2024\_church}), \texttt{baalshamin}

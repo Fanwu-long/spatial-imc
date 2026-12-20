@@ -26,7 +26,7 @@ def main() -> None:
     ap.add_argument("--max-points", type=int, default=100_000)
     args = ap.parse_args()
 
-    data_root = Path(os.environ.get("IMC_DATA_ROOT", r"D:\imc_data"))
+    data_root = Path(os.environ.get("IMC_DATA_ROOT", str(REPO / "data")))
     img_dir = data_root / "raw" / "train" / args.dataset
     gt = pd.read_csv(data_root / "raw" / "train_labels.csv")
     df = gt[gt["dataset"] == args.dataset]

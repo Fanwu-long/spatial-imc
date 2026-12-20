@@ -12,24 +12,48 @@
   ],
   "split": "fountain (imc2023_haiper), church (imc2023_theather_imc2024_church), baalshamin (imc2024_dioscuri_baalshamin)",
   "acceptance_gate": [
-    {"metric": "n_scenes", "op": "==", "value": 3},
-    {"metric": "fountain_psnr_delta_db", "op": ">", "value": 3.0},
-    {"metric": "church_psnr_delta_db", "op": ">", "value": 0.5}
+    {
+      "metric": "n_scenes",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "metric": "fountain_psnr_delta_db",
+      "op": ">",
+      "value": 3.0
+    },
+    {
+      "metric": "church_psnr_delta_db",
+      "op": ">",
+      "value": 0.5
+    }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e08b_gsplat_showcase.json": "5949493267306111"
+    "benchmarks/routing_study/e08b_gsplat_showcase.json": "e6258c3b6831de97"
   },
   "metric_sources": {
     "n_scenes": "benchmarks/routing_study/e08b_gsplat_showcase.json#/n_scenes",
     "fountain_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/fountain/psnr_delta_db",
     "church_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/church/psnr_delta_db",
-    "baalshamin_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/baalshamin/psnr_delta_db"
+    "baalshamin_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/baalshamin/psnr_delta_db",
+    "v2_iterations": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/iterations",
+    "v2_mean_clean_psnr_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_clean_psnr_db",
+    "v2_mean_naive_psnr_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_psnr_db",
+    "v2_mean_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_psnr_delta_db",
+    "v2_mean_clean_ssim": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_clean_ssim",
+    "v2_mean_naive_ssim": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_ssim"
   },
   "metrics": {
     "n_scenes": 3,
     "fountain_psnr_delta_db": 4.62,
     "church_psnr_delta_db": 1.5,
-    "baalshamin_psnr_delta_db": -0.84
+    "baalshamin_psnr_delta_db": -0.84,
+    "v2_iterations": 20000,
+    "v2_mean_clean_psnr_db": 12.47,
+    "v2_mean_naive_psnr_db": 10.02,
+    "v2_mean_psnr_delta_db": 2.45,
+    "v2_mean_clean_ssim": 0.3743,
+    "v2_mean_naive_ssim": 0.2611
   },
   "artifacts": [
     "scripts/train_gsplat_compare.py",

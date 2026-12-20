@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -18,7 +19,26 @@ SCENES = [
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", type=Path, default=Path(r"D:\spatial_imc_runs\gsplat_sbs"))
+    ap.add_argument(
+        "--root",
+        type=Path,
+        default=Path(os.environ.get("SPATIAL_IMC_GSPLAT_ROOT", str(REPO / "runs" / "gsplat_sbs"))),
+    )
+    ap.add_argument(
+        "--v2-protocol",
+        action="store_true",
+        help="Write >=10-view / 20k-iter / LPIPS results into e08b_gsplat_showcase.json['v2_protocol'] without modifying legacy v1 fields.",
+    )
+    ap.add_argument(
+        "--default-iters",
+        type=int,
+        default=20000,
+    )
+    ap.add_argument(
+        "--default-num-test-views",
+        type=int,
+        default=10,
+    )
     args = ap.parse_args()
 
     assets = REPO / "docs" / "assets"
@@ -27,6 +47,43 @@ def main() -> None:
     tables = REPO / "docs" / "report" / "tables"
     for d in (assets, media, bench, tables):
         d.mkdir(parents=True, exist_ok=True)
+
+    if args.v2_protocol:
+        e08b_path = bench / "e08b_gsplat_showcase.json"
+        existing = json.loads(e08b_path.read_text(encoding="utf-8")) if e08b_path.is_file() else {}
+        v2_scenes = {}
+        for key, label, dataset, naive_desc in SCENES:
+            d = args.root / key
+            mp = d / "metrics.json"
+            if not mp.is_file():
+                continue
+            m = json.loads(mp.read_text(encoding="utf-8"))
+            m["label"] = label
+            m["dataset"] = dataset
+            m["naive_desc"] = naive_desc
+            v2_scenes[key] = m
+        if not v2_scenes:
+            raise RuntimeError(f"No v2 scene metrics found under {args.root}")
+        vals = list(v2_scenes.values())
+        lp_c = [m["clean"]["test_lpips"] for m in vals if m["clean"].get("test_lpips") is not None]
+        lp_n = [m["naive"]["test_lpips"] for m in vals if m["naive"].get("test_lpips") is not None]
+        existing["v2_protocol"] = {
+            "iterations": vals[0]["iterations"],
+            "num_test_views_requested": vals[0].get("num_test_views_requested", args.default_num_test_views),
+            "lpips_backend": vals[0].get("lpips_backend"),
+            "n_scenes": len(v2_scenes),
+            "mean_clean_psnr_db": round(sum(m["clean"]["test_psnr_db"] for m in vals) / len(vals), 2),
+            "mean_naive_psnr_db": round(sum(m["naive"]["test_psnr_db"] for m in vals) / len(vals), 2),
+            "mean_psnr_delta_db": round(sum(m["psnr_delta_db"] for m in vals) / len(vals), 2),
+            "mean_clean_ssim": round(sum(m["clean"]["test_ssim"] for m in vals) / len(vals), 4),
+            "mean_naive_ssim": round(sum(m["naive"]["test_ssim"] for m in vals) / len(vals), 4),
+            "mean_clean_lpips": round(sum(lp_c) / len(lp_c), 4) if lp_c else None,
+            "mean_naive_lpips": round(sum(lp_n) / len(lp_n), 4) if lp_n else None,
+            "scenes": v2_scenes,
+        }
+        e08b_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+        print(f"Packaged v2_protocol ({len(v2_scenes)} scenes) -> {e08b_path} (v1 fields preserved)")
+        return
 
     items = []
     for key, label, dataset, naive_desc in SCENES:
@@ -39,6 +96,7 @@ def main() -> None:
         shutil.copy2(d / "heldout_gt.png", assets / f"sbs_{key}_gt.png")
         shutil.copy2(d / "heldout_clean.png", assets / f"sbs_{key}_clean.png")
         shutil.copy2(d / "heldout_naive.png", assets / f"sbs_{key}_naive.png")
+        m["compare_mp4"] = f"docs/media/sbs_{key}.mp4"
         m["label"] = label
         m["dataset"] = dataset
         m["naive_desc"] = naive_desc
@@ -47,8 +105,13 @@ def main() -> None:
     if not items:
         raise RuntimeError(f"No completed scene metrics found under {args.root}")
 
-    summary = {"n_scenes": len(items), "scenes": {k: m for k, m in items}}
-    (bench / "e08b_gsplat_showcase.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    e08b_path = bench / "e08b_gsplat_showcase.json"
+    summary: dict = {"n_scenes": len(items), "scenes": {k: m for k, m in items}}
+    if e08b_path.is_file():
+        prev = json.loads(e08b_path.read_text(encoding="utf-8"))
+        if "v2_protocol" in prev:
+            summary["v2_protocol"] = prev["v2_protocol"]
+    e08b_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     # Compute macro averages across the multi-scene 3DGS evaluation
     avg_c_psnr = sum(m["clean"]["test_psnr_db"] for _, m in items) / len(items)

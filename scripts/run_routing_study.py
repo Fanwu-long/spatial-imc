@@ -406,6 +406,92 @@ def aggregate(results: list[dict[str, Any]], args: argparse.Namespace) -> dict[s
     }
 
 
+def compute_threshold_lodo(summary: dict[str, Any]) -> dict[str, Any]:
+    """Leave-one-dataset-out (LODO) out-of-sample router threshold selection.
+
+    Uses the cached per-dataset ``threshold_sweep`` entries already stored in
+    ``e09_routing_study.json``. Primary tie-breaking picks the lexicographically
+    smallest ``(min_ratio, min_pts)`` among exact training optima (no peeking at
+    the default ``(0.4, 200)`` rule); sensitivity across alternative unbiased
+    tie-break conventions is recorded in ``tie_break_sensitivity``.
+    """
+    per = summary["per_dataset"]
+    dss = sorted(per.keys())
+    in_sample_macro = float(summary["macro_imc25"]["V5_router"])
+    clean_ba_macro = float(summary["macro_imc25"]["V2_clean_ba"])
+
+    def _eval_mode(mode: str) -> tuple[float, dict[str, dict[str, Any]], dict[str, int]]:
+        fold_rows: dict[str, dict[str, Any]] = {}
+        counts: dict[str, int] = {}
+        for hold in dss:
+            train = [d for d in dss if d != hold]
+            grid: dict[tuple[float, int], list[float]] = {}
+            for d in train:
+                for s in per[d]["threshold_sweep"]:
+                    grid.setdefault((float(s["min_ratio"]), int(s["min_pts"])), []).append(float(s["imc25"]))
+            cands = [(float(np.mean(v)), k[0], k[1]) for k, v in grid.items() if len(v) == len(train)]
+            best_train = max(c[0] for c in cands)
+            tied = sorted((r, p) for val, r, p in cands if abs(val - best_train) < 1e-9)
+            hold_map = {
+                (float(s["min_ratio"]), int(s["min_pts"])): float(s["imc25"])
+                for s in per[hold]["threshold_sweep"]
+            }
+            if mode == "smallest":
+                chosen = tied[0]
+                hold_score = hold_map[chosen]
+            elif mode == "largest":
+                chosen = tied[-1]
+                hold_score = hold_map[chosen]
+            elif mode == "median":
+                chosen = tied[len(tied) // 2]
+                hold_score = hold_map[chosen]
+            elif mode == "uniform_tie_average":
+                chosen = tied[0]
+                hold_score = float(np.mean([hold_map[t] for t in tied]))
+            else:
+                raise ValueError(f"Unknown tie-break mode: {mode}")
+            key_str = f"({chosen[0]}, {chosen[1]})"
+            counts[key_str] = counts.get(key_str, 0) + 1
+            in_score = float(per[hold]["variants"]["V5_router"]["imc25"])
+            fold_rows[hold] = {
+                "selected_min_ratio": chosen[0],
+                "selected_min_pts": chosen[1],
+                "n_tied_train_optima": len(tied),
+                "tied_train_optima": [[r, p] for r, p in tied],
+                "train12_best_macro": round(best_train, 4),
+                "holdout_imc25": round(hold_score, 4),
+                "in_sample_imc25": round(in_score, 4),
+                "delta_vs_in_sample": round(hold_score - in_score, 4),
+            }
+        macro = float(np.mean([r["holdout_imc25"] for r in fold_rows.values()]))
+        # Use unrounded mean across exact lookup scores for consistency
+        return macro, fold_rows, dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    macro_small, per_ds, counts = _eval_mode("smallest")
+    macro_uni, _, _ = _eval_mode("uniform_tie_average")
+    macro_med, _, _ = _eval_mode("median")
+    macro_large, _, _ = _eval_mode("largest")
+
+    return {
+        "method": "leave_one_dataset_out",
+        "tie_break": "lexicographic_smallest_among_exact_ties",
+        "n_folds": len(dss),
+        "macro_imc25": round(macro_small, 4),
+        "in_sample_macro_imc25": round(in_sample_macro, 4),
+        "clean_ba_macro_imc25": round(clean_ba_macro, 4),
+        "delta_vs_in_sample": round(macro_small - in_sample_macro, 4),
+        "delta_vs_clean_ba": round(macro_small - clean_ba_macro, 4),
+        "selected_threshold_counts": counts,
+        "tie_break_sensitivity": {
+            "smallest": round(macro_small, 4),
+            "uniform_tie_average": round(macro_uni, 4),
+            "median": round(macro_med, 4),
+            "largest": round(macro_large, 4),
+        },
+        "per_dataset": per_ds,
+    }
+
+
 def main() -> None:
     data_root = Path(os.environ.get("IMC_DATA_ROOT", str(REPO / "data")))
     metric_dir = Path(os.environ.get("IMC_METRIC_DIR", str(REPO / "vendor" / "imc25-utils")))
@@ -425,7 +511,34 @@ def main() -> None:
     ap.add_argument("--sweep-ratios", type=float, nargs="*", default=[0.0, 0.2, 0.4, 0.6, 0.8, 1.01])
     ap.add_argument("--sweep-pts", type=int, nargs="*", default=[0, 200, 1000, 5000])
     ap.add_argument("--device", default="cuda")
+    ap.add_argument(
+        "--threshold-lodo",
+        action="store_true",
+        help="Compute LODO out-of-sample router thresholds from existing e09_routing_study.json and add 'router_lodo' without overwriting existing fields.",
+    )
+    ap.add_argument(
+        "--lodo-json",
+        type=Path,
+        default=REPO / "benchmarks" / "routing_study" / "e09_routing_study.json",
+        help="Target summary JSON for --threshold-lodo.",
+    )
     args = ap.parse_args()
+
+    if args.threshold_lodo:
+        existing = json.loads(args.lodo_json.read_text(encoding="utf-8"))
+        lodo = compute_threshold_lodo(existing)
+        existing["router_lodo"] = lodo
+        args.lodo_json.write_text(json.dumps(existing, indent=2, default=float), encoding="utf-8")
+        print(json.dumps({
+            "macro_imc25": lodo["macro_imc25"],
+            "in_sample_macro_imc25": lodo["in_sample_macro_imc25"],
+            "delta_vs_in_sample": lodo["delta_vs_in_sample"],
+            "delta_vs_clean_ba": lodo["delta_vs_clean_ba"],
+            "selected_threshold_counts": lodo["selected_threshold_counts"],
+            "tie_break_sensitivity": lodo["tie_break_sensitivity"],
+        }, indent=2))
+        print(f"[E09 LODO DONE] -> {args.lodo_json}")
+        return
 
     sys.path.insert(0, str(metric_dir))
     import metric as imc_metric  # noqa: E402

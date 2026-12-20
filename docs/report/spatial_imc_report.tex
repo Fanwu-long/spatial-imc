@@ -19,25 +19,28 @@
 
 \title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
 \large Topology-Aware Routing Between Incremental SfM and Feed-Forward 3D Foundation Models\\for Unordered Multi-Scene Photo Collections}
-\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v3.9}
+\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v3.9.1}
 \date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Real photo dumps mix several landmarks, visually similar distractors, stray outliers and textureless interiors.
-Classical incremental Structure-from-Motion (SfM) is accurate when it works but collapses on weak texture, while
-feed-forward 3D foundation models never ``fail to register'' yet silently fuse unrelated scenes into one frame.
-We study \emph{when each paradigm should be trusted} with a controlled protocol on \NumDatasets{} IMC25 multi-scene
-collections (\NumImages{} images): for the same match-graph partition we cache \emph{both} a bundle-adjusted pose
-hypothesis and a Depth~Anything~3 (DA3) hypothesis for every cluster, which makes every routing policy, including
-an exhaustive oracle, exactly scorable with the official metric. Naive DA3 on whole collections scores
-\MacroNaive{} macro IMC25, partitioned DA3 \MacroFM{}, deterministic bundle adjustment \MacroBA{}, and a simple
-coverage-based router \MacroRouter{} against an oracle upper bound of \MacroOracle{}. The router agrees with the
-oracle on \RuleAgreement\% of \NumClusters{} clusters (mean regret \MeanRegret{}). We report negative results
-openly, quantify bundle-adjustment non-determinism, and describe the production system (lease-based job queue,
-content-verifying experiment gate) that makes every number in this report regenerable from the repository.
+On \NumDatasets{} IMC25 multi-scene photo collections (\NumImages{} images), pruned deterministic bundle adjustment
+(\textbf{Clean BA}, \MacroCleanBA{} macro IMC25) remains the strongest deployable baseline; per-cluster routing
+(\textbf{Router}, \MacroRouter{}) acts only as a fallback when BA collapses completely (\texttt{stairs}:
+$1.10\rightarrow10.89$) and is overall slightly below Clean BA (\MacroRouter{} vs.\ \MacroCleanBA{}, paired 95\% CI
+[\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}, spanning zero). Our primary methodological
+contribution is a \textbf{dual-candidate evaluation protocol}: for the same match-graph partition we cache \emph{both}
+a single-thread deterministic BA hypothesis and a Depth~Anything~3 (DA3) hypothesis for every cluster, making any
+routing policy—including an exhaustive/greedy oracle (\MacroOracle{})—exactly scorable with the unchanged official
+IMC25 metric. Across \NumClusters{} clusters, the router agrees with the oracle on 74/75 (\RuleAgreement\%, mean regret
+\MeanRegret{}, single disagreement on \texttt{church}: size~50, ratio~0.94, 7{,}412 pts, regret~\MaxRegret{}), while
+improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta{} entirely from \texttt{stairs}.
+Unpartitioned naive DA3 scores \MacroNaive{} (\MacroNaiveRan{} on the \NumNaiveRan{} collections within the 12\,GB
+VRAM budget) and partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA
+\MacroBA{}. We report negative results openly, audit BA non-determinism, and ship a content-verifying experiment gate
+so every number is regenerable from the repository.
 \end{abstract}
 
 \section{Introduction}
@@ -52,15 +55,18 @@ and for which should we fall back to the foundation model? This report makes tha
 
 \paragraph{Contributions.}
 \begin{itemize}
-\item A \textbf{dual-candidate evaluation protocol}: per cluster we cache a BA and a DA3 pose hypothesis, so any
-routing policy, threshold sweep and the exhaustive oracle are scored exactly with the official IMC25 metric, with
-no re-running of reconstruction.
-\item A \textbf{13-dataset study} (\NumImages{} images) of seven pipelines, with deterministic single-thread BA,
-paired bootstrap confidence intervals and per-cluster routing regret.
-\item A \textbf{monotone edge pruner} whose coefficients are constrained non-negative, an honest account of where
-it helps and where it hurts, and a corrected three-class evaluation protocol.
-\item A \textbf{reproducible production system}: lease-based at-least-once job queue, stage-boundary
-cancellation, and an experiment gate that verifies artifact hashes and metric provenance.
+\item A \textbf{dual-candidate evaluation protocol, single-thread determinism audit, and honest negative results}:
+per cluster we cache a deterministic BA ($t=1$) and a DA3 pose hypothesis so any policy, threshold sweep, and the
+oracle are scored exactly with the official IMC25 metric, alongside an explicit audit of multi-thread BA variance and
+partition-fragmentation regressions (\texttt{lizard\_pond}, \texttt{amy\_gardens}, \texttt{haiper}).
+\item A \textbf{13-dataset controlled study} (\NumImages{} images, \NumClusters{} clusters) comparing V0--V6 with
+paired bootstrap 95\% confidence intervals, showing that Clean BA (\MacroCleanBA{}) remains the strongest deployable
+baseline while per-cluster routing (\MacroRouter{} vs.\ \MacroCleanBA{}, 95\% CI [\RouterVsCleanLo{},
+\RouterVsCleanHi{}]) acts specifically as a fallback when BA collapses (\texttt{stairs}: $1.10\rightarrow10.89$).
+\item A \textbf{monotone non-negative edge pruner} (5 active geometric/topological features) with fail-fast active
+feature contracts and a corrected three-class LODO evaluation protocol.
+\item A \textbf{reproducible production system}: lease-based at-least-once Redis job queue, stage-boundary
+cancellation, and a content-verifying experiment gate checking SHA-256 hashes and JSON-pointer metric provenance.
 \end{itemize}
 
 \section{Related Work}

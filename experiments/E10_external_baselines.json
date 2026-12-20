@@ -1,0 +1,88 @@
+{
+  "id": "E10_external_baselines",
+  "date": "2026-12-20",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Testing chunked DA3, aspect-preserving padded DA3 (single-batch and chunked), and official GLOMAP 1.2.0 global SfM (unpruned, pruned, and E09-partitioned) isolates whether DA3's weak E09 scores are configuration artifacts and whether incremental Clean BA holds up against a strong external global-SfM competitor across all 13 IMC25 collections.",
+  "single_change": "Add external/configuration baseline runner (scripts/run_external_baselines.py) with DA3 chunked/padding and GLOMAP 1.2.0 without modifying E09 results.",
+  "invariants": [
+    "benchmarks/routing_study/e09_routing_study.json is untouched by E10",
+    "All evaluations use the unchanged official IMC25 metric",
+    "OOM runs are recorded honestly as null with separate in-budget-only and all-with-null-as-zero macro means",
+    "Unavailable external baselines (vggt, mast3r_sfm, incomplete da3_large cache) are logged as skipped with exact reasons"
+  ],
+  "split": "All 13 IMC25 training collections (1,945 images), matching E09's exact partition for padded DA3 and partitioned GLOMAP",
+  "acceptance_gate": [
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "n_images",
+      "op": "==",
+      "value": 1945
+    },
+    {
+      "metric": "chunked_n_ok",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "pad_chunked_n_ok",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "glomap_partitioned_n_ok",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "chunked_macro_imc25",
+      "op": ">",
+      "value": 10.0
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e10_external_baselines.json": "0dfa5217b82773bd"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/routing_study/e10_external_baselines.json#/n_datasets",
+    "n_images": "benchmarks/routing_study/e10_external_baselines.json#/n_images",
+    "chunked_n_ok": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_chunked_unpartitioned/n_ok",
+    "chunked_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero",
+    "pad_n_ok": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_partitioned/n_ok",
+    "pad_n_null_oom": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_partitioned/n_null_oom",
+    "pad_macro_in_budget_only": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_partitioned/macro_in_budget_only",
+    "pad_macro_all_with_null_as_zero": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_partitioned/macro_all_with_null_as_zero",
+    "pad_chunked_n_ok": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_chunked_partitioned/n_ok",
+    "pad_chunked_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/da3_pad_chunked_partitioned/macro_all_with_null_as_zero",
+    "glomap_unpruned_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_unpruned/macro_all_with_null_as_zero",
+    "glomap_clean_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_clean/macro_all_with_null_as_zero",
+    "glomap_partitioned_n_ok": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_partitioned_clean/n_ok",
+    "glomap_partitioned_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "n_images": 1945,
+    "chunked_n_ok": 13,
+    "chunked_macro_imc25": 15.7552,
+    "pad_n_ok": 9,
+    "pad_n_null_oom": 4,
+    "pad_macro_in_budget_only": 18.7215,
+    "pad_macro_all_with_null_as_zero": 12.961,
+    "pad_chunked_n_ok": 13,
+    "pad_chunked_macro_imc25": 21.0482,
+    "glomap_unpruned_macro_imc25": 28.1222,
+    "glomap_clean_macro_imc25": 28.8796,
+    "glomap_partitioned_n_ok": 13,
+    "glomap_partitioned_macro_imc25": 44.1822
+  },
+  "artifacts": [
+    "scripts/run_external_baselines.py",
+    "benchmarks/routing_study/e10_external_baselines.json",
+    "docs/report/tables/table_e10.tex",
+    "docs/report/spatial_imc_report.pdf"
+  ]
+}

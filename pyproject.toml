@@ -1,14 +1,40 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatial-imc"
-version = "3.8.0"
+version = "3.9.1"
 description = "Multi-scene 3D reconstruction with unified topology-routed Depth Anything 3, CGRSB spectral bisection, connectivity-safe LODO edge pruning, Binary PLY/3DGS export, and FastAPI service."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
+keywords = [
+    "3d-reconstruction",
+    "structure-from-motion",
+    "bundle-adjustment",
+    "colmap",
+    "glomap",
+    "depth-anything-3",
+    "gaussian-splatting",
+    "imc2025",
+    "fastapi",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "numpy>=1.24",
     "pillow>=10.0",
@@ -21,6 +47,8 @@ web = [
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
     "pydantic>=2.7",
+    "httpx>=0.27",
+    "httpx2>=2.0; python_version >= '3.11'",
 ]
 vision = [
     "torch>=2.2",
@@ -36,6 +64,8 @@ foundation = [
     "plyfile>=1.0",
     "imageio>=2.34",
     "huggingface-hub>=0.24",
+    "einops>=0.7",
+    "safetensors>=0.4",
 ]
 distributed = [
     "redis>=5.0",
@@ -44,6 +74,12 @@ distributed = [
 all = [
     "spatial-imc[web,vision,foundation,distributed]",
 ]
+
+[project.urls]
+Homepage = "https://fanwu-long.github.io/spatial-imc/"
+Repository = "https://github.com/Fanwu-long/spatial-imc"
+Issues = "https://github.com/Fanwu-long/spatial-imc/issues"
+Documentation = "https://github.com/Fanwu-long/spatial-imc/blob/main/REPRODUCIBILITY.md"
 
 [project.scripts]
 spatial-imc = "spatial_imc.cli:main"

@@ -214,6 +214,60 @@ def _build_slow_trajectory(views: list[dict], n_frames: int, max_span: int = 12)
     return traj
 
 
+def _try_build_lpips(device: torch.device) -> tuple[Any | None, str | None]:
+    """Return ``(fn, backend_name)`` where ``fn(pred_hwc, gt_hwc) -> float``, or ``(None, None)``."""
+    try:
+        import lpips  # type: ignore[import-not-found]
+
+        model = lpips.LPIPS(net="alex").to(device).eval()
+
+        def _score_lpips(pr: torch.Tensor, gt: torch.Tensor) -> float:
+            x = pr.permute(2, 0, 1).unsqueeze(0) * 2.0 - 1.0
+            y = gt.permute(2, 0, 1).unsqueeze(0) * 2.0 - 1.0
+            with torch.no_grad():
+                return float(model(x, y).item())
+
+        return _score_lpips, "lpips_alex"
+    except Exception:
+        pass
+    try:
+        from torchmetrics.image.lpip import LearnedPerceptualImagePatchSimilarity  # type: ignore[import-not-found]
+
+        metric = LearnedPerceptualImagePatchSimilarity(net_type="alex", normalize=True).to(device).eval()
+
+        def _score_tm(pr: torch.Tensor, gt: torch.Tensor) -> float:
+            x = pr.permute(2, 0, 1).unsqueeze(0).clamp(0.0, 1.0)
+            y = gt.permute(2, 0, 1).unsqueeze(0).clamp(0.0, 1.0)
+            with torch.no_grad():
+                return float(metric(x, y).item())
+
+        return _score_tm, "torchmetrics_lpips_alex"
+    except Exception:
+        return None, None
+
+
+def _select_equispaced_test_views(shared: list[str], primary: str, num_test_views: int) -> list[str]:
+    """Pick ``num_test_views`` equispaced views from ``shared``, always including ``primary``."""
+    k = max(1, min(int(num_test_views), len(shared)))
+    if k >= len(shared):
+        return sorted(shared)
+    # Uniformly spaced indices over sorted shared list
+    idx = np.linspace(0, len(shared) - 1, num=k, dtype=int)
+    chosen = {shared[int(i)] for i in idx}
+    chosen.add(primary)
+    # Trim or fill to hit exactly k while keeping primary
+    while len(chosen) > k:
+        rem = [n for n in sorted(chosen) if n != primary]
+        chosen.remove(rem[-1])
+    if len(chosen) < k:
+        for n in shared:
+            if n not in chosen:
+                chosen.add(n)
+                if len(chosen) == k:
+                    break
+    return sorted(chosen)
+
+
 def _fit_and_render(
     views: list[dict],
     pts: np.ndarray,
@@ -224,6 +278,7 @@ def _fit_and_render(
     sh_degree: int,
     max_init_pts: int,
     seed: int = 42,
+    lpips_fn: Any | None = None,
 ):
     from gsplat import DefaultStrategy, rasterization
 
@@ -329,7 +384,7 @@ def _fit_and_render(
 
     train_s = time.perf_counter() - t0
     bg_eval = torch.tensor([0.92, 0.93, 0.95], device=device)
-    ps, ss, renders = [], [], {}
+    ps, ss, lps, renders = [], [], [], {}
     with torch.no_grad():
         for vi in test_idx:
             vw = views[vi]
@@ -338,8 +393,11 @@ def _fit_and_render(
             mse = F.mse_loss(pr, vw["image"]).item()
             psnr = -10.0 * math.log10(max(mse, 1e-8))
             sv = float(_ssim(pr, vw["image"], win).item())
+            lp = float(lpips_fn(pr, vw["image"])) if lpips_fn is not None else None
             ps.append(psnr)
             ss.append(sv)
+            if lp is not None:
+                lps.append(lp)
             renders[vw["name"]] = (
                 (vw["image"].cpu().numpy() * 255).astype(np.uint8),
                 (pr.cpu().numpy() * 255).astype(np.uint8),
@@ -375,14 +433,24 @@ def _fit_and_render(
         "train_seconds": round(train_s, 1),
         "test_psnr_db": round(float(np.mean(ps)), 2),
         "test_ssim": round(float(np.mean(ss)), 4),
+        "test_lpips": round(float(np.mean(lps)), 4) if lps else None,
     }
     return meta, renders, _render_traj
 
 
 def _load_font(size: int) -> ImageFont.ImageFont:
-    for p in (r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\calibri.ttf"):
-        if Path(p).is_file():
-            return ImageFont.truetype(p, size)
+    candidates: list[Path] = []
+    windir = os.environ.get("WINDIR")
+    if windir:
+        fonts_dir = Path(windir) / "Fonts"
+        candidates.extend(fonts_dir / fn for fn in ("segoeui.ttf", "arial.ttf", "calibri.ttf"))
+    candidates.extend([
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    ])
+    for p in candidates:
+        if p.is_file():
+            return ImageFont.truetype(str(p), size)
     return ImageFont.load_default()
 
 
@@ -445,13 +513,15 @@ def main() -> None:
     ap.add_argument("--scene-name", required=True)
     ap.add_argument("--naive-label", default="Naive unpartitioned DA3")
     ap.add_argument("--clean-label", default="Spatial-IMC routed")
-    ap.add_argument("--iters", type=int, default=3000)
+    ap.add_argument("--iters", type=int, default=20000)
+    ap.add_argument("--num-test-views", type=int, default=10)
+    ap.add_argument("--skip-video", action="store_true", help="Skip rendering comparison MP4 (faster metrics-only v2 run).")
     ap.add_argument("--max-side", type=int, default=560)
     ap.add_argument("--sh-degree", type=int, default=2)
     ap.add_argument("--max-init-pts", type=int, default=100_000)
     ap.add_argument("--video-seconds", type=float, default=12.0)
     ap.add_argument("--fps", type=int, default=24)
-    ap.add_argument("--ffmpeg", default=r"C:\Users\Lenovo\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe")
+    ap.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or "ffmpeg")
     ap.add_argument("--force-test-name", default=None)
     ap.add_argument("--max-arc-views", type=int, default=14)
     args = ap.parse_args()
@@ -469,23 +539,24 @@ def main() -> None:
     if not shared:
         raise RuntimeError(f"No shared image names between {args.clean_ws} and {args.naive_ws}")
     primary = args.force_test_name if (args.force_test_name in shared) else shared[0]
-    # Hold out up to 3 shared views for honest comparison
-    step = max(1, len(shared) // 3)
-    test_names = {primary} | set(shared[::step][:3])
+    # Hold out >=10 equispaced shared views (identical view names for both clean & naive)
+    test_list = _select_equispaced_test_views(shared, primary, args.num_test_views)
+    test_names = set(test_list)
+    lpips_fn, lpips_backend = _try_build_lpips(device)
+    print(f"[{args.scene_name}] LPIPS backend: {lpips_backend or 'unavailable (recording null)'}", flush=True)
 
     n_frames = max(48, int(round(args.video_seconds * args.fps)))
     clean_traj = _build_slow_trajectory(cv, n_frames, max_span=args.max_arc_views)
-    # Naive workspace uses its own gentle trajectory around the mixed collection (so we see what naive ACTUALLY reconstructed!)
     naive_traj = _build_slow_trajectory(nv, n_frames, max_span=args.max_arc_views)
 
-    print(f"[{args.scene_name}] Clean={len(cv)} views ({cw}x{ch}), Naive={len(nv)} views, shared test={sorted(test_names)}, video={args.video_seconds:.0f}s ({n_frames}f)", flush=True)
-    c_meta, c_ren, c_rtraj = _fit_and_render(cv, cp, cc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts)
-    clean_frames = c_rtraj(clean_traj, cw, ch)
-    print(f"[{args.scene_name}] CLEAN done: PSNR={c_meta['test_psnr_db']} dB SSIM={c_meta['test_ssim']} N={c_meta['final_gaussians']:,} ({c_meta['train_seconds']}s)", flush=True)
+    print(f"[{args.scene_name}] Clean={len(cv)} views ({cw}x{ch}), Naive={len(nv)} views, shared test={len(test_list)} views, iters={args.iters}", flush=True)
+    c_meta, c_ren, c_rtraj = _fit_and_render(cv, cp, cc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts, lpips_fn=lpips_fn)
+    clean_frames = [] if args.skip_video else c_rtraj(clean_traj, cw, ch)
+    print(f"[{args.scene_name}] CLEAN done: PSNR={c_meta['test_psnr_db']} dB SSIM={c_meta['test_ssim']} LPIPS={c_meta['test_lpips']} N={c_meta['final_gaussians']:,} ({c_meta['train_seconds']}s)", flush=True)
 
-    n_meta, n_ren, n_rtraj = _fit_and_render(nv, np_, nc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts)
-    naive_frames = n_rtraj(naive_traj, cw, ch)
-    print(f"[{args.scene_name}] NAIVE done: PSNR={n_meta['test_psnr_db']} dB SSIM={n_meta['test_ssim']} N={n_meta['final_gaussians']:,} ({n_meta['train_seconds']}s)", flush=True)
+    n_meta, n_ren, n_rtraj = _fit_and_render(nv, np_, nc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts, lpips_fn=lpips_fn)
+    naive_frames = [] if args.skip_video else n_rtraj(naive_traj, cw, ch)
+    print(f"[{args.scene_name}] NAIVE done: PSNR={n_meta['test_psnr_db']} dB SSIM={n_meta['test_ssim']} LPIPS={n_meta['test_lpips']} N={n_meta['final_gaussians']:,} ({n_meta['train_seconds']}s)", flush=True)
 
     gt_u8, c_u8, c_p0, c_s0 = c_ren[primary]
     _, n_u8, n_p0, n_s0 = n_ren[primary]
@@ -494,16 +565,22 @@ def main() -> None:
     Image.fromarray(n_u8).save(args.out_dir / "heldout_naive.png")
 
     mp4_path = args.out_dir / "compare.mp4"
-    _compose_side_by_side_video(
-        naive_frames,
-        clean_frames,
-        f"{args.naive_label}  ({n_meta['test_psnr_db']:.1f} dB / SSIM {n_meta['test_ssim']:.3f})",
-        f"{args.clean_label}  ({c_meta['test_psnr_db']:.1f} dB / SSIM {c_meta['test_ssim']:.3f})",
-        mp4_path,
-        args.fps,
-        args.ffmpeg,
-    )
+    if not args.skip_video:
+        _compose_side_by_side_video(
+            naive_frames,
+            clean_frames,
+            f"{args.naive_label}  ({n_meta['test_psnr_db']:.1f} dB / SSIM {n_meta['test_ssim']:.3f})",
+            f"{args.clean_label}  ({c_meta['test_psnr_db']:.1f} dB / SSIM {c_meta['test_ssim']:.3f})",
+            mp4_path,
+            args.fps,
+            args.ffmpeg,
+        )
 
+    lpips_delta = (
+        round(c_meta["test_lpips"] - n_meta["test_lpips"], 4)
+        if (c_meta["test_lpips"] is not None and n_meta["test_lpips"] is not None)
+        else None
+    )
     out = {
         "scene": args.scene_name,
         "resolution": [cw, ch],
@@ -512,7 +589,9 @@ def main() -> None:
         "frames": n_frames,
         "iterations": args.iters,
         "sh_degree": args.sh_degree,
-        "shared_test_views": sorted(test_names),
+        "num_test_views_requested": int(args.num_test_views),
+        "shared_test_views": test_list,
+        "lpips_backend": lpips_backend,
         "primary_view": primary,
         "primary_clean_psnr_db": c_p0,
         "primary_clean_ssim": c_s0,
@@ -520,9 +599,10 @@ def main() -> None:
         "primary_naive_ssim": n_s0,
         "psnr_delta_db": round(c_meta["test_psnr_db"] - n_meta["test_psnr_db"], 2),
         "ssim_delta": round(c_meta["test_ssim"] - n_meta["test_ssim"], 4),
+        "lpips_delta": lpips_delta,
         "clean": c_meta,
         "naive": n_meta,
-        "compare_mp4": str(mp4_path),
+        "compare_mp4": str(mp4_path) if not args.skip_video else None,
     }
     (args.out_dir / "metrics.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"[DONE {args.scene_name}] ΔPSNR={out['psnr_delta_db']:+.2f} dB | ΔSSIM={out['ssim_delta']:+.4f} | -> {mp4_path}", flush=True)

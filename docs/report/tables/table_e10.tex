@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrr}
+\toprule
+Baseline / Config & $n_{\text{ok}}/13$ & OOM (null) & In-budget macro & All-13 macro \\
+\midrule
+E09 Clean BA (V2, ref) & 13/13 & 0 & 59.41 & 59.41 \\
+E09 Naive DA3 (V3, ref) & 6/13 & 7 & 10.35 & 4.78 \\
+E09 Partition + DA3 (V4, ref) & 13/13 & 0 & 20.83$^\dagger$ & 23.06 \\
+\midrule
+E10 DA3 chunked ($\le$64w, Sim(3)) & 13/13 & 0 & 15.76 & 15.76 \\
+E10 DA3 pad (single-batch, E09 part.) & 9/13 & 4 & 18.72$^\dagger$ & 12.96 \\
+E10 DA3 pad-chunked ($\le$48w, E09 part.) & 13/13 & 0 & 21.05 & 21.05 \\
+E10 GLOMAP 1.2.0 (unpruned, 1-comp.) & 13/13 & 0 & 28.12 & 28.12 \\
+E10 GLOMAP 1.2.0 (pruned, 1-comp.) & 13/13 & 0 & 28.88 & 28.88 \\
+E10 GLOMAP 1.2.0 (pruned, E09 part.) & 13/13 & 0 & 44.18 & 44.18 \\
+\midrule
+\multicolumn{5}{l}{\scriptsize $^\dagger$Matched 9-dataset mean (4 clusters OOM at single-batch $504\times504$ on 12\,GB GPU).} \\
+\multicolumn{5}{l}{\scriptsize Skipped (no local weights/pkg): VGGT, MASt3R-SfM, DA3-LARGE (incomplete HF cache).} \\
+\bottomrule
+\end{tabular}

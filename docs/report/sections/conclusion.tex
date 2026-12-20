@@ -1,10 +1,15 @@
-We presented a controlled \NumDatasets{}-collection (\NumImages{}-image) study of when incremental bundle adjustment
-should be trusted versus replaced by a feed-forward 3D foundation model on unordered multi-scene photo collections.
-Three conclusions stand out: (1)~feed-forward models cannot safely replace multi-scene graph partitioning on mixed
-input (\MacroNaive{} naive vs.\ \MacroFM{} partitioned); (2)~a transparent two-threshold router agrees with an
-exhaustive/greedy oracle on \RuleAgreement\% of \NumClusters{} clusters with mean regret \MeanRegret{}; and
-(3)~single-thread deterministic execution, paired bootstrap intervals, and a content-verifying experiment gate turn
-reconstruction benchmarks into reproducible engineering artifacts rather than anecdotal runs.
+We presented a controlled \NumDatasets{}-collection (\NumImages{}-image, \NumClusters{}-cluster) study evaluating
+incremental bundle adjustment against feed-forward 3D foundation models under a shared match-graph partition. Three
+conclusions follow directly from Table~\ref{tab:main}: (1)~pruned deterministic bundle adjustment (\textbf{Clean BA},
+\MacroCleanBA{}) remains the strongest deployable baseline, while unpartitioned naive DA3 collapses to \MacroNaive{}
+(\MacroNaiveRan{} on the \NumNaiveRan{} collections within 12\,GB VRAM) and partitioned DA3 reaches \MacroFM{};
+(2)~per-cluster routing (\MacroRouter{} vs.\ Clean BA \MacroCleanBA{}, paired 95\% CI [\RouterVsCleanLo{},
+\RouterVsCleanHi{}]) acts specifically as a fallback when BA collapses completely (\texttt{stairs}:
+$1.10\rightarrow10.89$, accounting for 100\% of the \RouterVsBAPartDelta{} gain over same-partition always-BA
+\MacroBAPart{}), agreeing with the oracle (\MacroOracle{}) on 74/\NumClusters{} clusters (\RuleAgreement\%, mean regret
+\MeanRegret{}); and (3)~our primary methodological contribution is the dual-candidate evaluation protocol paired with
+single-thread determinism auditing ($t=1$), paired bootstrap CIs, and a content-verifying experiment gate that turns
+reconstruction benchmarks into reproducible, falsifiable engineering artifacts.
 
 Future work should replace center-cropping with aspect-bucketed DA3 batching, address over-fragmentation in spectral
 bisection via verified Sim(3) re-merging, and evaluate global SfM (GLOMAP) as a third candidate backend under the same

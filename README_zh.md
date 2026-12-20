@@ -6,10 +6,10 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-10%2F10%20valid%20%7C%20E07%E2%80%93E09%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-12%2F12%20valid%20%7C%20E07%E2%80%93E11%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,9 +25,7 @@
 | **增量式 SfM**（`COLMAP` + `ALIKED/LightGlue`） | 纹理好时精度可达亚度级，但遇到重复/弱纹理室内直接崩塌（`stairs`：`0/51` 注册），且仅输出稀疏点云 | **Path A**：在可靠簇上保留确定性 BA 位姿，并用位姿条件 DA3 稠密升维 |
 | **前馈 3D 大模型**（`Depth Anything 3`） | 永远不会"注册失败"，但在混拍输入下会把不相关场景强行拼成同一帧（未切图宏平均仅 **`4.78`**），且超过 ~128 图会触发 12 GB 显存上限 | **Path B**：图切分隔离后，仅在 BA 崩塌簇上作为兜底（`stairs`：`0.00 → 10.89`） |
 
-**核心研究问题**：*给定切分后的视图匹配图，哪些簇应该信任光束法平差（BA），哪些簇应该回退到前馈 3D 大模型？*
-
-`v3.9.0` 不靠挑选案例讲故事，而是引入**双候选受控评测协议**：在完全相同的匹配图切分上，为每个簇同时缓存 **确定性 BA 位姿** 和 **DA3 位姿** 两种候选，使任意路由策略（包括穷举/贪心 Oracle 上界）都能用**未改动的官方 IMC25 指标精确计分**。
+**核心结论（v3.9.1）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。本项目的主要方法论贡献是**双候选评测协议**：在完全相同的匹配图切分上同时缓存单线程确定性 BA 位姿与 DA3 位姿，使任意路由策略（含 Oracle 上界 `58.84`）都能用未改动的官方 IMC25 指标精确打分。
 
 ---
 
@@ -52,9 +50,9 @@ flowchart LR
 
 ---
 
-## 三、`v3.9.0` 实测结果（全部由 JSON 自动生成）
+## 三、`v3.9.1` 实测结果（全部由 JSON 自动生成）
 
-[5 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，零手工抄数。
+[6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，零手工抄数。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
 ### A. 全量 13 数据集受控路由研究（`E09` · 1,945 图 · 75 簇 · 官方 IMC25）
 
@@ -76,12 +74,12 @@ flowchart LR
 | **13 集宏平均** | **1,945** | **51.55** | **57.94** | **59.41** | **4.78** | **23.06** | **58.47** | **58.84** | **`74/75 (98.7%)` 一致** |
 
 - <sup>*</sup>`OOM*`：图像数 `> 128` 超过单批 `12 GB` 显存预算的未切图 `DA3-BASE` 集，宏平均计 `0.0`（在 8 个预算内数据集上 `V3` 均值为 `7.76`）。
-- **核心路由统计**：两阈值规则与 Oracle 上界在 **`74/75`（`98.7%`）个簇上决策一致**，平均遗憾仅 **`0.37`**（最大 `4.85`，位于 `theater+church`）；Oracle 在 `14.7%` 的簇上偏好 DA3。
-- **配对 bootstrap 95% 置信区间**：Router vs Clean BA 为 **`-0.94 [-3.50, +1.48]`**；Router vs 未剪枝 BA 为 **`+0.53 [-6.67, +8.18]`**；切分后全走 BA（`V4b`）为 `57.71` vs 未切分 Clean BA `59.41`（直观暴露碎片化损耗）。
+- **核心路由统计**：Router（`58.47`）vs Clean BA（`59.41`，配对 95% CI **`[-3.50, +1.48]`**）；Router 与 Oracle（`58.84`）在 **`74/75`（`98.7%`）个簇上决策一致**，平均遗憾 **`0.37`**。唯一分歧是 `church` 簇（`size=50`，`ratio=0.94`，`7,412` pts，`oracle=DA3`，regret `4.85`）。75 个簇中 `56` 个 `ba_reg_ratio=1.0`、`9` 个 `=0.0`、`10` 个部分注册；阈值扫描 `(0.4, 0)` 与 `(0.4, 200)` 同为 `58.4675`（`min_pts` 不生效）。
+- **配对 bootstrap 95% 置信区间**：Router（`58.47`）vs Clean BA（`59.41`）为 **`-0.94 [-3.50, +1.48]`**；Router（`58.47`）vs 未剪枝 BA（`57.94`）为 **`+0.53 [-6.67, +8.18]`**；Router（`58.47`）相对同分区全 BA（`V4b=57.71`）高 **`+0.75`**，100% 来自 `stairs`（`1.10 → 10.89`）。
 
-### B. 3 场景官方 `gsplat 1.5.3` 慢速 12 秒并排分屏 3DGS 对比（`E08b`）
+### B. 3 场景官方 `gsplat 1.5.3` 定性先导实验（`E08b` · qualitative pilot，3 场景 × 3 视角，12s 慢速分屏视频）
 
-干净分离簇与未切图混杂集在**完全相同**的设置下训练（`100k` DA3 初始点云、`SH-2`、`3,500` iters、`DefaultStrategy`、各向异性正则 `>5:1`），并在**完全相同的共享留出视角**上评估：
+本节旧协议为 **qualitative pilot（3 场景 × 3 留出视角，3,500 iters，PSNR ≤14.31 dB）**，仅作定性先导展示而非完整渲染验证。干净分离簇与未切图混杂集在**完全相同**的设置下训练（`100k` DA3 初始点云、`SH-2`、`3,500` iters、`DefaultStrategy`、各向异性正则 `>5:1`），并在**完全相同的共享留出视角**上评估：
 
 | 场景 | 干净组 (`tr+te`) | 混杂组 (`tr+te`) | 干净组 PSNR / SSIM | 混杂组 PSNR / SSIM | ΔPSNR | 12s 并排分屏视频 |
 |---|---:|---:|---:|---:|---:|---|
@@ -99,10 +97,10 @@ flowchart LR
 
 ### D. 坦诚的负面结果与已知边界
 
-- **图切分过碎片化伤害 BA**：`amy_gardens`（`k=20`，较未剪枝 `-12.77`）、`lizard_pond`（`k=17`，`-30.29`）和 `dioscuri`（`-4.00`）拉低了路由均值，导致相对 Clean BA 的 95% CI 跨越 0。
+- **图切分过碎片化伤害 BA**：`amy_gardens`（`k=20`，较未剪枝 `-12.77`）、`lizard_pond`（`k=17`，`-30.29`）和 `dioscuri`（`-4.00`）拉低了路由均值，导致 Router（`58.47`）相对 Clean BA（`59.41`）的 95% CI 跨越 0（`[-3.50, +1.48]`）。
 - **DA3 混长宽比中心裁切**：当竖图、横图和全景图同批输入时（`baalshamin`），DA3 会把全批统一中心裁切至最小尺寸（`224×336` / `168×252`），严重伤害无位姿建图与下游 3DGS（`-0.84 dB`）。
-- **单调剪枝器容量上限**：非负约束把 14 维中的 9 维压成精确 0；在 ≥30 条真负边的 3 个数据集上 LODO ROC-AUC 为 `0.6073`（对照汇总 `0.9447`），且 `deg_max_norm > 0` 存在保留高度数 doppelganger 节点的风险。
-- **IMC25 仅评位姿**：Path A 上的稠密点云与法线不改变 IMC25 分数；目前仅在 3 个场景上验证了下游 3DGS 渲染质量，尚未对比 GLOMAP 等全局 SfM 基线。
+- **单调剪枝器容量上限**：非负约束把 14 维中的 9 维压成精确 0；在三分类 13 折 LODO 基准（`19,701` 条边）上，现出厂 5 维单调逻辑回归汇总 ROC-AUC 为 `0.9447`（**95% CI `[0.9405, 0.9490]`**）、macro-dataset `0.8713`，≥30 条真负边的 3 集均值 `0.6073`。对比 14 维单调 `HistGradientBoostingClassifier`（`E11`，DB 中 7 维非零）：汇总 `0.9364`（**95% CI `[0.9296, 0.9425]`**，Δ `-0.0083 [-0.0135, -0.0041]`）、macro-dataset `0.8721`（Δ `+0.0008 [-0.0198, +0.0241]`）、`neg≥30` 仍为 `0.6073`，因此保留原模型。`deg_max_norm > 0` 仍存在保留高度数 doppelganger 节点的风险。
+- **IMC25 仅评位姿与外部基线**：Path A 上的稠密点云与法线不改变 IMC25 分数；旧 `E08b` 为 qualitative pilot（3 场景 × 3 视角，3,500 iters，PSNR ≤14.31 dB）。`E10` 已补齐官方 GLOMAP 1.2.0（`28.12` / `28.88` / 分簇 `44.18`）、DA3 chunked（`15.76`）与 DA3 pad-chunked（`21.05`）；VGGT、MASt3R-SfM、DA3-LARGE 因本地无权重未运行。
 
 ---
 
@@ -112,31 +110,39 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 86 项单测/API/autograd/混沌测试 + 10/10 Spec Gate + 链接核验
+python scripts/run_ci.py       # 93 个测试函数：[web] 跳过 torch/pandas 用例；[all] 93/93 全跑 + 12/12 Spec Gate + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
+> **Windows PowerShell 5.1 提示**：把 `&&` 换成 `;`（例如 `git clone https://github.com/Fanwu-long/spatial-imc; cd spatial-imc`）。
 
 ### 2. 跑你自己的无序照片文件夹（GPU，无需任何标注）
 ```bash
 pip install -e ".[all]"
+# 必须加 --no-deps：Depth-Anything-3 锁定了 numpy<2、xformers、open3d、moviepy==1.0.3 与 requires-python<=3.13。
+# Python 3.14 下如 pip 拦截版本限制，可附加 --ignore-requires-python。
 pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git"
+# 补装 --no-deps 跳过的 DA3 运行时依赖（若环境尚未安装）：
+pip install einops safetensors torchvision
 
 spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --out-dir out_3d
 
-# 导出与原图分辨率严格对齐的 3DGS / Nerfstudio 工作空间
+# 导出与原图分辨率严格对齐的 3DGS / Nerfstudio 工作空间（PowerShell 换行符用反引号 `）
 python scripts/export_to_3dgs.py \
   --cluster-dir out_3d/clusters/cluster_0 \
   --images-dir /path/to/your_photos \
   --out-dir gs_workspace
 ```
+> **离线 / 本地源码**：可跳过 `git+https` 安装，直接设置 `DA3_SRC_PATH=/path/to/depth-anything-3/src`（缓存好 `DA3-BASE` 后可加 `HF_HOME` 与 `HF_HUB_OFFLINE=1`）。
 
 ### 3. 生产服务与水平扩展
 | 部署形态 | 启动命令 | 架构 |
 |---|---|---|
-| **CPU 看板** | `docker compose up -d spatial-imc-dashboard` | 非 root 容器，浏览 API、3D Studio 与评测 |
-| **单机 GPU** | `docker compose --profile full up -d` | SQLite WAL + 共享 `gpu_lock` + API Key / 限流 / `/api/metrics` |
-| **多机分布式** | `docker compose --profile distributed up -d` | 无状态 API + `RedisJobQueue`（租约/重试/DLQ/幂等）+ `MinIO/S3` + `spatial-imc worker` |
+| **CPU 看板** | `SPATIAL_IMC_API_KEY=<key> docker compose up -d spatial-imc-dashboard` | 非 root 容器，浏览 API、3D Studio 与评测 |
+| **单机 GPU** | `SPATIAL_IMC_API_KEY=<key> docker compose --profile full up -d` | SQLite WAL + 共享 `gpu_lock` + API Key / 限流 / `/api/metrics` |
+| **多机分布式** | `SPATIAL_IMC_API_KEY=<key> MINIO_ROOT_USER=<u> MINIO_ROOT_PASSWORD=<p> docker compose --profile distributed up -d` | 无状态 API + `RedisJobQueue`（租约/重试/DLQ/幂等）+ `MinIO/S3` + `spatial-imc-gpu-worker` 服务 |
+
+`docker-compose.yml` 要求即使纯 CPU 看板也必须设置 `SPATIAL_IMC_API_KEY`（PowerShell：`$env:SPATIAL_IMC_API_KEY="<key>"; docker compose ...`）。本机未安装 Docker，上述 Compose 配置仅做静态核验。
 
 ---
 
@@ -159,19 +165,22 @@ python scripts/export_to_3dgs.py \
 
 ## 六、可复现性与仓库导航
 
-完整版本锁定、Windows MSVC `gsplat` 编译兼容说明、离线 HuggingFace 环境变量、并行分片建议及“脚本 → 产物 → 校验台账”映射表，详见 **[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)**。
+完整版本锁定、Windows MSVC `gsplat` 编译兼容说明、离线 HuggingFace 环境变量、干净虚拟环境实测记录及“脚本 → 产物 → 校验台账”映射表，详见 **[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md)**。另见 [`CHANGELOG.md`](CHANGELOG.md)、[`docs/THROUGHPUT.md`](docs/THROUGHPUT.md) 与 [`docs/CASE_STUDY_church.md`](docs/CASE_STUDY_church.md)。
 
 ```text
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 10 个内容校验 Spec Gate JSON 台账 (E01–E09)
-├── benchmarks/             # 可复现原始 JSON 结果 (e09_routing_study.json, e08b_gsplat_showcase.json)
-├── scripts/                # 评测、训练、制图、页面生成、CI 与冒烟脚本
-├── tests/                  # 86 项单测、API、导入契约、gradcheck 与分布式混沌测试
+├── experiments/            # 12 个内容校验 Spec Gate JSON 台账 (E01–E11)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11 GBDT 对比)
+├── scripts/                # 评测、训练、制图、吞吐、页面生成、CI 与冒烟脚本
+├── tests/                  # 93 个测试函数（含 test_v391_upgrades.py；[all] 全跑 93）
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.1)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
-│   ├── report/             # 5 页 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
+│   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总
+│   ├── CASE_STUDY_church.md# church 簇 0 唯一分歧的精确整数分解报告
+│   ├── report/             # 6 页 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
 │   ├── media/              # 3 段 12s 慢速并排分屏 gsplat 对比 MP4 (共 8.0 MB)
 │   └── adr/                # 架构决策记录 (0001–0003)
 ├── REPRODUCIBILITY.md      # 完整复现手册与产物溯源表

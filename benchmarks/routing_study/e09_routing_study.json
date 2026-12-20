@@ -3712,5 +3712,419 @@
       "scorer_calls": 4,
       "wall_seconds": 27.71
     }
+  },
+  "router_lodo": {
+    "method": "leave_one_dataset_out",
+    "tie_break": "lexicographic_smallest_among_exact_ties",
+    "n_folds": 13,
+    "macro_imc25": 57.6997,
+    "in_sample_macro_imc25": 58.4675,
+    "clean_ba_macro_imc25": 59.4082,
+    "delta_vs_in_sample": -0.7678,
+    "delta_vs_clean_ba": -1.7085,
+    "selected_threshold_counts": {
+      "(0.4, 0)": 11,
+      "(0.0, 0)": 1,
+      "(0.0, 1000)": 1
+    },
+    "tie_break_sensitivity": {
+      "smallest": 57.6997,
+      "uniform_tie_average": 57.8888,
+      "median": 58.4529,
+      "largest": 57.8686
+    },
+    "per_dataset": {
+      "ETs": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 58.0766,
+        "holdout_imc25": 63.1579,
+        "in_sample_imc25": 63.1579,
+        "delta_vs_in_sample": 0.0
+      },
+      "amy_gardens": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 6,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ],
+          [
+            0.8,
+            0
+          ],
+          [
+            0.8,
+            200
+          ]
+        ],
+        "train12_best_macro": 62.4773,
+        "holdout_imc25": 10.349,
+        "in_sample_imc25": 10.349,
+        "delta_vs_in_sample": 0.0
+      },
+      "fbk_vineyard": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 58.7926,
+        "holdout_imc25": 54.5662,
+        "in_sample_imc25": 54.5662,
+        "delta_vs_in_sample": 0.0
+      },
+      "imc2023_haiper": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 58.5282,
+        "holdout_imc25": 57.7382,
+        "in_sample_imc25": 57.7382,
+        "delta_vs_in_sample": 0.0
+      },
+      "imc2023_heritage": {
+        "selected_min_ratio": 0.0,
+        "selected_min_pts": 1000,
+        "n_tied_train_optima": 8,
+        "tied_train_optima": [
+          [
+            0.0,
+            1000
+          ],
+          [
+            0.2,
+            1000
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.4,
+            1000
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ],
+          [
+            0.6,
+            1000
+          ]
+        ],
+        "train12_best_macro": 58.7548,
+        "holdout_imc25": 54.8303,
+        "in_sample_imc25": 55.0196,
+        "delta_vs_in_sample": -0.1893
+      },
+      "imc2023_theather_imc2024_church": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 58.9215,
+        "holdout_imc25": 53.0184,
+        "in_sample_imc25": 53.0184,
+        "delta_vs_in_sample": 0.0
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 57.2926,
+        "holdout_imc25": 72.5664,
+        "in_sample_imc25": 72.5664,
+        "delta_vs_in_sample": 0.0
+      },
+      "imc2024_lizard_pond": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 60.7167,
+        "holdout_imc25": 31.477,
+        "in_sample_imc25": 31.477,
+        "delta_vs_in_sample": 0.0
+      },
+      "pt_brandenburg_british_buckingham": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 56.0972,
+        "holdout_imc25": 86.911,
+        "in_sample_imc25": 86.911,
+        "delta_vs_in_sample": 0.0
+      },
+      "pt_piazzasanmarco_grandplace": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 56.3246,
+        "holdout_imc25": 84.1823,
+        "in_sample_imc25": 84.1823,
+        "delta_vs_in_sample": 0.0
+      },
+      "pt_sacrecoeur_trevi_tajmahal": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 55.7583,
+        "holdout_imc25": 90.9779,
+        "in_sample_imc25": 90.9779,
+        "delta_vs_in_sample": 0.0
+      },
+      "pt_stpeters_stpauls": {
+        "selected_min_ratio": 0.4,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 4,
+        "tied_train_optima": [
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 55.9046,
+        "holdout_imc25": 89.222,
+        "in_sample_imc25": 89.222,
+        "delta_vs_in_sample": 0.0
+      },
+      "stairs": {
+        "selected_min_ratio": 0.0,
+        "selected_min_pts": 0,
+        "n_tied_train_optima": 8,
+        "tied_train_optima": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.0,
+            200
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.2,
+            200
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.4,
+            200
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.6,
+            200
+          ]
+        ],
+        "train12_best_macro": 62.4322,
+        "holdout_imc25": 1.0989,
+        "in_sample_imc25": 10.8911,
+        "delta_vs_in_sample": -9.7922
+      }
+    }
   }
 }

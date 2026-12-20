@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -11,8 +12,16 @@ REPO = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--clean-dir", type=Path, default=Path(r"D:\spatial_imc_runs\gsplat_clean"))
-    ap.add_argument("--naive-dir", type=Path, default=Path(r"D:\spatial_imc_runs\gsplat_naive"))
+    ap.add_argument(
+        "--clean-dir",
+        type=Path,
+        default=Path(os.environ.get("SPATIAL_IMC_GSPLAT_CLEAN", str(REPO / "runs" / "gsplat_clean"))),
+    )
+    ap.add_argument(
+        "--naive-dir",
+        type=Path,
+        default=Path(os.environ.get("SPATIAL_IMC_GSPLAT_NAIVE", str(REPO / "runs" / "gsplat_naive"))),
+    )
     args = ap.parse_args()
 
     mc = json.loads((args.clean_dir / "metrics.json").read_text(encoding="utf-8"))

@@ -228,18 +228,44 @@ def fig_partition(e09: dict) -> None:
 
 def fig_runtime(e09: dict) -> None:
     per = e09["per_dataset"]
-    n = np.array([per[d]["n_images"] for d in per])
-    ba = np.array([per[d]["timings"].get("clean_ba_s", 0) for d in per])
-    da3 = np.array([per[d]["timings"].get("da3_candidates_s", 0) for d in per])
-    fig, ax = plt.subplots(figsize=(4.6, 2.9))
-    bm = ba > 0.05
-    dm = da3 > 0.05
-    ax.scatter(n[bm], ba[bm], color=INK, s=22, label="Clean BA (CPU, 1 thread)")
-    ax.scatter(n[dm], da3[dm], color=WARN, s=22, label="DA3 on all clusters (GPU)")
+    dss = ordered_datasets(e09)
+    n = np.array([per[d]["n_images"] for d in dss], dtype=float)
+    # Note: unpruned_ba_s (notably dioscuri's 27,940.58 s unpruned BA stall) is intentionally
+    # excluded from both series below so we compare only Clean BA vs. batched DA3 candidates.
+    ba = np.array([float(per[d]["timings"].get("clean_ba_s", 0.0) or 0.0) for d in dss], dtype=float)
+    da3 = np.array([float(per[d]["timings"].get("da3_candidates_s", 0.0) or 0.0) for d in dss], dtype=float)
+
+    # Strictly drop 0.0 entries (cache hits where wall time was not re-measured)
+    bm = ba > 0.0
+    dm = da3 > 0.0
+    cached_ba = [SHORT.get(d, d) for d, ok in zip(dss, bm) if not ok]
+    cached_da3 = [SHORT.get(d, d) for d, ok in zip(dss, dm) if not ok]
+
+    fig, ax = plt.subplots(figsize=(4.8, 3.25))
+    ax.scatter(n[bm], ba[bm], color=INK, s=26, zorder=3, label=f"Clean BA (CPU, 1 thread; n={int(bm.sum())} timed)")
+    ax.scatter(n[dm], da3[dm], color=WARN, s=26, zorder=3, label=f"DA3 on all clusters (GPU; n={int(dm.sum())} timed)")
     ax.set_xlabel("images in collection")
     ax.set_ylabel("seconds")
     ax.set_yscale("log")
-    ax.legend(fontsize=7, frameon=False)
+    ax.set_ylim(0.75, max(float(ba[bm].max()) if bm.any() else 100.0, float(da3[dm].max()) if dm.any() else 100.0) * 1.9)
+    ax.legend(fontsize=7.0, frameon=False, loc="upper left")
+
+    notes: list[str] = []
+    if cached_ba:
+        notes.append("Clean BA cached (untimed, omitted): " + ", ".join(cached_ba))
+    if cached_da3:
+        notes.append("DA3 cached (untimed, omitted): " + ", ".join(cached_da3))
+    if notes:
+        fig.text(
+            0.5,
+            -0.02,
+            "\n".join(notes),
+            ha="center",
+            va="top",
+            fontsize=6.6,
+            color=MUTED,
+            style="italic",
+        )
     save(fig, "fig_runtime")
 
 
@@ -280,6 +306,86 @@ def table_main(e09: dict) -> None:
     print("saved table_main.tex")
 
 
+def table_lodo(e09: dict) -> None:
+    """Compact comparison table: Clean BA vs. Router (in-sample) vs. Router (LODO out-of-sample)."""
+    lodo = e09.get("router_lodo")
+    if not lodo:
+        print("table_lodo skipped (no router_lodo in e09 JSON)")
+        return
+    clean_ba = float(lodo["clean_ba_macro_imc25"])
+    in_samp = float(lodo["in_sample_macro_imc25"])
+    lodo_val = float(lodo["macro_imc25"])
+    d_in = float(lodo["delta_vs_in_sample"])
+    d_cb = float(lodo["delta_vs_clean_ba"])
+    counts = lodo["selected_threshold_counts"]
+    cnt_str = ", ".join(f"$({k[1:-1]})\\times${v}" for k, v in counts.items())
+    tbs = lodo["tie_break_sensitivity"]
+    lines = [
+        "\\begin{tabular}{lrrr}",
+        "\\toprule",
+        "Variant & Macro IMC25 & $\\Delta$ vs.\\ in-sample & $\\Delta$ vs.\\ Clean BA \\\\",
+        "\\midrule",
+        f"Clean BA (V2, reference) & {clean_ba:.2f} & {clean_ba - in_samp:+.2f} & +0.00 \\\\",
+        f"Router (in-sample, V5) & {in_samp:.2f} & +0.00 & {in_samp - clean_ba:+.2f} \\\\",
+        f"Router (LODO, smallest tie) & {lodo_val:.2f} & {d_in:+.2f} & {d_cb:+.2f} \\\\",
+        "\\midrule",
+        f"\\multicolumn{{4}}{{l}}{{\\scriptsize LODO selected $(\\rho, s)$ across 13 folds: {cnt_str}.}} \\\\",
+        f"\\multicolumn{{4}}{{l}}{{\\scriptsize Tie-break sensitivity: smallest {tbs['smallest']:.2f}, uniform-avg {tbs['uniform_tie_average']:.2f}, median {tbs['median']:.2f}, largest {tbs['largest']:.2f}.}} \\\\",
+        "\\bottomrule",
+        "\\end{tabular}",
+    ]
+    (TAB / "table_lodo.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_lodo.tex")
+
+
+def table_e10() -> None:
+    """Compact E10 external & DA3-configuration baseline table (separate from table_main)."""
+    e10_path = REPO / "benchmarks" / "routing_study" / "e10_external_baselines.json"
+    if not e10_path.is_file():
+        print("table_e10 skipped (no e10_external_baselines.json)")
+        return
+    e10 = json.loads(e10_path.read_text(encoding="utf-8"))
+    ref = e10["e09_reference_macro_imc25"]
+    chk = e10["macros"]["da3_chunked_unpartitioned"]
+    pad = e10["macros"]["da3_pad_partitioned"]
+    padc = e10["macros"].get("da3_pad_chunked_partitioned")
+    glu = e10["macros"].get("glomap_unpruned")
+    glc = e10["macros"].get("glomap_clean")
+    glp = e10["macros"].get("glomap_partitioned_clean")
+    per = e10["per_dataset"]
+    v4_ok = [r["e09_ref"]["V4_always_fm"] for r in per.values() if r["da3_pad_partitioned"]["imc25"] is not None]
+    v4_9 = float(np.mean(v4_ok)) if v4_ok else 0.0
+    lines = [
+        "\\begin{tabular}{lrrrr}",
+        "\\toprule",
+        "Baseline / Config & $n_{\\text{ok}}/13$ & OOM (null) & In-budget macro & All-13 macro \\\\",
+        "\\midrule",
+        f"E09 Clean BA (V2, ref) & 13/13 & 0 & {ref['V2_clean_ba']:.2f} & {ref['V2_clean_ba']:.2f} \\\\",
+        f"E09 Naive DA3 (V3, ref) & 6/13 & 7 & 10.35 & {ref['V3_naive_da3_all_with_oom_zero']:.2f} \\\\",
+        f"E09 Partition + DA3 (V4, ref) & 13/13 & 0 & {v4_9:.2f}$^\\dagger$ & {ref['V4_always_fm']:.2f} \\\\",
+        "\\midrule",
+        f"E10 DA3 chunked ($\\le$64w, Sim(3)) & {chk['n_ok']}/13 & {chk['n_null_oom']} & {chk['macro_in_budget_only']:.2f} & {chk['macro_all_with_null_as_zero']:.2f} \\\\",
+        f"E10 DA3 pad (single-batch, E09 part.) & {pad['n_ok']}/13 & {pad['n_null_oom']} & {pad['macro_in_budget_only']:.2f}$^\\dagger$ & {pad['macro_all_with_null_as_zero']:.2f} \\\\",
+    ]
+    if padc:
+        lines.append(f"E10 DA3 pad-chunked ($\\le$48w, E09 part.) & {padc['n_ok']}/13 & {padc['n_null_oom']} & {padc['macro_in_budget_only']:.2f} & {padc['macro_all_with_null_as_zero']:.2f} \\\\")
+    if glu:
+        lines.append(f"E10 GLOMAP 1.2.0 (unpruned, 1-comp.) & {glu['n_ok']}/13 & {glu['n_null_oom']} & {glu['macro_in_budget_only']:.2f} & {glu['macro_all_with_null_as_zero']:.2f} \\\\")
+    if glc:
+        lines.append(f"E10 GLOMAP 1.2.0 (pruned, 1-comp.) & {glc['n_ok']}/13 & {glc['n_null_oom']} & {glc['macro_in_budget_only']:.2f} & {glc['macro_all_with_null_as_zero']:.2f} \\\\")
+    if glp:
+        lines.append(f"E10 GLOMAP 1.2.0 (pruned, E09 part.) & {glp['n_ok']}/13 & {glp['n_null_oom']} & {glp['macro_in_budget_only']:.2f} & {glp['macro_all_with_null_as_zero']:.2f} \\\\")
+    lines += [
+        "\\midrule",
+        "\\multicolumn{5}{l}{\\scriptsize $^\\dagger$Matched 9-dataset mean (4 clusters OOM at single-batch $504\\times504$ on 12\\,GB GPU).} \\\\",
+        "\\multicolumn{5}{l}{\\scriptsize Skipped (no local weights/pkg): VGGT, MASt3R-SfM, DA3-LARGE (incomplete HF cache).} \\\\",
+        "\\bottomrule",
+        "\\end{tabular}",
+    ]
+    (TAB / "table_e10.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e10.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
     mac = e09["macro_imc25"]
@@ -295,6 +401,11 @@ def write_macros(e09: dict) -> None:
         if not (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
     ]
     naive_ran_mean = float(np.mean(naive_ran_scores)) if naive_ran_scores else 0.0
+    all_clusters = [c for r in per.values() for c in r.get("clusters", [])]
+    n_r1 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 1.0)
+    n_r0 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 0.0)
+    n_rp = len(all_clusters) - n_r1 - n_r0
+    v4b = mac.get("V4b_always_ba_partitioned", 0.0)
     m = {
         "NumDatasets": e09["n_datasets"],
         "NumImages": f"{e09['n_images']:,}".replace(",", "{,}"),
@@ -306,8 +417,13 @@ def write_macros(e09: dict) -> None:
         "NumNaiveSkipped": naive_skipped,
         "NumNaiveRan": len(naive_ran_scores),
         "MacroFM": f"{mac['V4_always_fm']:.2f}",
+        "MacroBAPart": f"{v4b:.2f}",
+        "RouterVsBAPartDelta": f"{mac['V5_router'] - v4b:+.2f}",
         "MacroRouter": f"{mac['V5_router']:.2f}",
         "MacroOracle": f"{mac['V6_oracle']:.2f}",
+        "NumRatioOne": n_r1,
+        "NumRatioZero": n_r0,
+        "NumRatioPartial": n_rp,
         "RouterVsCleanMean": f"{e09['router_vs_clean_ba_delta_mean']:+.2f}",
         "RouterVsCleanLo": f"{e09['router_vs_clean_ba_delta_ci95'][0]:+.2f}",
         "RouterVsCleanHi": f"{e09['router_vs_clean_ba_delta_ci95'][1]:+.2f}",
@@ -320,6 +436,15 @@ def write_macros(e09: dict) -> None:
         "MaxRegret": f"{rt['max_regret_imc25']:.2f}",
         "OracleDAShare": f"{100 * rt['oracle_da3_share']:.1f}",
     }
+    lodo = e09.get("router_lodo")
+    if lodo:
+        tbs = lodo["tie_break_sensitivity"]
+        m["MacroRouterLodo"] = f"{lodo['macro_imc25']:.2f}"
+        m["LodoDropInSample"] = f"{lodo['delta_vs_in_sample']:+.2f}"
+        m["LodoDropCleanBA"] = f"{lodo['delta_vs_clean_ba']:+.2f}"
+        m["LodoTieUni"] = f"{tbs['uniform_tie_average']:.2f}"
+        m["LodoTieMed"] = f"{tbs['median']:.2f}"
+        m["LodoTieLarge"] = f"{tbs['largest']:.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print("saved macros.tex")
 
@@ -415,6 +540,8 @@ def main() -> None:
     fig_partition(e09)
     fig_runtime(e09)
     table_main(e09)
+    table_lodo(e09)
+    table_e10()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

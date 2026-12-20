@@ -430,7 +430,7 @@ def main() -> None:
     ap.add_argument("--max-init-pts", type=int, default=60_000)
     ap.add_argument("--force-test-name", default=None)
     ap.add_argument("--video-frames", type=int, default=120)
-    ap.add_argument("--ffmpeg", default=r"C:\Users\Lenovo\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe")
+    ap.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or "ffmpeg")
     args = ap.parse_args()
     train_gsplat(
         args.workspace,

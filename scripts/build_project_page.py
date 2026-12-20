@@ -139,6 +139,15 @@ def build(e09: dict, gs: dict | None) -> str:
     mac = e09["macro_imc25"]
     rt = e09["routing"]
     lo, hi = e09["router_vs_unpruned_ba_delta_ci95"]
+    clo, chi = e09["router_vs_clean_ba_delta_ci95"]
+    v4b = mac["V4b_always_ba_partitioned"]
+    dv4b = mac["V5_router"] - v4b
+    naive_ran = [
+        r["variants"]["V3_naive_da3"]["imc25"]
+        for r in e09["per_dataset"].values()
+        if not (r["variants"].get("V3_naive_da3", {}).get("error") or "").startswith("skipped")
+    ]
+    naive_ran_mean = sum(naive_ran) / len(naive_ran) if naive_ran else 0.0
     gs_block = ""
     if gs:
         gs_block = gs.get("html", "")
@@ -163,13 +172,13 @@ def build(e09: dict, gs: dict | None) -> str:
 <figcaption>Real output on <code>imc2023_haiper</code>: {e09['per_dataset'].get('imc2023_haiper', {}).get('n_images', '')} shuffled photos of three places are separated into clusters before any 3D reasoning, and each cluster is routed to bundle adjustment or to the foundation model.</figcaption></figure>
 
 <section class="col" id="abstract"><h2>Summary</h2>
-<p class="abstract">Classical SfM is precise when it works and registers nothing when it does not. Feed-forward 3D models always return an answer, including a confidently wrong one when the input mixes scenes. We measure, on {e09['n_datasets']} IMC25 collections ({e09['n_images']:,} images), how much each paradigm is worth and how close a simple router gets to the best possible per-cluster choice. For every cluster we cache both a bundle-adjusted and a Depth Anything 3 pose hypothesis, so every policy, including an exhaustive oracle, is scored exactly with the official metric.</p></section>
+<p class="abstract">On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest deployable baseline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts as a fallback when BA collapses completely (<code>stairs</code>: 1.10 &rarr; 10.89). Our primary methodological contribution is a dual-candidate evaluation protocol: for the same match-graph partition we cache both a deterministic single-thread BA hypothesis and a Depth Anything 3 hypothesis per cluster, making any routing policy—including an exhaustive/greedy oracle ({f2(mac['V6_oracle'])})—exactly scorable with the unchanged official metric.</p></section>
 
 <section class="col" id="findings"><h2>What we found</h2>
 <ul class="findings">
-<li><b>Feed-forward models fail on mixed input.</b> Running Depth Anything 3 on whole collections scores {f2(mac['V3_naive_da3'])} macro IMC25. Partitioning first lifts it to {f2(mac['V4_always_fm'])}, still far below bundle adjustment at {f2(mac['V1_unpruned_ba'])}.</li>
-<li><b>Routing helps only where BA collapses.</b> The router reaches {f2(mac['V5_router'])} (paired 95% interval of the gain over plain BA: {lo:+.2f} to {hi:+.2f}). The oracle bound on the same partition is {f2(mac['V6_oracle'])}.</li>
-<li><b>A two-number rule is almost optimal.</b> Registration ratio and sparse support pick the oracle's choice on {100 * rt['rule_oracle_agreement']:.0f}% of {rt['n_clusters']} clusters; mean regret is {rt['mean_regret_imc25']:.2f} points.</li>
+<li><b>Clean BA remains the strongest deployable baseline.</b> Unpartitioned naive DA3 scores {f2(mac['V3_naive_da3'])} macro IMC25 ({naive_ran_mean:.2f} across the {len(naive_ran)} collections within 12&nbsp;GB VRAM) and partitioned DA3 {f2(mac['V4_always_fm'])}, compared with COLMAP SIFT at {f2(mac['V0_colmap_sift'])}, unpruned ALIKED+LG BA at {f2(mac['V1_unpruned_ba'])}, and Clean BA at {f2(mac['V2_clean_ba'])}.</li>
+<li><b>Routing is a collapse fallback, not a macro win over Clean BA.</b> Router scores {f2(mac['V5_router'])} versus Clean BA {f2(mac['V2_clean_ba'])} (paired 95% CI [{clo:+.2f}, {chi:+.2f}], spanning zero; vs. unpruned BA: [{lo:+.2f}, {hi:+.2f}]). Its entire {dv4b:+.2f} gain over same-partition always-BA ({f2(v4b)}) comes from <code>stairs</code> (1.10 &rarr; 10.89).</li>
+<li><b>The rule is bimodal and nearly matches the oracle.</b> Across {rt['n_clusters']} clusters, 56 have registration ratio 1.0, 9 have 0.0, and 10 are partial; thresholds (0.4, 0) and (0.4, 200) both yield {mac['V5_router']:.4f} (<code>min_pts</code> is inactive). Router ({f2(mac['V5_router'])}) agrees with the oracle ({f2(mac['V6_oracle'])}) on 74/75 ({100 * rt['rule_oracle_agreement']:.1f}%, mean regret {rt['mean_regret_imc25']:.2f} vs. Clean BA {f2(mac['V2_clean_ba'])}, CI [{clo:+.2f}, {chi:+.2f}]); the single disagreement is <code>church</code> (size 50, ratio 0.94, 7,412 pts, oracle prefers DA3, regret {rt['max_regret_imc25']:.2f}).</li>
 <li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every number here uses one thread.</li>
 </ul></section>
 
@@ -202,7 +211,7 @@ python scripts/run_routing_study.py         # full 13-collection study (needs IM
 python scripts/make_report_figures.py       # regenerate every figure and table</code></pre></section>
 
 <section class="col" id="limits"><h2>Limitations</h2>
-<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features; on the three collections with at least thirty true cross-scene edges its ROC-AUC is only 0.61, and on <code>haiper</code> it removes 163 edges and costs 3.1 points. Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. No external SfM baseline beyond COLMAP was run.</p></section>
+<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on <code>haiper</code> it removes 163 edges and costs 3.08 points). Legacy 3DGS results are a qualitative pilot (3 scenes, 3 views each, 3,500 iters, PSNR &le;14.31&nbsp;dB). Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), and DA3 pad-chunked (21.05); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.</p></section>
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{{long2026spatialimc,

@@ -31,6 +31,71 @@ EDGE_FEATURE_NAMES: tuple[str, ...] = (
     "common_neighbors_jaccard",
 )
 
+# Physical monotonicity constraints for all 14 features (+1: more evidence -> more likely same scene,
+# 0: unconstrained). ``is_calibrated_geom`` is unconstrained per protocol.
+DEFAULT_MONOTONE_CST: tuple[int, ...] = (
+    1,  # log_raw_matches
+    1,  # log_inliers
+    1,  # inlier_ratio
+    1,  # conf_mean
+    1,  # conf_median
+    1,  # conf_p90
+    1,  # conf_std
+    0,  # spatial_spread_0
+    0,  # spatial_spread_1
+    0,  # visual_cosine
+    0,  # is_calibrated_geom (unconstrained)
+    1,  # deg_min_norm
+    1,  # deg_max_norm
+    1,  # common_neighbors_jaccard
+)
+
+
+def fit_monotone_gbdt(
+    X: np.ndarray,
+    y: np.ndarray,
+    monotonic_cst: tuple[int, ...] | list[int] | np.ndarray | None = None,
+    *,
+    max_iter: int = 200,
+    learning_rate: float = 0.05,
+    max_leaf_nodes: int = 15,
+    min_samples_leaf: int = 20,
+    l2_regularization: float = 1.0,
+    random_state: int = 42,
+) -> Any:
+    """Fit a 14-D monotone ``HistGradientBoostingClassifier`` for match-graph pruning.
+
+    Uses lazy ``sklearn`` import to satisfy the repository's lightweight import contract.
+    Default ``monotonic_cst`` constrains geometric/confidence/topology evidence
+    (``log_raw_matches``, ``log_inliers``, ``inlier_ratio``, ``conf_*``, ``deg_*``,
+    ``common_neighbors_jaccard``) to ``+1`` and leaves ``is_calibrated_geom``,
+    ``spatial_spread_*``, and ``visual_cosine`` unconstrained (``0``).
+    """
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    X_arr = np.asarray(X, dtype=np.float64)
+    y_arr = np.asarray(y, dtype=np.int64)
+    if X_arr.ndim != 2 or X_arr.shape[1] != len(EDGE_FEATURE_NAMES):
+        raise ValueError(f"Expected X shape (M, {len(EDGE_FEATURE_NAMES)}), got {X_arr.shape}")
+    if len(np.unique(y_arr)) < 2:
+        raise ValueError("Need both positive (same-scene) and negative (cross-scene) edges to fit")
+    cst = list(DEFAULT_MONOTONE_CST if monotonic_cst is None else monotonic_cst)
+    if len(cst) != X_arr.shape[1]:
+        raise ValueError(f"monotonic_cst length ({len(cst)}) must match feature count ({X_arr.shape[1]})")
+
+    clf = HistGradientBoostingClassifier(
+        max_iter=max_iter,
+        learning_rate=learning_rate,
+        max_leaf_nodes=max_leaf_nodes,
+        min_samples_leaf=min_samples_leaf,
+        l2_regularization=l2_regularization,
+        monotonic_cst=cst,
+        class_weight="balanced",
+        random_state=random_state,
+    )
+    clf.fit(X_arr, y_arr)
+    return clf
+
 
 @dataclass(frozen=True)
 class EdgeObservation:

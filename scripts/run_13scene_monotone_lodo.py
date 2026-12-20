@@ -31,10 +31,12 @@ if str(REPO) not in sys.path:
 
 from spatial_imc.foundation.orchestrator import extract_ba_poses_from_models
 from spatial_imc.graph_ml.edge_pruner import (
+    DEFAULT_MONOTONE_CST,
     EDGE_FEATURE_NAMES,
     EdgeObservation,
     MatchGraphEdgePruner,
     build_edge_feature_matrix,
+    fit_monotone_gbdt,
 )
 from spatial_imc.reconstruction.cluster_benchmark import run_pruned_sfm_from_db
 
@@ -154,6 +156,7 @@ def main() -> None:
     ap.add_argument("--lam", type=float, default=0.05)
     ap.add_argument("--ba-threads", type=int, default=1, help="COLMAP BA threads (default=1 for deterministic canonical eval).")
     ap.add_argument("--bootstrap-iters", type=int, default=1000)
+    ap.add_argument("--compare-gbdt", action="store_true", help="Compare 5-D monotone logreg vs 14-D monotone HistGradientBoostingClassifier on the exact same 3-class LODO split.")
     ap.add_argument("--eval-sfm", action="store_true", help="Re-run real COLMAP BA on selected/all pruned datasets.")
     ap.add_argument(
         "--sfm-datasets",
@@ -243,6 +246,119 @@ def main() -> None:
         "lodo_recall_at_fpr20": round(float((pos_s >= np.quantile(neg_s, 0.80)).mean()), 4),
         "per_dataset_cv": per_ds_cv,
     }
+
+    if args.compare_gbdt:
+        oof_gbdt = np.zeros(len(y), dtype=np.float64)
+        gbdt_per_ds: dict[str, dict[str, Any]] = {}
+        gbdt_rocs: list[float] = []
+        gbdt_rocs_min30: list[float] = []
+        paired_ds_diffs: list[float] = []
+        for holdout in sorted(set(dss.tolist())):
+            va = dss == holdout
+            tr = ~va
+            clf = fit_monotone_gbdt(X[tr], y[tr], monotonic_cst=DEFAULT_MONOTONE_CST)
+            p_g = clf.predict_proba(X[va])[:, 1]
+            oof_gbdt[va] = p_g
+            neg_cnt = int((y[va] == 0).sum())
+            ent: dict[str, Any] = {
+                "n_edges": int(va.sum()),
+                "pos_edges": int(y[va].sum()),
+                "neg_edges": neg_cnt,
+            }
+            if len(np.unique(y[va])) == 2:
+                rg = round(float(roc_auc_score(y[va], p_g)), 4)
+                rl = per_ds_cv[holdout]["roc_auc"]
+                ent["gbdt_roc_auc"] = rg
+                ent["logreg_roc_auc"] = rl
+                ent["delta_gbdt_minus_logreg"] = round(rg - rl, 4)
+                ent["gbdt_roc_auc_ci95"] = _bootstrap_roc_ci(y[va], p_g, n_boot=args.bootstrap_iters)
+                ent["gbdt_pr_auc"] = round(float(average_precision_score(y[va], p_g)), 4)
+                gbdt_rocs.append(rg)
+                paired_ds_diffs.append(rg - rl)
+                if neg_cnt >= 30:
+                    gbdt_rocs_min30.append(rg)
+            gbdt_per_ds[holdout] = ent
+
+        # Paired edge bootstrap CI for pooled AUC delta (GBDT - 5-D logreg)
+        rng = np.random.default_rng(42)
+        n_all = len(y)
+        boot_d_pooled = []
+        for _ in range(args.bootstrap_iters):
+            idx = rng.integers(0, n_all, size=n_all)
+            yt = y[idx]
+            if len(np.unique(yt)) < 2:
+                continue
+            boot_d_pooled.append(float(roc_auc_score(yt, oof_gbdt[idx]) - roc_auc_score(yt, oof[idx])))
+        d_lo, d_hi = np.percentile(boot_d_pooled, [2.5, 97.5])
+
+        # Paired dataset bootstrap CI for macro-dataset AUC delta (GBDT - 5-D logreg)
+        d_arr = np.asarray(paired_ds_diffs, dtype=np.float64)
+        boot_d_macro = [float(np.mean(d_arr[rng.integers(0, len(d_arr), len(d_arr))])) for _ in range(args.bootstrap_iters)]
+        dm_lo, dm_hi = np.percentile(boot_d_macro, [2.5, 97.5])
+
+        # Note which 14 schema features are actually non-zero in SQLite DBs
+        nonzero_feats = [f for i, f in enumerate(EDGE_FEATURE_NAMES) if np.any(X[:, i] != 0.0)]
+        pos_g, neg_g = oof_gbdt[y == 1], oof_gbdt[y == 0]
+        cmp = {
+            "schema_version": "1.0",
+            "experiment_id": "E11_pruner_gbdt_lodo",
+            "label_policy": summary["label_policy"],
+            "n_datasets": len(obs_by_ds),
+            "n_edges": int(len(y)),
+            "pos_edges": int(y.sum()),
+            "neg_edges": int((y == 0).sum()),
+            "n_unknown_edges_dropped": total_unknown,
+            "monotonic_cst": {f: c for f, c in zip(EDGE_FEATURE_NAMES, DEFAULT_MONOTONE_CST)},
+            "nonzero_features_in_sqlite_db": nonzero_feats,
+            "zero_placeholder_features_in_sqlite_db": [f for f in EDGE_FEATURE_NAMES if f not in nonzero_feats],
+            "logreg_5d": {
+                "pooled_roc_auc": summary["lodo_oof_roc_auc"],
+                "pooled_roc_auc_ci95": summary["pooled_roc_auc_ci95"],
+                "macro_dataset_roc_auc": summary["lodo_macro_dataset_roc_auc"],
+                "macro_ds_roc_auc_min30neg": summary["macro_ds_roc_auc_min30neg"],
+                "n_datasets_min30neg": summary["n_datasets_min30neg"],
+                "pooled_pr_auc": summary["lodo_oof_pr_auc"],
+                "recall_at_fpr20": summary["lodo_recall_at_fpr20"],
+            },
+            "gbdt_14d_monotone": {
+                "pooled_roc_auc": round(float(roc_auc_score(y, oof_gbdt)), 4),
+                "pooled_roc_auc_ci95": _bootstrap_roc_ci(y, oof_gbdt, n_boot=args.bootstrap_iters),
+                "macro_dataset_roc_auc": round(float(np.mean(gbdt_rocs)), 4),
+                "macro_ds_roc_auc_min30neg": round(float(np.mean(gbdt_rocs_min30)), 4) if gbdt_rocs_min30 else None,
+                "n_datasets_min30neg": len(gbdt_rocs_min30),
+                "pooled_pr_auc": round(float(average_precision_score(y, oof_gbdt)), 4),
+                "recall_at_fpr20": round(float((pos_g >= np.quantile(neg_g, 0.80)).mean()), 4),
+            },
+            "delta_gbdt_minus_logreg": {
+                "pooled_roc_auc": round(float(roc_auc_score(y, oof_gbdt)) - summary["lodo_oof_roc_auc"], 4),
+                "pooled_roc_auc_ci95": [round(float(d_lo), 4), round(float(d_hi), 4)],
+                "macro_dataset_roc_auc": round(float(np.mean(gbdt_rocs)) - summary["lodo_macro_dataset_roc_auc"], 4),
+                "macro_dataset_roc_auc_ci95": [round(float(dm_lo), 4), round(float(dm_hi), 4)],
+                "macro_ds_roc_auc_min30neg": round(float(np.mean(gbdt_rocs_min30)) - float(summary["macro_ds_roc_auc_min30neg"]), 4)
+                if gbdt_rocs_min30 and summary["macro_ds_roc_auc_min30neg"] is not None else None,
+            },
+            "per_dataset": gbdt_per_ds,
+        }
+        # Strict replacement rule: beat on pooled AUC (CI > 0) AND macro-dataset AUC AND min30neg AUC
+        d = cmp["delta_gbdt_minus_logreg"]
+        gbdt_strictly_better = (
+            d["pooled_roc_auc_ci95"][0] > 0.0
+            and d["macro_dataset_roc_auc"] > 0.0
+            and (d["macro_ds_roc_auc_min30neg"] or -1.0) > 0.0
+        )
+        cmp["replace_shipped_model"] = bool(gbdt_strictly_better)
+        cmp_p = REPO / "benchmarks" / "cluster_13scenes" / "monotone_gbdt_vs_logreg.json"
+        cmp_p.parent.mkdir(parents=True, exist_ok=True)
+        cmp_p.write_text(json.dumps(cmp, indent=2), encoding="utf-8")
+        print(json.dumps({
+            "logreg_5d": cmp["logreg_5d"],
+            "gbdt_14d_monotone": cmp["gbdt_14d_monotone"],
+            "delta_gbdt_minus_logreg": cmp["delta_gbdt_minus_logreg"],
+            "replace_shipped_model": cmp["replace_shipped_model"],
+            "nonzero_features_in_sqlite_db": cmp["nonzero_features_in_sqlite_db"],
+        }, indent=2), flush=True)
+        print(f"[DONE] GBDT vs LogReg comparison -> {cmp_p}", flush=True)
+        return
 
     if args.eval_sfm:
         sys.path.insert(0, str(metric_dir))
