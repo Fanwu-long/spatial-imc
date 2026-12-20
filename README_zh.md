@@ -6,10 +6,10 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.3-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-13%2F13%20valid%20%7C%20E07%E2%80%93E12%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-14%2F14%20valid%20%7C%20E07%E2%80%93E13%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,20 @@
 | **增量式 SfM**（`COLMAP` + `ALIKED/LightGlue`） | 纹理好时精度可达亚度级，但遇到重复/弱纹理室内直接崩塌（`stairs`：`0/51` 注册），且仅输出稀疏点云 | **Path A**：在可靠簇上保留确定性 BA 位姿，并用位姿条件 DA3 稠密升维 |
 | **前馈 3D 大模型**（`Depth Anything 3`） | 永远不会"注册失败"，但在混拍输入下会把不相关场景强行拼成同一帧（未切图宏平均仅 **`4.78`**），且超过 ~128 图会触发 12 GB 显存上限 | **Path B**：图切分隔离后，仅在 BA 崩塌簇上作为兜底（`stairs`：`0.00 → 10.89`） |
 
-**核心结论（v3.9.1）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。**给定当前切分，任意按簇路由策略的事后天花板是 `60.53`（较 Clean BA `+1.12`，95% CI `[0.00, +3.00]`，`E12`）：瓶颈在切分质量，而非路由。**本项目的主要方法论贡献是**双候选评测协议**：在完全相同的匹配图切分上同时缓存单线程确定性 BA 位姿与 DA3 位姿，使任意路由策略（含 Oracle 上界 `58.84`）都能用未改动的官方 IMC25 指标精确打分。
+**核心结论（v3.9.3）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。给定当前切分，任意双后端路由的事后天花板是 **`60.53`**（较 Clean BA `+1.12`，`E12`），接入分簇 GLOMAP 1.2.0 后的三后端天花板是 **`60.75`**（`E13`）：**瓶颈在切分质量与剪枝阈值，而非路由**。因此本项目真正扎实的正贡献在于三点：（1）**跨范式匹配图切分与单调剪枝**，同时释放 DA3（**`+18.29`**）与 GLOMAP 1.2.0（**`+15.30`**）；（2）**可复现、可证伪的 SHA-256 + JSON-pointer 审计评测协议**（`14/14` Spec Gate + `audit_claims.py` CI 闸门）；（3）**下游 3DGS 稳定正收益**（`E08b v2`，`20k` iters，`10` 共享视角：**`+2.45 dB` PSNR**，`3/3` 全正）。
+
+### 明确可验证的正贡献总表（`E13` · 配对 bootstrap 95% CI，2,000 次重采样）
+
+| 正贡献机制 / 对照 | 分数变化 | 均值 Δ | 95% CI / SSIM | 胜 / 负 |
+|---|---:|---:|---:|---:|
+| **匹配图切分解锁 DA3**（`V4 − V3`） | `4.78 → 23.06` | **`+18.29`** | **`[+11.11, +25.20]`** | **`13/0`** |
+| **滑窗分块 + Sim(3) 消除 DA3 OOM**（`E10 − V3`） | `4.78 → 15.76` | **`+10.98`** | **`[+6.02, +15.89]`** | **`10/1`** |
+| **同一切分解锁 GLOMAP 1.2.0**（`E10`） | `28.88 → 44.18` | **`+15.30`** | **`[+4.59, +26.16]`** | **`7/5`**（`church`：`60.70`） |
+| **单调 5 维剪枝器零样本迁移至 GLOMAP** | `28.12 → 28.88` | `+0.76` | `[-1.60, +2.89]` | `9/2` |
+| **单调 5 维剪枝器提升 COLMAP BA**（`V2 − V1`） | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7`（`stpeters +27.68`，`fbk +20.32` 且提速 `5.83×`） |
+| **阈值消融实证（`τ=0.30` vs `0.45`，`E13`）** | 3 个过剪枝集 | **`+5.15`** 均值 | `fbk_vineyard`：`-0.79`（`54.12`） | `3/3` 挽回 |
+| **三后端 Oracle 天花板** `max(V2, GL_part, V6)`（`E13`） | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
+| **下游 3DGS（`E08b v2`，`20k` iters，`10` 视角）** | `10.02 → 12.47 dB` | **`+2.45 dB`** | SSIM `0.261 → 0.374` | **`3/0`** |
 
 ---
 
@@ -50,9 +63,9 @@ flowchart LR
 
 ---
 
-## 三、`v3.9.1` 实测结果（全部由 JSON 自动生成）
+## 三、`v3.9.3` 实测结果（全部由 JSON 自动生成）
 
-[6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，零手工抄数。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
+[6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，并由 `scripts/audit_claims.py` 在 CI 中强制核对。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
 ### A. 全量 13 数据集受控路由研究（`E09` · 1,945 图 · 75 簇 · 官方 IMC25）
 
@@ -88,6 +101,8 @@ flowchart LR
 | **`baalshamin`** (`dioscuri`) | `46+3` | `57+3` | `10.98 dB / 0.427` | **`11.82 dB / 0.491`** | `-0.84 dB` | [`sbs_baalshamin.mp4`](docs/media/sbs_baalshamin.mp4) (`2.2 MB`) |
 | **3 场景均值** | — | — | **`12.96 dB / 0.460`** | `11.20 dB / 0.396` | **`+1.76 dB`** | [在线切换器](https://fanwu-long.github.io/spatial-imc/#rendering) |
 
+**升级版 `v2_protocol`（`20,000` iters，`10` 个等距共享留出视角，`lpips=null`）**：Clean / Naive 均值 PSNR 为 **`12.47 / 10.02 dB`（`+2.45 dB`）**，SSIM **`0.374 / 0.261`（`+0.1132`）**，**`3/3` 场景全正**（`fountain +4.84 dB`、`church +2.09 dB`、`baalshamin +0.43 dB`）。
+
 ### C. BA 确定性审计（`n=5` 次重复）
 
 | 数据集 | 未剪枝 | 8 线程 (`mean ± std`) | **1 线程 (`mean ± std`)** | 结论 |
@@ -110,7 +125,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 13/13 Spec Gate + 链接核验
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 14/14 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -171,11 +186,11 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 13 个内容校验 Spec Gate JSON 台账 (E01–E12)
-├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11 GBDT 对比)
-├── scripts/                # 评测、训练、制图、吞吐、页面生成、CI 与冒烟脚本
+├── experiments/            # 14 个内容校验 Spec Gate JSON 台账 (E01–E13)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11, E12, E13)
+├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
 ├── tests/                  # 93 个测试函数；[web,distributed] 收集 90 个、跳过 13 个；[all] 93/93
-├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.1)
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.3)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总

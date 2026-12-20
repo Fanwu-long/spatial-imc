@@ -421,6 +421,52 @@ def table_joint() -> None:
     print("saved table_joint.tex")
 
 
+def table_e13() -> None:
+    """Compact E13 table: cross-paradigm positive wins (95% CI) + threshold ablation."""
+    p = REPO / "benchmarks" / "routing_study" / "e13_three_backend_and_wins.json"
+    if not p.is_file():
+        return
+    e13 = json.loads(p.read_text(encoding="utf-8"))
+    pc = e13["positive_contributions"]
+    o3 = e13["three_backend_oracle"]
+    ta = e13.get("threshold_ablation", {})
+    lines = [
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        r"Positive contrast / ablation & $\Delta$ IMC25 & 95\% CI (boot.) & Win / Loss \\",
+        r"\midrule",
+    ]
+    rows = [
+        (r"Partition $\to$ DA3 (V4$-$V3)", "partition_unlocks_da3"),
+        (r"Chunking $\to$ DA3 (E10$-$V3)", "chunking_unlocks_da3_unpart"),
+        (r"Partition $\to$ GLOMAP 1.2.0", "partition_unlocks_glomap"),
+        (r"Pruning $\to$ GLOMAP (0-shot)", "pruning_lifts_glomap"),
+        (r"Pruning $\to$ COLMAP BA (V2$-$V1)", "pruning_lifts_colmap_ba"),
+        (r"3-backend oracle vs.\ V2", "oracle_3backend_vs_clean_ba"),
+    ]
+    for lbl, key in rows:
+        r = pc[key]
+        lo, hi = r["delta_ci95"]
+        lines.append(
+            f"{lbl} & {r['delta_mean']:+.2f} & [{lo:+.2f}, {hi:+.2f}] & {r['n_improved']}/{r['n_hurt']} \\\\"
+        )
+    if ta and "tradeoff_summary" in ta:
+        ts = ta["tradeoff_summary"]["0.30"]
+        ts35 = ta["tradeoff_summary"]["0.35"]
+        lines.extend([
+            r"\midrule",
+            rf"\multicolumn{{4}}{{l}}{{\scriptsize Threshold $\tau=0.30$ vs.\ 0.45: 3 over-pruned sets {ts['overpruned_3set_mean_delta_vs_t045']:+.2f} mean; \texttt{{fbk\_vineyard}} {ts['fbk_vineyard_delta_vs_t045']:+.2f} (54.12).}} \\",
+            rf"\multicolumn{{4}}{{l}}{{\scriptsize Threshold $\tau=0.35$ vs.\ 0.45: 3 over-pruned sets {ts35['overpruned_3set_mean_delta_vs_t045']:+.2f} mean; \texttt{{fbk\_vineyard}} {ts35['fbk_vineyard_delta_vs_t045']:+.2f} (49.44).}} \\",
+        ])
+    lines.extend([
+        rf"\multicolumn{{4}}{{l}}{{\scriptsize 3-backend ceiling $\max(\text{{V2}},\text{{GL\_part}},\text{{V6}})={o3['macro_imc25']:.2f}$ (\texttt{{church}}$\to$GLOMAP 60.70, \texttt{{stairs}}$\to$DA3 10.89).}} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ])
+    (TAB / "table_e13.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e13.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
     mac = e09["macro_imc25"]
@@ -491,6 +537,16 @@ def write_macros(e09: dict) -> None:
         m["LodoTieUni"] = f"{tbs['uniform_tie_average']:.2f}"
         m["LodoTieMed"] = f"{tbs['median']:.2f}"
         m["LodoTieLarge"] = f"{tbs['largest']:.2f}"
+    e13_p = REPO / "benchmarks" / "routing_study" / "e13_three_backend_and_wins.json"
+    if e13_p.is_file():
+        e13 = json.loads(e13_p.read_text(encoding="utf-8"))
+        m["OracleThreeBackend"] = f"{e13['three_backend_oracle']['macro_imc25']:.2f}"
+        m["PartVsNaiveDADelta"] = f"{e13['positive_contributions']['partition_unlocks_da3']['delta_mean']:+.2f}"
+        m["PartVsGlomapDelta"] = f"{e13['positive_contributions']['partition_unlocks_glomap']['delta_mean']:+.2f}"
+        ts = e13.get("threshold_ablation", {}).get("tradeoff_summary", {}).get("0.30")
+        if ts:
+            m["ThreshRecoveryMean"] = f"{ts['overpruned_3set_mean_delta_vs_t045']:+.2f}"
+            m["ThreshFbkDelta"] = f"{ts['fbk_vineyard_delta_vs_t045']:+.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print("saved macros.tex")
 
@@ -589,6 +645,7 @@ def main() -> None:
     table_lodo(e09)
     table_e10()
     table_joint()
+    table_e13()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

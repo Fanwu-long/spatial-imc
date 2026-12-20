@@ -35,6 +35,9 @@ def main() -> int:
     r2 = subprocess.run([sys.executable, "-m", "spatial_imc.cli", "check-specs"], cwd=ROOT)
     if r2.returncode != 0:
         return r2.returncode
+    r3 = subprocess.run([sys.executable, "scripts/audit_claims.py"], cwd=ROOT)
+    if r3.returncode != 0:
+        return r3.returncode
     check_readme_links()
     print("[CI] All checks passed.")
     return 0

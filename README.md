@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.3-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-13%2F13%20valid%20%7C%20E07%E2%80%93E12%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-14%2F14%20valid%20%7C%20E07%E2%80%93E13%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,20 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v3.9.1)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post ceiling of any per-cluster routing policy is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`): the bottleneck is partition quality, not routing. Our primary methodological contribution is the **dual-candidate evaluation protocol**: for the same match-graph partition we cache *both* a single-thread deterministic BA hypothesis and a DA3 hypothesis per cluster, so any routing policy—including an exhaustive/greedy oracle (`58.84`)—is scored exactly with the unchanged official IMC25 metric.
+**Main Finding (v3.9.3)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+18.29`**) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`14/14` Spec Gate + `audit_claims.py` CI gate), and (3) **consistent downstream 3DGS gains** (`E08b v2`, `20k` iters, `10` shared views: **`+2.45 dB` PSNR**, `3/3` positive).
+
+### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
+
+| Positive Contribution / Mechanism | Score Shift | Δ Mean | 95% CI / SSIM | Win / Loss |
+|---|---:|---:|---:|---:|
+| **Partition unlocks DA3** (`V4 − V3`) | `4.78 → 23.06` | **`+18.29`** | **`[+11.11, +25.20]`** | **`13/0`** |
+| **Chunking + Sim(3) eliminates DA3 OOMs** (`E10 − V3`) | `4.78 → 15.76` | **`+10.98`** | **`[+6.02, +15.89]`** | **`10/1`** |
+| **Same partition unlocks GLOMAP 1.2.0** (`E10`) | `28.88 → 44.18` | **`+15.30`** | **`[+4.59, +26.16]`** | **`7/5`** (`church`: `60.70`) |
+| **Monotone 5-D pruner transfers zero-shot to GLOMAP** | `28.12 → 28.88` | `+0.76` | `[-1.60, +2.89]` | `9/2` |
+| **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32` & `5.83×` faster) |
+| **Edge-threshold ablation (`τ=0.30` vs. `0.45`, `E13`)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
+| **3-backend oracle** `max(V2, GL_part, V6)` (`E13`) | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
+| **Downstream 3DGS (`E08b v2`, `20k` iters, `10` views)** | `10.02 → 12.47 dB` | **`+2.45 dB`** | SSIM `0.261 → 0.374` | **`3/0`** |
 
 ---
 
@@ -50,9 +63,9 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.9.1` Results (Auto-Generated From JSON)
+## 3. Verified `v3.9.3` Results (Auto-Generated From JSON)
 
-All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`benchmarks/routing_study/e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`benchmarks/routing_study/e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), and [`benchmarks/routing_study/e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json). **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
+All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
 ### A. 13-Dataset Controlled Routing Study (`E09` · 1,945 Images · 75 Clusters · Official IMC25)
 
@@ -88,6 +101,8 @@ Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not
 | **`baalshamin`** (`dioscuri`) | `46+3` | `57+3` | `10.98 dB / 0.427` | **`11.82 dB / 0.491`** | `-0.84 dB` | [`sbs_baalshamin.mp4`](docs/media/sbs_baalshamin.mp4) (`2.2 MB`) |
 | **Mean (3 scenes)** | — | — | **`12.96 dB / 0.460`** | `11.20 dB / 0.396` | **`+1.76 dB`** | [Interactive switcher](https://fanwu-long.github.io/spatial-imc/#rendering) |
 
+**Upgraded `v2_protocol` (`20,000` iters, `10` equispaced shared held-out views, `lpips=null`)**: Clean/Naive mean PSNR **`12.47 / 10.02 dB` (`+2.45 dB`)**, SSIM **`0.374 / 0.261` (`+0.1132`)**, **3/3 scenes positive** (`fountain +4.84 dB`, `church +2.09 dB`, `baalshamin +0.43 dB` — flipping mixed-aspect `baalshamin` positive).
+
 ### C. BA Determinism Audit (`n=5` Repeats)
 
 | Collection | Unpruned | 8 Threads (`mean ± std`) | **1 Thread (`mean ± std`)** | Takeaway |
@@ -110,7 +125,7 @@ Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 13/13 Spec Gate + link check
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 14/14 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -173,11 +188,11 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 13 content-verified Spec Gate JSON ledgers (E01–E12)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11 GBDT comparison)
-├── scripts/                # Runners (run_routing_study, run_external_baselines, benchmark_throughput, make_report_figures, run_ci, run_smoke)
+├── experiments/            # 14 content-verified Spec Gate JSON ledgers (E01–E13)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11, E12, E13)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.1)
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.3)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

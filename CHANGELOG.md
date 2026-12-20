@@ -3,6 +3,21 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.3] — 2026-12-21
+
+### Added
+- **Cross-paradigm positive contributions, 3-backend oracle & edge-threshold ablation (`E13`)** (`scripts/run_three_backend_study.py --ablate-threshold`, `benchmarks/routing_study/e13_three_backend_and_wins.json`, `experiments/E13_three_backend_and_wins.json`, `docs/report/tables/table_e13.tex`):
+  - Paired bootstrap 95% CIs (13 sets, 2,000 resamples, `seed=0`) prove the three core positive wins strictly above zero: partition unlocks DA3 (`V4−V3` = **`+18.29 [+11.11, +25.20]`**, `13/0`), chunking + Sim(3) eliminates DA3 OOMs (`E10−V3` = **`+10.98 [+6.02, +15.89]`**, `10/1`), and the same partition unlocks official GLOMAP 1.2.0 (`E10` = **`+15.30 [+4.59, +26.16]`**, `7/5`, `church` hits `60.70` vs. Clean BA `53.02`).
+  - Zero-shot monotone pruner transfer to GLOMAP 1.2.0 improves `9/13` collections (`28.12 → 28.88`, `+0.76`).
+  - 3-backend oracle `max(V2, GL_part, V6)` reaches **`60.7521`** (`+1.3439 [0.00, +3.28]` vs. Clean BA; `church→GLOMAP 60.70`, `stairs→DA3 10.89`, `11/13→Clean BA`).
+  - Real deterministic single-thread BA threshold ablation (`0.30` and `0.35` vs. shipped `0.45`): lowering to `0.30` recovers **`+5.15`** mean IMC25 across the 3 over-pruned sets (`amy_gardens +4.83`, `lizard_pond +9.08`, `haiper +1.54`; at `0.35`, `haiper` reaches `61.71`) while costing only **`-0.79`** on the high-drop positive control `fbk_vineyard` (`54.12`, still `+19.53` above unpruned `34.59`).
+  - Spec Gate upgraded to **14/14 PASS** (`E01`–`E13`).
+- **Automated claims-to-JSON CI gate** (`scripts/audit_claims.py`, wired into `scripts/run_ci.py`): pure-stdlib check validating headline numbers in `README.md`, `README_zh.md`, `docs/index.html`, and `docs/report/tables/macros.tex` against JSON pointers, banning stale strings (`7.76`, `httpx2`, hardcoded `D:\` paths), enforcing Router/Clean-BA/CI co-occurrence, and checking release version & spec-gate badge parity.
+
+### Changed
+- **Project page (`scripts/build_project_page.py` → `docs/index.html`)**: added dedicated **Where Spatial-IMC delivers measurable gains** table, live `E10`, `E12`/`E13` routing ceilings, deterministic threshold-ablation table, and `E08b v2_protocol` (`20k` iters, `10` shared views, `3/3` positive, `+2.45 dB` PSNR) table — all JSON-driven.
+- Synced `README.md`, `README_zh.md`, `REPRODUCIBILITY.md`, and `docs/report/` to `v3.9.3` with the positive-contributions table front-and-center.
+
 ## [3.9.2] — 2026-12-21
 
 ### Added

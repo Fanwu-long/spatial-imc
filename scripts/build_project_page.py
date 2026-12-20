@@ -135,7 +135,160 @@ def results_table(e09: dict) -> str:
     return f'<div class="tbl-wrap"><table><thead>{head}</thead><tbody>{"".join(rows)}</tbody><tfoot>{foot}</tfoot></table></div>'
 
 
-def build(e09: dict, gs: dict | None) -> str:
+def _wins_section(e13: dict | None, e08b: dict | None) -> str:
+    if not e13:
+        return ""
+    pc = e13["positive_contributions"]
+    o3 = e13["three_backend_oracle"]
+    rows = [
+        ("Match-graph partition unlocks DA3 (V4 &minus; V3)", pc["partition_unlocks_da3"]),
+        ("Sliding-window chunking + Sim(3) eliminates DA3 OOMs (E10 &minus; V3)", pc["chunking_unlocks_da3_unpart"]),
+        ("Same partition unlocks GLOMAP 1.2.0 (E10 part. &minus; 1-comp.)", pc["partition_unlocks_glomap"]),
+        ("Monotone 5-D pruner transfers zero-shot to GLOMAP 1.2.0", pc["pruning_lifts_glomap"]),
+        ("Monotone 5-D pruner lifts COLMAP BA (V2 &minus; V1)", pc["pruning_lifts_colmap_ba"]),
+        ("ALIKED+LG Clean BA vs. legacy COLMAP SIFT (V2 &minus; V0)", pc["aliked_clean_vs_sift"]),
+        ("Router rescues collapsed BA (V5 &minus; V4b; 100% from stairs)", pc["router_fallback_vs_v4b"]),
+        ("3-backend oracle max(V2, GLOMAP part., V6) vs. Clean BA", pc["oracle_3backend_vs_clean_ba"]),
+    ]
+    trs = []
+    for label, r in rows:
+        lo, hi = r["delta_ci95"]
+        sig_cls = "best" if lo > 0 else ""
+        trs.append(
+            f"<tr><td>{label}</td><td>{r['b_macro']:.2f} &rarr; {r['a_macro']:.2f}</td>"
+            f'<td class="{sig_cls}">{r["delta_mean"]:+.2f}</td>'
+            f"<td>[{lo:+.2f}, {hi:+.2f}]</td><td>{r['n_improved']}/{r['n_hurt']}</td></tr>"
+        )
+    gs_row = ""
+    if e08b and isinstance(e08b.get("v2_protocol"), dict):
+        v2p = e08b["v2_protocol"]
+        gs_row = (
+            f"<tr><td>Downstream 3DGS separation (E08b v2: {v2p['iterations']:,} iters, {v2p['num_test_views_requested']} shared views)</td>"
+            f"<td>{v2p['mean_naive_psnr_db']:.2f} &rarr; {v2p['mean_clean_psnr_db']:.2f} dB</td>"
+            f'<td class="best">{v2p["mean_psnr_delta_db"]:+.2f} dB</td>'
+            f"<td>SSIM {v2p['mean_naive_ssim']:.3f} &rarr; {v2p['mean_clean_ssim']:.3f}</td><td>3/0</td></tr>"
+        )
+    return (
+        '<section class="wide" id="wins"><div class="col"><h2>Where Spatial-IMC delivers measurable gains</h2>'
+        '<p>Rather than claiming a universal macro win for routing, we separate the exact mechanisms that produce '
+        'statistically significant positive gains (paired bootstrap 95% CIs across 13 collections, 2,000 resamples, '
+        '<code>seed=0</code>). Bold deltas have 95% CIs strictly above zero. Adding partitioned GLOMAP&nbsp;1.2.0 lifts '
+        f'the 3-backend oracle ceiling to <b>{o3["macro_imc25"]:.2f}</b> (<code>church</code> &rarr; GLOMAP 60.70, '
+        '<code>stairs</code> &rarr; DA3 10.89, 11/13 &rarr; Clean BA).</p></div>'
+        '<div class="tbl-wrap"><table><thead><tr><th>Mechanism / Contrast</th><th>Score shift</th>'
+        '<th>&Delta; mean</th><th>95% CI / SSIM</th><th>Win / Loss</th></tr></thead>'
+        f'<tbody>{"".join(trs)}{gs_row}</tbody></table></div></section>'
+    )
+
+
+def _e10_e12_e13_tables(e09: dict, e10: dict | None, e12: dict | None, e13: dict | None) -> str:
+    parts: list[str] = []
+    if e10:
+        ms = e10["macros"]
+        e10_rows = [
+            ("E09 Clean BA (V2, ref)", 13, 0, e09["macro_imc25"]["V2_clean_ba"], e09["macro_imc25"]["V2_clean_ba"]),
+            ("E09 Naive DA3 (V3, ref)", 6, 7, 10.35, e09["macro_imc25"]["V3_naive_da3"]),
+            ("E10 DA3 chunked (&le;64w, Sim(3))", ms["da3_chunked_unpartitioned"]["n_ok"], ms["da3_chunked_unpartitioned"]["n_null_oom"], ms["da3_chunked_unpartitioned"]["macro_in_budget_only"], ms["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]),
+            ("E10 DA3 pad (single-batch, E09 part.)", ms["da3_pad_partitioned"]["n_ok"], ms["da3_pad_partitioned"]["n_null_oom"], ms["da3_pad_partitioned"]["macro_in_budget_only"], ms["da3_pad_partitioned"]["macro_all_with_null_as_zero"]),
+            ("E10 DA3 pad-chunked (&le;48w, E09 part.)", ms["da3_pad_chunked_partitioned"]["n_ok"], ms["da3_pad_chunked_partitioned"]["n_null_oom"], ms["da3_pad_chunked_partitioned"]["macro_in_budget_only"], ms["da3_pad_chunked_partitioned"]["macro_all_with_null_as_zero"]),
+            ("E10 GLOMAP 1.2.0 (unpruned, 1-comp.)", ms["glomap_unpruned"]["n_ok"], ms["glomap_unpruned"]["n_null_oom"], ms["glomap_unpruned"]["macro_in_budget_only"], ms["glomap_unpruned"]["macro_all_with_null_as_zero"]),
+            ("E10 GLOMAP 1.2.0 (pruned, 1-comp.)", ms["glomap_clean"]["n_ok"], ms["glomap_clean"]["n_null_oom"], ms["glomap_clean"]["macro_in_budget_only"], ms["glomap_clean"]["macro_all_with_null_as_zero"]),
+            ("E10 GLOMAP 1.2.0 (pruned, E09 part.)", ms["glomap_partitioned_clean"]["n_ok"], ms["glomap_partitioned_clean"]["n_null_oom"], ms["glomap_partitioned_clean"]["macro_in_budget_only"], ms["glomap_partitioned_clean"]["macro_all_with_null_as_zero"]),
+        ]
+        trs = "".join(
+            f"<tr><td>{lbl}</td><td>{ok}/13</td><td>{oom}</td><td>{inb:.2f}</td><td>{all13:.2f}</td></tr>"
+            for lbl, ok, oom, inb, all13 in e10_rows
+        )
+        parts.append(
+            '<div class="col" style="margin-top:36px"><h3>External baselines &amp; DA3 configurations (E10)</h3>'
+            '<p>Sliding-window Sim(3) chunking eliminates all OOMs for DA3, and applying the E09 match-graph partition lifts official '
+            f'GLOMAP&nbsp;1.2.0 from {ms["glomap_clean"]["macro_all_with_null_as_zero"]:.2f} to '
+            f'<b>{ms["glomap_partitioned_clean"]["macro_all_with_null_as_zero"]:.2f}</b> (winning <code>church</code>: 60.70 vs. Clean BA 53.02).</p></div>'
+            f'<div class="tbl-wrap"><table><thead><tr><th>Baseline / Config</th><th>ok/13</th><th>OOM</th><th>In-budget</th><th>All-13</th></tr></thead><tbody>{trs}</tbody></table></div>'
+        )
+    if e12 and e13:
+        ln = e12["lines"]
+        gl = e12["gate_lodo"]
+        o3 = e13["three_backend_oracle"]
+        c_rows = [
+            ("Fixed Clean BA (V2)", ln["fixed_clean_ba"], "+0.00"),
+            ("Fixed Router (V5, in-sample)", ln["fixed_router_in_sample"], f"{ln['fixed_router_in_sample'] - ln['fixed_clean_ba']:+.2f} (CI [{e09['router_vs_clean_ba_delta_ci95'][0]:+.2f}, {e09['router_vs_clean_ba_delta_ci95'][1]:+.2f}])"),
+            ("Fixed Router-LODO (out-of-sample)", ln["fixed_router_lodo"], f"{ln['fixed_router_lodo'] - ln['fixed_clean_ba']:+.2f}"),
+            ("Dataset gate LODO (stump / logreg)", gl["decision_stump"]["macro_imc25"], "+0.00 (matches Clean BA)"),
+            ("Ex-post 2-backend ceiling max(V2, V6) [E12]", ln["ex_post_joint_oracle"], f"{e12['joint_vs_clean_ba_delta_mean']:+.2f} (CI [{e12['joint_vs_clean_ba_delta_ci95'][0]:+.2f}, {e12['joint_vs_clean_ba_delta_ci95'][1]:+.2f}])"),
+            ("Ex-post 3-backend ceiling max(V2, GL_part, V6) [E13]", o3["macro_imc25"], f"{o3['delta_vs_clean_ba']:+.2f} (church&rarr;GLOMAP 60.70, stairs&rarr;DA3 10.89)"),
+        ]
+        trs = "".join(f"<tr><td>{lbl}</td><td>{sc:.2f}</td><td>{note}</td></tr>" for lbl, sc, note in c_rows)
+        parts.append(
+            '<div class="col" style="margin-top:36px"><h3>Routing ceilings &amp; out-of-sample LODO (E12 / E13)</h3>'
+            '<p>Router (58.47) versus Clean BA (59.41, CI [-3.50, +1.48]) drops to 57.70 under LODO threshold selection; '
+            'even an ex-post 2-backend oracle hits 60.53 and a 3-backend oracle hits 60.75.</p></div>'
+            f'<div class="tbl-wrap"><table><thead><tr><th>Policy / Ceiling</th><th>Macro IMC25</th><th>&Delta; vs. Clean BA / Note</th></tr></thead><tbody>{trs}</tbody></table></div>'
+        )
+    if e13 and e13.get("threshold_ablation"):
+        ta = e13["threshold_ablation"]
+        t_rows = []
+        for ds, d in ta["datasets"].items():
+            r30 = d["runs"]["0.30"]
+            r35 = d["runs"]["0.35"]
+            t_rows.append(
+                f"<tr><td><code>{html.escape(SHORT.get(ds, ds))}</code></td>"
+                f"<td>{d['v1_unpruned_imc25']:.2f}</td>"
+                f"<td>{d['v2_t045_imc25']:.2f} ({d['v2_t045_drop_pct']:.1f}%)</td>"
+                f'<td class="best">{r30["imc25"]:.2f} ({r30["delta_vs_v2_t045"]:+.2f})</td>'
+                f"<td>{r35['imc25']:.2f} ({r35['delta_vs_v2_t045']:+.2f})</td></tr>"
+            )
+        ts30 = ta["tradeoff_summary"]["0.30"]
+        parts.append(
+            '<div class="col" style="margin-top:36px"><h3>Edge-threshold ablation (deterministic single-thread BA)</h3>'
+            f'<p>Lowering <code>edge_threshold</code> from 0.45 to 0.30 recovers an average of <b>{ts30["overpruned_3set_mean_delta_vs_t045"]:+.2f}</b> IMC25 '
+            f'across the three over-pruned collections while costing only <b>{ts30["fbk_vineyard_delta_vs_t045"]:+.2f}</b> on the high-drop positive control '
+            f'<code>fbk_vineyard</code> ({ts30["fbk_vineyard_imc25"]:.2f}, still +19.53 over unpruned).</p></div>'
+            '<div class="tbl-wrap"><table><thead><tr><th>Collection</th><th>V1 Unpruned</th><th>&tau;=0.45 (drop%)</th>'
+            '<th>&tau;=0.30 (&Delta; vs 0.45)</th><th>&tau;=0.35 (&Delta; vs 0.45)</th></tr></thead>'
+            f'<tbody>{"".join(t_rows)}</tbody></table></div>'
+        )
+    return "".join(parts)
+
+
+def _gsplat_v2_block(e08b: dict | None) -> str:
+    if not e08b or not isinstance(e08b.get("v2_protocol"), dict):
+        return ""
+    v2p = e08b["v2_protocol"]
+    rows = []
+    for name, s in v2p["scenes"].items():
+        rows.append(
+            f"<tr><td>{html.escape(s.get('label', name))}</td>"
+            f"<td>{s['clean']['num_train_views']}+{s['clean']['num_test_views']}</td>"
+            f"<td>{s['naive']['num_train_views']}+{s['naive']['num_test_views']}</td>"
+            f'<td class="best">{s["clean"]["test_psnr_db"]:.2f} dB / {s["clean"]["test_ssim"]:.3f}</td>'
+            f"<td>{s['naive']['test_psnr_db']:.2f} dB / {s['naive']['test_ssim']:.3f}</td>"
+            f'<td class="best">{s["psnr_delta_db"]:+.2f} dB</td></tr>'
+        )
+    return (
+        '<div style="max-width:1040px;margin:28px auto 0">'
+        f'<div class="col"><h3>Upgraded v2 protocol ({v2p["iterations"]:,} iters, {v2p["num_test_views_requested"]} shared held-out views, LPIPS absent/null)</h3>'
+        f'<p>Under extended 20,000-iteration optimization and 10 equispaced shared held-out views, <b>all 3/3 scenes are positive</b> '
+        f'(mean PSNR {v2p["mean_naive_psnr_db"]:.2f} &rarr; <b>{v2p["mean_clean_psnr_db"]:.2f}&nbsp;dB</b>, <b>{v2p["mean_psnr_delta_db"]:+.2f}&nbsp;dB</b>; '
+        f'SSIM {v2p["mean_naive_ssim"]:.3f} &rarr; <b>{v2p["mean_clean_ssim"]:.3f}</b>).</p></div>'
+        '<div class="tbl-wrap"><table><thead><tr><th>Scene</th><th>Clean (tr+te)</th><th>Naive (tr+te)</th>'
+        '<th>Clean PSNR / SSIM</th><th>Naive PSNR / SSIM</th><th>&Delta;PSNR</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody>'
+        f'<tfoot><tr><td>Mean (3 scenes)</td><td>&ndash;</td><td>&ndash;</td>'
+        f'<td>{v2p["mean_clean_psnr_db"]:.2f} dB / {v2p["mean_clean_ssim"]:.3f}</td>'
+        f'<td>{v2p["mean_naive_psnr_db"]:.2f} dB / {v2p["mean_naive_ssim"]:.3f}</td>'
+        f'<td>{v2p["mean_psnr_delta_db"]:+.2f} dB</td></tr></tfoot></table></div></div>'
+    )
+
+
+def build(
+    e09: dict,
+    gs: dict | None,
+    e10: dict | None = None,
+    e12: dict | None = None,
+    e13: dict | None = None,
+    e08b: dict | None = None,
+) -> str:
     mac = e09["macro_imc25"]
     rt = e09["routing"]
     lo, hi = e09["router_vs_unpruned_ba_delta_ci95"]
@@ -172,7 +325,7 @@ def build(e09: dict, gs: dict | None) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
 <header class="bar"><div class="bar-in"><a class="brand" href="#">Spatial-IMC</a>
-<nav><a href="#findings">Findings</a><a href="#method">Method</a><a href="#results">Results</a><a href="#rendering">Rendering</a><a href="#system">System</a><a href="report/spatial_imc_report.pdf">Report</a></nav></div></header>
+<nav><a href="#wins">Gains</a><a href="#findings">Findings</a><a href="#method">Method</a><a href="#results">Results</a><a href="#rendering">Rendering</a><a href="#system">System</a><a href="report/spatial_imc_report.pdf">Report</a></nav></div></header>
 <main>
 <div class="title">
 <h1>When to trust bundle adjustment?</h1>
@@ -185,7 +338,9 @@ def build(e09: dict, gs: dict | None) -> str:
 <figcaption>Real output on <code>imc2023_haiper</code>: {e09['per_dataset'].get('imc2023_haiper', {}).get('n_images', '')} shuffled photos of three places are separated into clusters before any 3D reasoning, and each cluster is routed to bundle adjustment or to the foundation model.</figcaption></figure>
 
 <section class="col" id="abstract"><h2>Summary</h2>
-<p class="abstract">On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest deployable baseline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts as a fallback when BA collapses completely (<code>stairs</code>: 1.10 &rarr; 10.89). Given this partition, the ex-post ceiling of any per-cluster routing policy is <b>60.53 (+1.12 over Clean BA)</b>: the bottleneck is partition quality, not routing. Our primary methodological contribution is a dual-candidate evaluation protocol: for the same match-graph partition we cache both a deterministic single-thread BA hypothesis and a Depth Anything 3 hypothesis per cluster, making any routing policy—including an exhaustive/greedy oracle ({f2(mac['V6_oracle'])})—exactly scorable with the unchanged official metric.</p></section>
+<p class="abstract">On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest deployable baseline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts as a fallback when BA collapses completely (<code>stairs</code>: 1.10 &rarr; 10.89). Given this partition, the ex-post ceiling of any per-cluster routing policy is <b>60.53 (+1.12 over Clean BA)</b> (E12), rising to <b>60.75</b> with partitioned GLOMAP&nbsp;1.2.0 (E13): the bottleneck is partition quality, not routing. Our primary methodological contribution is a dual-candidate evaluation protocol: for the same match-graph partition we cache both a deterministic single-thread BA hypothesis and a Depth Anything 3 hypothesis per cluster, making any routing policy—including an exhaustive/greedy oracle ({f2(mac['V6_oracle'])})—exactly scorable with the unchanged official metric.</p></section>
+
+{_wins_section(e13, e08b)}
 
 <section class="col" id="findings"><h2>What we found</h2>
 <ul class="findings">
@@ -210,12 +365,14 @@ def build(e09: dict, gs: dict | None) -> str:
 </div>
 <figure style="margin-top:28px"><img class="fig" src="report/figures/fig_partition_quality.png" alt="Partition quality"><figcaption>Partition quality against ground truth. Fragmented scenes cost clustering score no matter which reconstruction path is used.</figcaption></figure>
 <figure style="max-width:580px;margin:28px auto 0"><img class="fig" src="report/figures/fig_runtime.png" alt="Runtime"><figcaption>Bundle adjustment dominates wall time and grows with collection size; DA3 inference over all clusters stays within seconds.</figcaption></figure>
+{_e10_e12_e13_tables(e09, e10, e12, e13)}
 </section>
 
 {gs_block}
+{_gsplat_v2_block(e08b)}
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate checks artifact hashes, resolves each reported metric back to the file that produced it and fails CI when an accepted result violates its own acceptance rule.</p>
+<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>14/14</code> ledgers, <code>E01&ndash;E13</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[all]"
@@ -241,11 +398,19 @@ python scripts/make_report_figures.py       # regenerate every figure and table<
 
 
 def main() -> None:
-    e09 = json.loads((REPO / "benchmarks" / "routing_study" / "e09_routing_study.json").read_text(encoding="utf-8"))
-    gs_p = REPO / "benchmarks" / "routing_study" / "gsplat_page_block.json"
-    gs = json.loads(gs_p.read_text(encoding="utf-8")) if gs_p.is_file() else None
+    def _load(rel: str) -> dict | None:
+        p = REPO / rel
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+    e09 = _load("benchmarks/routing_study/e09_routing_study.json")
+    assert e09 is not None
+    gs = _load("benchmarks/routing_study/gsplat_page_block.json")
+    e10 = _load("benchmarks/routing_study/e10_external_baselines.json")
+    e12 = _load("benchmarks/routing_study/e12_joint_candidate.json")
+    e13 = _load("benchmarks/routing_study/e13_three_backend_and_wins.json")
+    e08b = _load("benchmarks/routing_study/e08b_gsplat_showcase.json")
     out = DOCS / "index.html"
-    out.write_text(build(e09, gs), encoding="utf-8")
+    out.write_text(build(e09, gs, e10=e10, e12=e12, e13=e13, e08b=e08b), encoding="utf-8")
     print("wrote", out)
 
 

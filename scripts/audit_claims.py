@@ -1,0 +1,225 @@
+"""Automated claims-to-JSON audit gate (pure stdlib; runs in web-only CI).
+
+Verifies that headline numbers cited in public docs match the authoritative benchmark
+JSON files via JSON pointers, that banned stale strings do not reappear, that the
+two READMEs and CHANGELOG agree on the latest release tag, and that summary citations
+of Router (58.47) co-occur with Clean BA (59.41) and its paired 95% CI.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def _ptr(doc: Any, pointer: str) -> Any:
+    if not pointer or pointer == "/":
+        return doc
+    if not pointer.startswith("/"):
+        raise ValueError(f"Invalid JSON pointer: {pointer!r}")
+    cur = doc
+    for raw in pointer[1:].split("/"):
+        tok = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, list):
+            cur = cur[int(tok)]
+        elif isinstance(cur, dict):
+            if tok not in cur:
+                raise KeyError(f"Pointer {pointer!r} missing key {tok!r}")
+            cur = cur[tok]
+        else:
+            raise TypeError(f"Cannot descend into {type(cur).__name__} at {pointer!r}")
+    return cur
+
+
+def _load_json(rel: str) -> dict[str, Any]:
+    return json.loads((REPO / rel).read_text(encoding="utf-8"))
+
+
+def _fmt2(val: Any) -> str:
+    return f"{float(val):.2f}"
+
+
+def _fmt4(val: Any) -> str:
+    return f"{float(val):.4f}"
+
+
+def check_claims(root: Path = REPO) -> list[str]:
+    errors: list[str] = []
+
+    e09 = json.loads((root / "benchmarks/routing_study/e09_routing_study.json").read_text(encoding="utf-8"))
+    e10 = json.loads((root / "benchmarks/routing_study/e10_external_baselines.json").read_text(encoding="utf-8"))
+    e12 = json.loads((root / "benchmarks/routing_study/e12_joint_candidate.json").read_text(encoding="utf-8"))
+    e08b = json.loads((root / "benchmarks/routing_study/e08b_gsplat_showcase.json").read_text(encoding="utf-8"))
+    e13_path = root / "benchmarks/routing_study/e13_three_backend_and_wins.json"
+    e13 = json.loads(e13_path.read_text(encoding="utf-8")) if e13_path.is_file() else None
+
+    # 1. Expected headline strings derived directly from JSON pointers
+    required_by_doc: dict[str, list[tuple[str, str]]] = {
+        "README.md": [
+            ("E09 V0 SIFT", _fmt2(_ptr(e09, "/macro_imc25/V0_colmap_sift"))),
+            ("E09 V1 unpruned BA", _fmt2(_ptr(e09, "/macro_imc25/V1_unpruned_ba"))),
+            ("E09 V2 Clean BA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
+            ("E09 V3 Naive DA3", _fmt2(_ptr(e09, "/macro_imc25/V3_naive_da3"))),
+            ("E09 V4 Partition+DA3", _fmt2(_ptr(e09, "/macro_imc25/V4_always_fm"))),
+            ("E09 V5 Router", _fmt2(_ptr(e09, "/macro_imc25/V5_router"))),
+            ("E09 V6 Oracle", _fmt2(_ptr(e09, "/macro_imc25/V6_oracle"))),
+            ("E09 V4b", _fmt2(_ptr(e09, "/macro_imc25/V4b_always_ba_partitioned"))),
+            ("E10 DA3 chunked", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
+            ("E10 GLOMAP unpruned", _fmt2(_ptr(e10, "/macros/glomap_unpruned/macro_all_with_null_as_zero"))),
+            ("E10 GLOMAP clean", _fmt2(_ptr(e10, "/macros/glomap_clean/macro_all_with_null_as_zero"))),
+            ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
+            ("E12 joint oracle", _fmt2(_ptr(e12, "/joint_oracle_macro_imc25"))),
+            ("E08b v2 delta PSNR", f"{float(_ptr(e08b, '/v2_protocol/mean_psnr_delta_db')):+.2f}"),
+        ],
+        "README_zh.md": [
+            ("E09 V0 SIFT", _fmt2(_ptr(e09, "/macro_imc25/V0_colmap_sift"))),
+            ("E09 V1 unpruned BA", _fmt2(_ptr(e09, "/macro_imc25/V1_unpruned_ba"))),
+            ("E09 V2 Clean BA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
+            ("E09 V3 Naive DA3", _fmt2(_ptr(e09, "/macro_imc25/V3_naive_da3"))),
+            ("E09 V4 Partition+DA3", _fmt2(_ptr(e09, "/macro_imc25/V4_always_fm"))),
+            ("E09 V5 Router", _fmt2(_ptr(e09, "/macro_imc25/V5_router"))),
+            ("E09 V6 Oracle", _fmt2(_ptr(e09, "/macro_imc25/V6_oracle"))),
+            ("E10 DA3 chunked", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
+            ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
+            ("E12 joint oracle", _fmt2(_ptr(e12, "/joint_oracle_macro_imc25"))),
+            ("E08b v2 delta PSNR", f"{float(_ptr(e08b, '/v2_protocol/mean_psnr_delta_db')):+.2f}"),
+        ],
+        "docs/index.html": [
+            ("E10 DA3 chunked", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
+            ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
+            ("E12 joint oracle", _fmt2(_ptr(e12, "/joint_oracle_macro_imc25"))),
+        ],
+        "docs/report/tables/macros.tex": [
+            ("MacroCleanBA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
+            ("MacroRouter", _fmt2(_ptr(e09, "/macro_imc25/V5_router"))),
+            ("MacroNaive", _fmt2(_ptr(e09, "/macro_imc25/V3_naive_da3"))),
+            ("MacroChunkedDA", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
+            ("MacroRouterLodo", _fmt2(_ptr(e09, "/router_lodo/macro_imc25"))),
+        ],
+    }
+
+    if e13 is not None:
+        o3 = _fmt2(_ptr(e13, "/three_backend_oracle/macro_imc25"))
+        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+            required_by_doc[doc].append(("E13 3-backend oracle", o3))
+
+    for rel, checks in required_by_doc.items():
+        p = root / rel
+        if not p.is_file():
+            errors.append(f"Missing expected doc: {rel}")
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for label, needle in checks:
+            if needle not in txt:
+                errors.append(f"{rel}: missing {label} value {needle!r}")
+
+    # 2. Check macros.tex numeric exactness for key macros
+    macros_p = root / "docs/report/tables/macros.tex"
+    if macros_p.is_file():
+        mtxt = macros_p.read_text(encoding="utf-8")
+        m_expected = {
+            "MacroCleanBA": _fmt2(e09["macro_imc25"]["V2_clean_ba"]),
+            "MacroRouter": _fmt2(e09["macro_imc25"]["V5_router"]),
+            "MacroOracle": _fmt2(e09["macro_imc25"]["V6_oracle"]),
+            "MacroNaive": _fmt2(e09["macro_imc25"]["V3_naive_da3"]),
+            "MacroFM": _fmt2(e09["macro_imc25"]["V4_always_fm"]),
+            "MacroChunkedDA": _fmt2(e10["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]),
+        }
+        for name, val in m_expected.items():
+            m = re.search(rf"\\newcommand{{\\{name}}}{{([^}}]+)}}", mtxt)
+            if not m or m.group(1) != val:
+                got = m.group(1) if m else "<missing>"
+                errors.append(f"macros.tex: \\{name} is {got!r}, expected {val!r}")
+
+    # 3. Banned stale strings (zero tolerance in live public docs & configs)
+    banned = [
+        ("7.76", "stale miscounted E09 V3 in-budget mean (correct is 6/13 ok = 10.35)"),
+        ("did not benchmark global", "stale GLOMAP limitation (E10 benchmarks GLOMAP 1.2.0)"),
+        ("D:\\spatial_imc_tools", "hardcoded local Windows GLOMAP path"),
+        ("httpx2", "removed unused Python 3.11+ dependency"),
+    ]
+    scan_files = [
+        "README.md",
+        "README_zh.md",
+        "REPRODUCIBILITY.md",
+        "docs/index.html",
+        "docs/report/spatial_imc_report.tex",
+        "docs/report/sections/limitations.tex",
+        "docs/report/sections/conclusion.tex",
+        "docs/report/sections/results_discussion.tex",
+        "pyproject.toml",
+        "benchmarks/routing_study/e10_external_baselines.json",
+    ]
+    for rel in scan_files:
+        p = root / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for needle, reason in banned:
+            if needle in txt:
+                errors.append(f"{rel}: contains banned string {needle!r} ({reason})")
+
+    # 4. Honesty co-occurrence: Router (58.47) in README/index summary must appear with Clean BA (59.41) & CI
+    v5_s = _fmt2(e09["macro_imc25"]["V5_router"])
+    v2_s = _fmt2(e09["macro_imc25"]["V2_clean_ba"])
+    clo, chi = e09["router_vs_clean_ba_delta_ci95"]
+    ci_s = f"[{clo:+.2f}, {chi:+.2f}]"
+    for rel in ("README.md", "README_zh.md", "docs/index.html"):
+        p = root / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        # Check every paragraph mentioning 58.47 has 59.41 (except raw HTML table rows)
+        lines = txt.splitlines()
+        for i, line in enumerate(lines, 1):
+            if v5_s not in line:
+                continue
+            if line.lstrip().startswith(("|", "<tr>")):
+                continue
+            window = "\n".join(lines[max(0, i - 2) : min(len(lines), i + 2)])
+            if v2_s not in window:
+                errors.append(f"{rel}:{i}: cites Router {v5_s} without Clean BA {v2_s} nearby")
+        if ci_s not in txt:
+            errors.append(f"{rel}: missing paired 95% CI {ci_s} for Router vs Clean BA")
+
+    # 5. Version parity between README.md badge, README_zh.md badge, and CHANGELOG.md top release
+    ver_en = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", (root / "README.md").read_text(encoding="utf-8"))
+    ver_zh = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", (root / "README_zh.md").read_text(encoding="utf-8"))
+    ver_cl = re.search(r"^##\s+\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    versions = {
+        "README.md": ver_en.group(1) if ver_en else None,
+        "README_zh.md": ver_zh.group(1) if ver_zh else None,
+        "CHANGELOG.md": ver_cl.group(1) if ver_cl else None,
+    }
+    if len(set(versions.values())) != 1 or None in versions.values():
+        errors.append(f"Release version mismatch across docs: {versions}")
+
+    # 6. Spec-gate badge parity with actual experiments/*.json count
+    n_specs = len(list((root / "experiments").glob("*.json")))
+    for rel in ("README.md", "README_zh.md"):
+        txt = (root / rel).read_text(encoding="utf-8")
+        badge = re.search(r"spec--gate-(\d+)%2F(\d+)", txt)
+        if not badge or int(badge.group(1)) != n_specs or int(badge.group(2)) != n_specs:
+            got = f"{badge.group(1)}/{badge.group(2)}" if badge else "<missing>"
+            errors.append(f"{rel}: spec-gate badge is {got}, expected {n_specs}/{n_specs}")
+
+    return errors
+
+
+def main() -> int:
+    errs = check_claims(REPO)
+    if errs:
+        print("[AUDIT_CLAIMS] FAILED:", file=sys.stderr)
+        for e in errs:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
+    print("[AUDIT_CLAIMS] OK — all headline claims, macros, honesty CIs, version & spec badges match JSON.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

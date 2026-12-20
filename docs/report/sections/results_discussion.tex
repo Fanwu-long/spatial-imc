@@ -81,6 +81,15 @@ chunking eliminates all OOMs for DA3 (15.76 unpartitioned, 21.05 pad-chunked) ye
 \label{tab:joint}
 \end{table}}{}
 
+\IfFileExists{tables/table_e13.tex}{%
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_e13.tex}}
+\caption{E13 cross-paradigm positive contributions (2{,}000-resample paired bootstrap) and deterministic single-thread BA
+threshold ablation ($\tau\in\{0.30,0.35\}$ vs.\ 0.45).}
+\label{tab:e13}
+\end{table}}{}
+
 \subsection{Partition quality and runtime}
 \begin{figure*}[t]
 \centering

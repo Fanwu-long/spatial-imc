@@ -1,0 +1,648 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E13_three_backend_and_wins",
+  "n_datasets": 13,
+  "n_images": 1945,
+  "bootstrap": {
+    "n_resamples": 2000,
+    "seed": 0
+  },
+  "source_artifacts": {
+    "e09": "benchmarks/routing_study/e09_routing_study.json",
+    "e10": "benchmarks/routing_study/e10_external_baselines.json",
+    "e12": "benchmarks/routing_study/e12_joint_candidate.json",
+    "e08b": "benchmarks/routing_study/e08b_gsplat_showcase.json"
+  },
+  "macros": {
+    "V0_colmap_sift": 51.5452,
+    "V1_unpruned_ba": 57.9359,
+    "V2_clean_ba": 59.4082,
+    "V3_naive_da3": 4.7755,
+    "da3_chunked_unpartitioned": 15.7552,
+    "da3_pad_chunked_partitioned": 21.0482,
+    "V4_always_fm": 23.0609,
+    "glomap_unpruned": 28.1222,
+    "glomap_clean": 28.8796,
+    "glomap_partitioned_clean": 44.1822,
+    "V4b_always_ba_partitioned": 57.7142,
+    "V5_router": 58.4675,
+    "V6_oracle": 58.8405,
+    "oracle_2backend_e12": 60.5345,
+    "oracle_3backend": 60.7521
+  },
+  "three_backend_oracle": {
+    "macro_imc25": 60.7521,
+    "delta_vs_clean_ba": 1.3439,
+    "delta_vs_e12_2backend": 0.2176,
+    "winner_counts": {
+      "V2_clean_ba": 11,
+      "glomap_partitioned_clean": 1,
+      "V6_oracle_da3": 1
+    },
+    "non_ba_winners": {
+      "imc2023_theather_imc2024_church": {
+        "winner": "glomap_partitioned_clean",
+        "winner_imc25": 60.6965,
+        "v2_clean_ba": 53.0184,
+        "delta_vs_v2": 7.6781
+      },
+      "stairs": {
+        "winner": "V6_oracle_da3",
+        "winner_imc25": 10.8911,
+        "v2_clean_ba": 1.0989,
+        "delta_vs_v2": 9.7922
+      }
+    },
+    "per_dataset": {
+      "ETs": {
+        "V2_clean_ba": 63.1579,
+        "glomap_partitioned_clean": 33.3333,
+        "V6_oracle": 63.1579,
+        "oracle_2backend": 63.1579,
+        "oracle_3backend": 63.1579,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "amy_gardens": {
+        "V2_clean_ba": 15.6725,
+        "glomap_partitioned_clean": 0.2535,
+        "V6_oracle": 10.349,
+        "oracle_2backend": 15.6725,
+        "oracle_3backend": 15.6725,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "fbk_vineyard": {
+        "V2_clean_ba": 54.9077,
+        "glomap_partitioned_clean": 23.393,
+        "V6_oracle": 54.5662,
+        "oracle_2backend": 54.9077,
+        "oracle_3backend": 54.9077,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "imc2023_haiper": {
+        "V2_clean_ba": 57.7382,
+        "glomap_partitioned_clean": 55.7134,
+        "V6_oracle": 57.7382,
+        "oracle_2backend": 57.7382,
+        "oracle_3backend": 57.7382,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "imc2023_heritage": {
+        "V2_clean_ba": 56.1449,
+        "glomap_partitioned_clean": 43.8202,
+        "V6_oracle": 55.0196,
+        "oracle_2backend": 56.1449,
+        "oracle_3backend": 56.1449,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "imc2023_theather_imc2024_church": {
+        "V2_clean_ba": 53.0184,
+        "glomap_partitioned_clean": 60.6965,
+        "V6_oracle": 57.868,
+        "oracle_2backend": 57.868,
+        "oracle_3backend": 60.6965,
+        "winner": "glomap_partitioned_clean",
+        "delta_3b_vs_v2": 7.6781
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "V2_clean_ba": 75.5043,
+        "glomap_partitioned_clean": 67.6876,
+        "V6_oracle": 72.5664,
+        "oracle_2backend": 75.5043,
+        "oracle_3backend": 75.5043,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "imc2024_lizard_pond": {
+        "V2_clean_ba": 43.771,
+        "glomap_partitioned_clean": 24.2424,
+        "V6_oracle": 31.477,
+        "oracle_2backend": 43.771,
+        "oracle_3backend": 43.771,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "pt_brandenburg_british_buckingham": {
+        "V2_clean_ba": 86.911,
+        "glomap_partitioned_clean": 55.6791,
+        "V6_oracle": 86.911,
+        "oracle_2backend": 86.911,
+        "oracle_3backend": 86.911,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "pt_piazzasanmarco_grandplace": {
+        "V2_clean_ba": 84.1823,
+        "glomap_partitioned_clean": 38.8679,
+        "V6_oracle": 84.1823,
+        "oracle_2backend": 84.1823,
+        "oracle_3backend": 84.1823,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "pt_sacrecoeur_trevi_tajmahal": {
+        "V2_clean_ba": 90.9779,
+        "glomap_partitioned_clean": 86.7628,
+        "V6_oracle": 90.9779,
+        "oracle_2backend": 90.9779,
+        "oracle_3backend": 90.9779,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "pt_stpeters_stpauls": {
+        "V2_clean_ba": 89.222,
+        "glomap_partitioned_clean": 83.9192,
+        "V6_oracle": 89.222,
+        "oracle_2backend": 89.222,
+        "oracle_3backend": 89.222,
+        "winner": "V2_clean_ba",
+        "delta_3b_vs_v2": 0.0
+      },
+      "stairs": {
+        "V2_clean_ba": 1.0989,
+        "glomap_partitioned_clean": 0.0,
+        "V6_oracle": 10.8911,
+        "oracle_2backend": 10.8911,
+        "oracle_3backend": 10.8911,
+        "winner": "V6_oracle_da3",
+        "delta_3b_vs_v2": 9.7922
+      }
+    }
+  },
+  "positive_contributions": {
+    "partition_unlocks_da3": {
+      "label": "Partition + DA3 (V4) vs Naive DA3 (V3)",
+      "a_macro": 23.0609,
+      "b_macro": 4.7755,
+      "delta_mean": 18.2854,
+      "delta_ci95": [
+        11.1088,
+        25.2024
+      ],
+      "ratio": 4.83,
+      "note": "Multi-scene match-graph partitioning eliminates single-batch collapse and OOMs.",
+      "n_improved": 13,
+      "n_tied": 0,
+      "n_hurt": 0,
+      "max_gain": {
+        "dataset": "pt_sacrecoeur_trevi_tajmahal",
+        "delta": 41.6132
+      },
+      "max_loss": {
+        "dataset": "ETs",
+        "delta": 0.0215
+      }
+    },
+    "chunking_unlocks_da3_unpart": {
+      "label": "Chunked DA3 (E10) vs Naive DA3 (V3)",
+      "a_macro": 15.7552,
+      "b_macro": 4.7755,
+      "delta_mean": 10.9796,
+      "delta_ci95": [
+        6.0223,
+        15.8897
+      ],
+      "ratio": 3.3,
+      "note": "Sliding-window (<=64w, >=8 overlap) + Umeyama Sim(3) runs 13/13 with 0 OOMs.",
+      "n_improved": 10,
+      "n_tied": 2,
+      "n_hurt": 1,
+      "max_gain": {
+        "dataset": "pt_stpeters_stpauls",
+        "delta": 25.5278
+      },
+      "max_loss": {
+        "dataset": "imc2023_theather_imc2024_church",
+        "delta": -1.0286
+      }
+    },
+    "partition_unlocks_glomap": {
+      "label": "Partitioned GLOMAP 1.2.0 vs 1-comp Clean GLOMAP",
+      "a_macro": 44.1822,
+      "b_macro": 28.8796,
+      "delta_mean": 15.3026,
+      "delta_ci95": [
+        4.5927,
+        26.1625
+      ],
+      "ratio": 1.53,
+      "note": "Same E09 partition applied directly to an independent global SfM backend.",
+      "n_improved": 7,
+      "n_tied": 1,
+      "n_hurt": 5,
+      "max_gain": {
+        "dataset": "pt_sacrecoeur_trevi_tajmahal",
+        "delta": 56.4598
+      },
+      "max_loss": {
+        "dataset": "amy_gardens",
+        "delta": -8.252
+      }
+    },
+    "pruning_lifts_glomap": {
+      "label": "Clean GLOMAP 1.2.0 vs Unpruned GLOMAP 1.2.0",
+      "a_macro": 28.8796,
+      "b_macro": 28.1222,
+      "delta_mean": 0.7574,
+      "delta_ci95": [
+        -1.6043,
+        2.8931
+      ],
+      "ratio": 1.03,
+      "note": "Monotone 5-D pruner transfers zero-shot to global SfM without retuning.",
+      "n_improved": 9,
+      "n_tied": 2,
+      "n_hurt": 2,
+      "max_gain": {
+        "dataset": "imc2023_heritage",
+        "delta": 8.8536
+      },
+      "max_loss": {
+        "dataset": "amy_gardens",
+        "delta": -10.9676
+      }
+    },
+    "pruning_lifts_colmap_ba": {
+      "label": "Clean BA (V2) vs Unpruned ALIKED+LG BA (V1)",
+      "a_macro": 59.4082,
+      "b_macro": 57.9359,
+      "delta_mean": 1.4723,
+      "delta_ci95": [
+        -4.0124,
+        8.0332
+      ],
+      "ratio": 1.03,
+      "note": "Large gains on cross-scene-heavy sets; losses concentrated on high-drop sparse sets.",
+      "n_improved": 5,
+      "n_tied": 1,
+      "n_hurt": 7,
+      "max_gain": {
+        "dataset": "pt_stpeters_stpauls",
+        "delta": 27.6759
+      },
+      "max_loss": {
+        "dataset": "imc2024_lizard_pond",
+        "delta": -17.9966
+      }
+    },
+    "aliked_clean_vs_sift": {
+      "label": "Clean BA (V2) vs legacy COLMAP SIFT (V0)",
+      "a_macro": 59.4082,
+      "b_macro": 51.5452,
+      "delta_mean": 7.863,
+      "delta_ci95": [
+        -0.036,
+        18.3413
+      ],
+      "ratio": 1.15,
+      "note": "End-to-end gain of learned matching + monotone pruning over legacy SIFT reference.",
+      "n_improved": 10,
+      "n_tied": 0,
+      "n_hurt": 3,
+      "max_gain": {
+        "dataset": "fbk_vineyard",
+        "delta": 54.2646
+      },
+      "max_loss": {
+        "dataset": "imc2023_heritage",
+        "delta": -20.2995
+      }
+    },
+    "router_fallback_vs_v4b": {
+      "label": "Router (V5) vs Partition + BA (V4b)",
+      "a_macro": 58.4675,
+      "b_macro": 57.7142,
+      "delta_mean": 0.7532,
+      "delta_ci95": [
+        0.0,
+        2.2597
+      ],
+      "ratio": 1.01,
+      "note": "Gain comes 100% from stairs (1.10 -> 10.89); fallback when BA collapses.",
+      "n_improved": 1,
+      "n_tied": 12,
+      "n_hurt": 0,
+      "max_gain": {
+        "dataset": "stairs",
+        "delta": 9.7922
+      },
+      "max_loss": {
+        "dataset": "ETs",
+        "delta": 0.0
+      }
+    },
+    "da3_pad_chunked_vs_v4": {
+      "label": "DA3 pad-chunked (E10) vs DA3 crop (V4)",
+      "a_macro": 21.0482,
+      "b_macro": 23.0609,
+      "delta_mean": -2.0127,
+      "delta_ci95": [
+        -5.8398,
+        1.5827
+      ],
+      "ratio": 0.91,
+      "note": "Padding alone does not lift DA3 above crop baseline (-2.01 macro).",
+      "n_improved": 4,
+      "n_tied": 0,
+      "n_hurt": 9,
+      "max_gain": {
+        "dataset": "imc2023_heritage",
+        "delta": 14.1429
+      },
+      "max_loss": {
+        "dataset": "imc2023_theather_imc2024_church",
+        "delta": -16.8506
+      }
+    },
+    "oracle_3backend_vs_clean_ba": {
+      "label": "3-backend oracle max(V2, GL_part, V6) vs Clean BA (V2)",
+      "a_macro": 60.7521,
+      "b_macro": 59.4082,
+      "delta_mean": 1.3439,
+      "delta_ci95": [
+        0.0,
+        3.2784
+      ],
+      "ratio": 1.02,
+      "note": "Cross-paradigm headroom with current partition: church->GLOMAP, stairs->DA3.",
+      "n_improved": 2,
+      "n_tied": 11,
+      "n_hurt": 0,
+      "max_gain": {
+        "dataset": "stairs",
+        "delta": 9.7922
+      },
+      "max_loss": {
+        "dataset": "ETs",
+        "delta": 0.0
+      }
+    },
+    "oracle_3backend_vs_2backend": {
+      "label": "3-backend oracle vs 2-backend oracle (E12)",
+      "a_macro": 60.7521,
+      "b_macro": 60.5345,
+      "delta_mean": 0.2176,
+      "delta_ci95": [
+        0.0,
+        0.6527
+      ],
+      "ratio": 1.0,
+      "note": "Adding partitioned GLOMAP 1.2.0 raises ceiling purely via church (57.87->60.70).",
+      "n_improved": 1,
+      "n_tied": 12,
+      "n_hurt": 0,
+      "max_gain": {
+        "dataset": "imc2023_theather_imc2024_church",
+        "delta": 2.8285
+      },
+      "max_loss": {
+        "dataset": "ETs",
+        "delta": 0.0
+      }
+    }
+  },
+  "runtime_speedups_measured": {
+    "ETs": {
+      "unpruned_ba_s": 2.47,
+      "clean_ba_s": 2.26,
+      "speedup_x": 1.09,
+      "saved_s": 0.21
+    },
+    "amy_gardens": {
+      "unpruned_ba_s": 74.12,
+      "clean_ba_s": 48.36,
+      "speedup_x": 1.53,
+      "saved_s": 25.76
+    },
+    "fbk_vineyard": {
+      "unpruned_ba_s": 237.49,
+      "clean_ba_s": 40.76,
+      "speedup_x": 5.83,
+      "saved_s": 196.73
+    },
+    "imc2023_haiper": {
+      "unpruned_ba_s": 24.36,
+      "clean_ba_s": 15.53,
+      "speedup_x": 1.57,
+      "saved_s": 8.83
+    },
+    "imc2023_heritage": {
+      "unpruned_ba_s": 237.07,
+      "clean_ba_s": 134.2,
+      "speedup_x": 1.77,
+      "saved_s": 102.87
+    },
+    "imc2023_theather_imc2024_church": {
+      "unpruned_ba_s": 150.21,
+      "clean_ba_s": 174.63,
+      "speedup_x": 0.86,
+      "saved_s": -24.42
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "unpruned_ba_s": 27940.58,
+      "clean_ba_s": 61.92,
+      "speedup_x": 451.24,
+      "saved_s": 27878.66
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "unpruned_ba_s": 497.72,
+      "clean_ba_s": 333.76,
+      "speedup_x": 1.49,
+      "saved_s": 163.96
+    },
+    "stairs": {
+      "unpruned_ba_s": 6.23,
+      "clean_ba_s": 5.68,
+      "speedup_x": 1.1,
+      "saved_s": 0.55
+    }
+  },
+  "downstream_3dgs_v2": {
+    "iters": 20000,
+    "n_test_views": 10,
+    "n_scenes": 3,
+    "mean_clean_psnr": 12.47,
+    "mean_naive_psnr": 10.02,
+    "mean_delta_psnr": 2.45,
+    "mean_clean_ssim": 0.3743,
+    "mean_naive_ssim": 0.2611,
+    "mean_delta_ssim": 0.1132,
+    "n_positive_scenes": 3
+  },
+  "threshold_ablation": {
+    "protocol": {
+      "ba_threads": 1,
+      "seed": 42,
+      "default_threshold": 0.45,
+      "tested_thresholds": [
+        0.3,
+        0.35
+      ],
+      "min_node_degree": 3,
+      "min_rescue_prob": 0.2,
+      "note": "Re-runs deterministic single-thread COLMAP BA from cached unpruned ALIKED+LightGlue SQLite databases using the shipped monotone 5-D pruner."
+    },
+    "datasets": {
+      "amy_gardens": {
+        "n_images": 200,
+        "edges_total": 726,
+        "v1_unpruned_imc25": 23.1201,
+        "v2_t045_imc25": 15.6725,
+        "v2_t045_dropped": 394,
+        "v2_t045_drop_pct": 54.27,
+        "runs": {
+          "0.30": {
+            "threshold": 0.3,
+            "edges_dropped": 346,
+            "drop_pct": 47.66,
+            "imc25": 20.5011,
+            "maa": 11.42,
+            "clusterness": 100.0,
+            "delta_vs_v2_t045": 4.8286,
+            "delta_vs_v1_unpruned": -2.619,
+            "n_registered_images": 154,
+            "ba_wall_s": 49.87,
+            "total_wall_s": 49.98
+          },
+          "0.35": {
+            "threshold": 0.35,
+            "edges_dropped": 368,
+            "drop_pct": 50.69,
+            "imc25": 19.0586,
+            "maa": 10.53,
+            "clusterness": 100.0,
+            "delta_vs_v2_t045": 3.3861,
+            "delta_vs_v1_unpruned": -4.0615,
+            "n_registered_images": 154,
+            "ba_wall_s": 38.5,
+            "total_wall_s": 38.5
+          }
+        }
+      },
+      "imc2024_lizard_pond": {
+        "n_images": 214,
+        "edges_total": 599,
+        "v1_unpruned_imc25": 61.7676,
+        "v2_t045_imc25": 43.771,
+        "v2_t045_dropped": 288,
+        "v2_t045_drop_pct": 48.08,
+        "runs": {
+          "0.30": {
+            "threshold": 0.3,
+            "edges_dropped": 222,
+            "drop_pct": 37.06,
+            "imc25": 52.8541,
+            "maa": 35.92,
+            "clusterness": 100.0,
+            "delta_vs_v2_t045": 9.0831,
+            "delta_vs_v1_unpruned": -8.9135,
+            "n_registered_images": 145,
+            "ba_wall_s": 29.3,
+            "total_wall_s": 29.31
+          },
+          "0.35": {
+            "threshold": 0.35,
+            "edges_dropped": 246,
+            "drop_pct": 41.07,
+            "imc25": 52.8541,
+            "maa": 35.92,
+            "clusterness": 100.0,
+            "delta_vs_v2_t045": 9.0831,
+            "delta_vs_v1_unpruned": -8.9135,
+            "n_registered_images": 145,
+            "ba_wall_s": 30.03,
+            "total_wall_s": 30.04
+          }
+        }
+      },
+      "imc2023_haiper": {
+        "n_images": 54,
+        "edges_total": 304,
+        "v1_unpruned_imc25": 61.1212,
+        "v2_t045_imc25": 57.7382,
+        "v2_t045_dropped": 163,
+        "v2_t045_drop_pct": 53.62,
+        "runs": {
+          "0.30": {
+            "threshold": 0.3,
+            "edges_dropped": 131,
+            "drop_pct": 43.09,
+            "imc25": 59.2755,
+            "maa": 55.56,
+            "clusterness": 63.53,
+            "delta_vs_v2_t045": 1.5373,
+            "delta_vs_v1_unpruned": -1.8457,
+            "n_registered_images": 54,
+            "ba_wall_s": 11.54,
+            "total_wall_s": 11.54
+          },
+          "0.35": {
+            "threshold": 0.35,
+            "edges_dropped": 143,
+            "drop_pct": 47.04,
+            "imc25": 61.7143,
+            "maa": 60.0,
+            "clusterness": 63.53,
+            "delta_vs_v2_t045": 3.9761,
+            "delta_vs_v1_unpruned": 0.5931,
+            "n_registered_images": 54,
+            "ba_wall_s": 12.88,
+            "total_wall_s": 12.88
+          }
+        }
+      },
+      "fbk_vineyard": {
+        "n_images": 163,
+        "edges_total": 1505,
+        "v1_unpruned_imc25": 34.5917,
+        "v2_t045_imc25": 54.9077,
+        "v2_t045_dropped": 1214,
+        "v2_t045_drop_pct": 80.66,
+        "runs": {
+          "0.30": {
+            "threshold": 0.3,
+            "edges_dropped": 1124,
+            "drop_pct": 74.68,
+            "imc25": 54.1205,
+            "maa": 39.29,
+            "clusterness": 86.96,
+            "delta_vs_v2_t045": -0.7872,
+            "delta_vs_v1_unpruned": 19.5288,
+            "n_registered_images": 161,
+            "ba_wall_s": 49.87,
+            "total_wall_s": 49.88
+          },
+          "0.35": {
+            "threshold": 0.35,
+            "edges_dropped": 1170,
+            "drop_pct": 77.74,
+            "imc25": 49.4409,
+            "maa": 32.95,
+            "clusterness": 98.94,
+            "delta_vs_v2_t045": -5.4668,
+            "delta_vs_v1_unpruned": 14.8492,
+            "n_registered_images": 161,
+            "ba_wall_s": 45.75,
+            "total_wall_s": 45.76
+          }
+        }
+      }
+    },
+    "tradeoff_summary": {
+      "0.30": {
+        "overpruned_3set_mean_delta_vs_t045": 5.1497,
+        "fbk_vineyard_delta_vs_t045": -0.7872,
+        "fbk_vineyard_imc25": 54.1205
+      },
+      "0.35": {
+        "overpruned_3set_mean_delta_vs_t045": 5.4818,
+        "fbk_vineyard_delta_vs_t045": -5.4668,
+        "fbk_vineyard_imc25": 49.4409
+      }
+    }
+  }
+}
