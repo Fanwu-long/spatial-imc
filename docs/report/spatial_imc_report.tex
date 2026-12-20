@@ -39,8 +39,9 @@ IMC25 metric. Across \NumClusters{} clusters, the router agrees with the oracle 
 improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta{} entirely from \texttt{stairs}.
 E09 V3 naive DA3 scores \MacroNaive{} (13 sets, 7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError;
 \NumNaiveRan{}/13 ok mean \MacroNaiveRan{}), configuration-aligned chunked DA3 (E10) scores \MacroChunkedDA{}, and
-partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. We report negative results openly, audit BA non-determinism, and ship a content-verifying experiment gate
-so every number is regenerable from the repository.
+partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. Given this partition, the ex-post ceiling of any per-cluster routing policy is 60.53 (+1.12 over Clean BA):
+the bottleneck is partition quality, not routing. We report negative results openly, audit BA non-determinism, and ship
+a content-verifying experiment gate so every number is regenerable from the repository.
 \end{abstract}
 
 \section{Introduction}

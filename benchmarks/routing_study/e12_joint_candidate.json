@@ -1,0 +1,410 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E12_joint_candidate",
+  "n_datasets": 13,
+  "n_images": 1945,
+  "bootstrap": {
+    "n_resamples": 2000,
+    "seed": 0
+  },
+  "lines": {
+    "fixed_clean_ba": 59.4082,
+    "fixed_router_in_sample": 58.4675,
+    "fixed_router_lodo": 57.6997,
+    "ex_post_joint_oracle": 60.5345
+  },
+  "joint_oracle_macro_imc25": 60.5345,
+  "n_datasets_picking_v6": 2,
+  "datasets_picking_v6": [
+    "imc2023_theather_imc2024_church",
+    "stairs"
+  ],
+  "joint_vs_clean_ba_delta_mean": 1.1263,
+  "joint_vs_clean_ba_delta_ci95": [
+    0.0,
+    2.9989
+  ],
+  "joint_vs_router_delta_mean": 2.0671,
+  "joint_vs_router_delta_ci95": [
+    0.4859,
+    4.1081
+  ],
+  "joint_vs_router_lodo_delta_mean": 2.8349,
+  "joint_vs_router_lodo_delta_ci95": [
+    0.9099,
+    5.0437
+  ],
+  "headline": "Given this partition, the ex-post ceiling of any per-cluster routing policy is 60.53 (+1.13 over Clean BA): the bottleneck is partition quality, not routing.",
+  "per_dataset": {
+    "ETs": {
+      "V2_clean_ba": 63.1579,
+      "V5_router": 63.1579,
+      "V5_router_lodo": 63.1579,
+      "V6_oracle": 63.1579,
+      "joint_oracle": 63.1579,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "amy_gardens": {
+      "V2_clean_ba": 15.6725,
+      "V5_router": 10.349,
+      "V5_router_lodo": 10.349,
+      "V6_oracle": 10.349,
+      "joint_oracle": 15.6725,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "fbk_vineyard": {
+      "V2_clean_ba": 54.9077,
+      "V5_router": 54.5662,
+      "V5_router_lodo": 54.5662,
+      "V6_oracle": 54.5662,
+      "joint_oracle": 54.9077,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "imc2023_haiper": {
+      "V2_clean_ba": 57.7382,
+      "V5_router": 57.7382,
+      "V5_router_lodo": 57.7382,
+      "V6_oracle": 57.7382,
+      "joint_oracle": 57.7382,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "imc2023_heritage": {
+      "V2_clean_ba": 56.1449,
+      "V5_router": 55.0196,
+      "V5_router_lodo": 54.8303,
+      "V6_oracle": 55.0196,
+      "joint_oracle": 56.1449,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "imc2023_theather_imc2024_church": {
+      "V2_clean_ba": 53.0184,
+      "V5_router": 53.0184,
+      "V5_router_lodo": 53.0184,
+      "V6_oracle": 57.868,
+      "joint_oracle": 57.868,
+      "chosen_source": "V6_oracle",
+      "delta_vs_clean_ba": 4.8496
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "V2_clean_ba": 75.5043,
+      "V5_router": 72.5664,
+      "V5_router_lodo": 72.5664,
+      "V6_oracle": 72.5664,
+      "joint_oracle": 75.5043,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "imc2024_lizard_pond": {
+      "V2_clean_ba": 43.771,
+      "V5_router": 31.477,
+      "V5_router_lodo": 31.477,
+      "V6_oracle": 31.477,
+      "joint_oracle": 43.771,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "pt_brandenburg_british_buckingham": {
+      "V2_clean_ba": 86.911,
+      "V5_router": 86.911,
+      "V5_router_lodo": 86.911,
+      "V6_oracle": 86.911,
+      "joint_oracle": 86.911,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "V2_clean_ba": 84.1823,
+      "V5_router": 84.1823,
+      "V5_router_lodo": 84.1823,
+      "V6_oracle": 84.1823,
+      "joint_oracle": 84.1823,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "V2_clean_ba": 90.9779,
+      "V5_router": 90.9779,
+      "V5_router_lodo": 90.9779,
+      "V6_oracle": 90.9779,
+      "joint_oracle": 90.9779,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "pt_stpeters_stpauls": {
+      "V2_clean_ba": 89.222,
+      "V5_router": 89.222,
+      "V5_router_lodo": 89.222,
+      "V6_oracle": 89.222,
+      "joint_oracle": 89.222,
+      "chosen_source": "V2_clean_ba",
+      "delta_vs_clean_ba": 0.0
+    },
+    "stairs": {
+      "V2_clean_ba": 1.0989,
+      "V5_router": 10.8911,
+      "V5_router_lodo": 1.0989,
+      "V6_oracle": 10.8911,
+      "joint_oracle": 10.8911,
+      "chosen_source": "V6_oracle",
+      "delta_vs_clean_ba": 9.7922
+    }
+  },
+  "gate_lodo": {
+    "method": "leave_one_dataset_out_dataset_gate",
+    "target_label": "1 iff V5_router > V2_clean_ba (else 0 = Clean BA)",
+    "features": [
+      "n_images",
+      "n_clusters",
+      "frac_ratio_zero",
+      "mean_ratio",
+      "edge_drop_rate",
+      "max_cluster_size"
+    ],
+    "feature_note": "frac_ratio_zero and mean_ratio are observable after BA (before metric scoring); n_images, n_clusters, edge_drop_rate, and max_cluster_size are strictly pre-BA.",
+    "n_datasets_router_wins": 1,
+    "datasets_router_wins": [
+      "stairs"
+    ],
+    "decision_stump": {
+      "macro_imc25": 59.4082,
+      "delta_vs_clean_ba": 0.0,
+      "delta_vs_router": 0.9407,
+      "n_chose_router": 1
+    },
+    "logistic_regression": {
+      "macro_imc25": 59.4082,
+      "delta_vs_clean_ba": 0.0,
+      "delta_vs_router": 0.9407,
+      "n_chose_router": 0
+    },
+    "verdict": "negative_result_matches_clean_ba",
+    "per_dataset": {
+      "ETs": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "router",
+        "stump_rule": {
+          "feature": "n_images",
+          "threshold": 52.5,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 63.1579,
+        "logreg_prob_router": 0.0573,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 63.1579,
+        "v2_clean_ba": 63.1579,
+        "v5_router": 63.1579
+      },
+      "amy_gardens": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 15.6725,
+        "logreg_prob_router": 0.018,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 15.6725,
+        "v2_clean_ba": 15.6725,
+        "v5_router": 10.349
+      },
+      "fbk_vineyard": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 54.9077,
+        "logreg_prob_router": 0.0463,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 54.9077,
+        "v2_clean_ba": 54.9077,
+        "v5_router": 54.5662
+      },
+      "imc2023_haiper": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 57.7382,
+        "logreg_prob_router": 0.0633,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 57.7382,
+        "v2_clean_ba": 57.7382,
+        "v5_router": 57.7382
+      },
+      "imc2023_heritage": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 56.1449,
+        "logreg_prob_router": 0.028,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 56.1449,
+        "v2_clean_ba": 56.1449,
+        "v5_router": 55.0196
+      },
+      "imc2023_theather_imc2024_church": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 53.0184,
+        "logreg_prob_router": 0.0443,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 53.0184,
+        "v2_clean_ba": 53.0184,
+        "v5_router": 53.0184
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 75.5043,
+        "logreg_prob_router": 0.0345,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 75.5043,
+        "v2_clean_ba": 75.5043,
+        "v5_router": 72.5664
+      },
+      "imc2024_lizard_pond": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.562941,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 43.771,
+        "logreg_prob_router": 0.0268,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 43.771,
+        "v2_clean_ba": 43.771,
+        "v5_router": 31.477
+      },
+      "pt_brandenburg_british_buckingham": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 86.911,
+        "logreg_prob_router": 0.0112,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 86.911,
+        "v2_clean_ba": 86.911,
+        "v5_router": 86.911
+      },
+      "pt_piazzasanmarco_grandplace": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 84.1823,
+        "logreg_prob_router": 0.0251,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 84.1823,
+        "v2_clean_ba": 84.1823,
+        "v5_router": 84.1823
+      },
+      "pt_sacrecoeur_trevi_tajmahal": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 90.9779,
+        "logreg_prob_router": 0.0112,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 90.9779,
+        "v2_clean_ba": 90.9779,
+        "v5_router": 90.9779
+      },
+      "pt_stpeters_stpauls": {
+        "true_best": "clean_ba",
+        "n_router_wins_in_train12": 1,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "mean_ratio",
+          "threshold": 0.534976,
+          "pred_le": "router",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 89.222,
+        "logreg_prob_router": 0.0119,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 89.222,
+        "v2_clean_ba": 89.222,
+        "v5_router": 89.222
+      },
+      "stairs": {
+        "true_best": "router",
+        "n_router_wins_in_train12": 0,
+        "stump_choice": "clean_ba",
+        "stump_rule": {
+          "feature": "n_images",
+          "threshold": null,
+          "pred_le": "clean_ba",
+          "pred_gt": "clean_ba"
+        },
+        "stump_imc25": 1.0989,
+        "logreg_prob_router": 0.0,
+        "logreg_choice": "clean_ba",
+        "logreg_imc25": 1.0989,
+        "v2_clean_ba": 1.0989,
+        "v5_router": 10.8911
+      }
+    }
+  }
+}

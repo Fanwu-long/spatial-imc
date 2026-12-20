@@ -9,7 +9,7 @@
 ![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-12%2F12%20valid%20%7C%20E07%E2%80%93E11%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-13%2F13%20valid%20%7C%20E07%E2%80%93E12%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,7 @@
 | **增量式 SfM**（`COLMAP` + `ALIKED/LightGlue`） | 纹理好时精度可达亚度级，但遇到重复/弱纹理室内直接崩塌（`stairs`：`0/51` 注册），且仅输出稀疏点云 | **Path A**：在可靠簇上保留确定性 BA 位姿，并用位姿条件 DA3 稠密升维 |
 | **前馈 3D 大模型**（`Depth Anything 3`） | 永远不会"注册失败"，但在混拍输入下会把不相关场景强行拼成同一帧（未切图宏平均仅 **`4.78`**），且超过 ~128 图会触发 12 GB 显存上限 | **Path B**：图切分隔离后，仅在 BA 崩塌簇上作为兜底（`stairs`：`0.00 → 10.89`） |
 
-**核心结论（v3.9.1）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。本项目的主要方法论贡献是**双候选评测协议**：在完全相同的匹配图切分上同时缓存单线程确定性 BA 位姿与 DA3 位姿，使任意路由策略（含 Oracle 上界 `58.84`）都能用未改动的官方 IMC25 指标精确打分。
+**核心结论（v3.9.1）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。**给定当前切分，任意按簇路由策略的事后天花板是 `60.53`（较 Clean BA `+1.12`，95% CI `[0.00, +3.00]`，`E12`）：瓶颈在切分质量，而非路由。**本项目的主要方法论贡献是**双候选评测协议**：在完全相同的匹配图切分上同时缓存单线程确定性 BA 位姿与 DA3 位姿，使任意路由策略（含 Oracle 上界 `58.84`）都能用未改动的官方 IMC25 指标精确打分。
 
 ---
 
@@ -110,7 +110,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 12/12 Spec Gate + 链接核验
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 13/13 Spec Gate + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -171,7 +171,7 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 12 个内容校验 Spec Gate JSON 台账 (E01–E11)
+├── experiments/            # 13 个内容校验 Spec Gate JSON 台账 (E01–E12)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11 GBDT 对比)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、CI 与冒烟脚本
 ├── tests/                  # 93 个测试函数；[web,distributed] 收集 90 个、跳过 13 个；[all] 93/93

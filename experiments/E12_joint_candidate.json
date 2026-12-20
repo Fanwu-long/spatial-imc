@@ -1,0 +1,67 @@
+{
+  "id": "E12_joint_candidate",
+  "date": "2026-12-21",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Quantifying the ex-post ceiling max(V2_clean_ba, V6_oracle) across all 13 E09 collections and testing a LODO dataset-level gate reveals whether any per-cluster routing policy can substantially exceed Clean BA on the current match-graph partition.",
+  "single_change": "Add scripts/run_joint_oracle.py (read-only analysis over e09_routing_study.json) with paired bootstrap (2,000 resamples, seed=0) and LODO dataset-level gate.",
+  "invariants": [
+    "benchmarks/routing_study/e09_routing_study.json is read-only and untouched",
+    "Paired bootstrap uses 13 datasets, 2,000 resamples, and seed=0 (matching E09 RNG seed)",
+    "Negative gate_lodo result (matches Clean BA 59.41) is reported openly"
+  ],
+  "split": "All 13 IMC25 collections from E09 (1,945 images); 13-fold LODO for dataset-level gate",
+  "acceptance_gate": [
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "joint_oracle_macro_imc25",
+      "op": ">=",
+      "value": 60.52
+    },
+    {
+      "metric": "joint_oracle_macro_imc25",
+      "op": "<=",
+      "value": 60.55
+    },
+    {
+      "metric": "n_datasets_picking_v6",
+      "op": "==",
+      "value": 2
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e12_joint_candidate.json": "f79adf6f9faa0119"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/routing_study/e12_joint_candidate.json#/n_datasets",
+    "fixed_clean_ba": "benchmarks/routing_study/e12_joint_candidate.json#/lines/fixed_clean_ba",
+    "fixed_router_in_sample": "benchmarks/routing_study/e12_joint_candidate.json#/lines/fixed_router_in_sample",
+    "fixed_router_lodo": "benchmarks/routing_study/e12_joint_candidate.json#/lines/fixed_router_lodo",
+    "joint_oracle_macro_imc25": "benchmarks/routing_study/e12_joint_candidate.json#/joint_oracle_macro_imc25",
+    "n_datasets_picking_v6": "benchmarks/routing_study/e12_joint_candidate.json#/n_datasets_picking_v6",
+    "joint_vs_clean_ba_delta_mean": "benchmarks/routing_study/e12_joint_candidate.json#/joint_vs_clean_ba_delta_mean",
+    "gate_stump_macro_imc25": "benchmarks/routing_study/e12_joint_candidate.json#/gate_lodo/decision_stump/macro_imc25",
+    "gate_logreg_macro_imc25": "benchmarks/routing_study/e12_joint_candidate.json#/gate_lodo/logistic_regression/macro_imc25"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "fixed_clean_ba": 59.4082,
+    "fixed_router_in_sample": 58.4675,
+    "fixed_router_lodo": 57.6997,
+    "joint_oracle_macro_imc25": 60.5345,
+    "n_datasets_picking_v6": 2,
+    "joint_vs_clean_ba_delta_mean": 1.1263,
+    "gate_stump_macro_imc25": 59.4082,
+    "gate_logreg_macro_imc25": 59.4082
+  },
+  "artifacts": [
+    "scripts/run_joint_oracle.py",
+    "benchmarks/routing_study/e12_joint_candidate.json",
+    "docs/report/tables/table_joint.tex",
+    "docs/report/spatial_imc_report.pdf"
+  ]
+}

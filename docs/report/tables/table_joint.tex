@@ -1,0 +1,13 @@
+\begin{tabular}{lrr}
+\toprule
+Policy / Ceiling & Macro IMC25 & $\Delta$ vs.\ Clean BA (95\% CI) \\
+\midrule
+Fixed Clean BA (V2) & 59.41 & +0.00 \\
+Fixed Router (V5, in-sample) & 58.47 & -0.94 \\
+Fixed Router-LODO (out-of-sample) & 57.70 & -1.71 \\
+Dataset gate LODO (stump / logreg) & 59.41 / 59.41 & +0.00 \\
+\textbf{Ex-post joint oracle} $\max(\text{V2},\text{V6})$ & \textbf{60.53} & \textbf{+1.13} [+0.00, +3.00] \\
+\midrule
+\multicolumn{3}{l}{\scriptsize Joint oracle vs.\ Router: +2.07 [+0.49, +4.11]; only \texttt{church} \& \texttt{stairs} pick V6 (11/13 pick Clean BA).} \\
+\bottomrule
+\end{tabular}

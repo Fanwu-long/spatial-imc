@@ -9,7 +9,7 @@
 ![Release](https://img.shields.io/badge/release-v3.9.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-12%2F12%20valid%20%7C%20E07%E2%80%93E11%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-13%2F13%20valid%20%7C%20E07%E2%80%93E12%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v3.9.1)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Our primary methodological contribution is the **dual-candidate evaluation protocol**: for the same match-graph partition we cache *both* a single-thread deterministic BA hypothesis and a DA3 hypothesis per cluster, so any routing policy—including an exhaustive/greedy oracle (`58.84`)—is scored exactly with the unchanged official IMC25 metric.
+**Main Finding (v3.9.1)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post ceiling of any per-cluster routing policy is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`): the bottleneck is partition quality, not routing. Our primary methodological contribution is the **dual-candidate evaluation protocol**: for the same match-graph partition we cache *both* a single-thread deterministic BA hypothesis and a DA3 hypothesis per cluster, so any routing policy—including an exhaustive/greedy oracle (`58.84`)—is scored exactly with the unchanged official IMC25 metric.
 
 ---
 
@@ -110,7 +110,7 @@ Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 12/12 Spec Gate + link check
+python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 13/13 Spec Gate + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -173,7 +173,7 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 12 content-verified Spec Gate JSON ledgers (E01–E11)
+├── experiments/            # 13 content-verified Spec Gate JSON ledgers (E01–E12)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11 GBDT comparison)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, benchmark_throughput, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93

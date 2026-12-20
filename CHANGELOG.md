@@ -3,6 +3,15 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.2] — 2026-12-21
+
+### Added
+- **Ex-post routing ceiling & LODO dataset-level gate (`E12`)** (`scripts/run_joint_oracle.py --gate`, `benchmarks/routing_study/e12_joint_candidate.json`, `experiments/E12_joint_candidate.json`, `docs/report/tables/table_joint.tex`):
+  - Four lines across all 13 IMC25 collections: fixed Clean BA **`59.4082`**, fixed Router (in-sample) **`58.4675`**, fixed Router-LODO **`57.6997`**, and ex-post joint oracle `max(V2, V6)` = **`60.5345`** (only `church` `53.02→57.87` and `stairs` `1.10→10.89` pick `V6`; 11/13 pick Clean BA).
+  - Paired bootstrap (13 datasets, 2,000 resamples, `seed=0`): `joint_oracle - Clean BA` = **`+1.1263 [0.0000, +2.9989]`**; `joint_oracle - Router` = **`+2.0671 [+0.4859, +4.1081]`**; `joint_oracle - Router_LODO` = **`+2.8349 [+0.9099, +5.0437]`**.
+  - Dataset-level LODO gate (`n_images`, `n_clusters`, `frac_ratio_zero`, `mean_ratio`, `edge_drop_rate`, `max_cluster_size`): both decision stump (`59.4082`) and logistic regression (`59.4082`) match Clean BA (`+0.0000`, honest negative result: Router beats Clean BA only on `stairs`).
+  - Synced exact ceiling statement across report Abstract/Conclusion, `README.md`, `README_zh.md`, `docs/index.html`, and `REPRODUCIBILITY.md`; Spec Gate upgraded to **13/13 PASS**.
+
 ## [3.9.1] — 2026-12-20
 
 ### Added

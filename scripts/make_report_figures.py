@@ -386,6 +386,41 @@ def table_e10() -> None:
     print("saved table_e10.tex")
 
 
+def table_joint() -> None:
+    """Compact E12 joint-oracle ceiling & LODO dataset-level gate table."""
+    e12_path = REPO / "benchmarks" / "routing_study" / "e12_joint_candidate.json"
+    if not e12_path.is_file():
+        print("table_joint skipped (no e12_joint_candidate.json)")
+        return
+    e12 = json.loads(e12_path.read_text(encoding="utf-8"))
+    ln = e12["lines"]
+    jc_m, jc_ci = e12["joint_vs_clean_ba_delta_mean"], e12["joint_vs_clean_ba_delta_ci95"]
+    jr_m, jr_ci = e12["joint_vs_router_delta_mean"], e12["joint_vs_router_delta_ci95"]
+    gl = e12.get("gate_lodo")
+    lines = [
+        "\\begin{tabular}{lrr}",
+        "\\toprule",
+        "Policy / Ceiling & Macro IMC25 & $\\Delta$ vs.\\ Clean BA (95\\% CI) \\\\",
+        "\\midrule",
+        f"Fixed Clean BA (V2) & {ln['fixed_clean_ba']:.2f} & +0.00 \\\\",
+        f"Fixed Router (V5, in-sample) & {ln['fixed_router_in_sample']:.2f} & {ln['fixed_router_in_sample'] - ln['fixed_clean_ba']:+.2f} \\\\",
+        f"Fixed Router-LODO (out-of-sample) & {ln['fixed_router_lodo']:.2f} & {ln['fixed_router_lodo'] - ln['fixed_clean_ba']:+.2f} \\\\",
+    ]
+    if gl:
+        gs = gl["decision_stump"]["macro_imc25"]
+        gr = gl["logistic_regression"]["macro_imc25"]
+        lines.append(f"Dataset gate LODO (stump / logreg) & {gs:.2f} / {gr:.2f} & +0.00 \\\\")
+    lines += [
+        f"\\textbf{{Ex-post joint oracle}} $\\max(\\text{{V2}},\\text{{V6}})$ & \\textbf{{{ln['ex_post_joint_oracle']:.2f}}} & \\textbf{{{jc_m:+.2f}}} [{jc_ci[0]:+.2f}, {jc_ci[1]:+.2f}] \\\\",
+        "\\midrule",
+        f"\\multicolumn{{3}}{{l}}{{\\scriptsize Joint oracle vs.\\ Router: {jr_m:+.2f} [{jr_ci[0]:+.2f}, {jr_ci[1]:+.2f}]; only \\texttt{{church}} \\& \\texttt{{stairs}} pick V6 (11/13 pick Clean BA).}} \\\\",
+        "\\bottomrule",
+        "\\end{tabular}",
+    ]
+    (TAB / "table_joint.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_joint.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
     mac = e09["macro_imc25"]
@@ -553,6 +588,7 @@ def main() -> None:
     table_main(e09)
     table_lodo(e09)
     table_e10()
+    table_joint()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

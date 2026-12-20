@@ -39,7 +39,7 @@ Every headline number, table, figure, and comparison video in this repository is
 
 ```bash
 pip install -e ".[web]"
-python scripts/run_ci.py      # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 12/12 Spec Gate + README link check
+python scripts/run_ci.py      # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 13/13 Spec Gate + README link check
 python scripts/run_smoke.py   # Synthetic end-to-end: crop-aware K inversion, unprojection, PLY, Sim(3), queue
 ```
 
@@ -133,6 +133,7 @@ python scripts/build_project_page.py
 | `docs/THROUGHPUT.md` | `scripts/benchmark_throughput.py` | Generated from `e09_routing_study.json` |
 | `benchmarks/routing_study/e10_external_baselines.json` | `scripts/run_external_baselines.py` | `experiments/E10_external_baselines.json` |
 | `benchmarks/cluster_13scenes/monotone_gbdt_vs_logreg.json` | `scripts/run_13scene_monotone_lodo.py --compare-gbdt` | `experiments/E11_pruner_gbdt_lodo.json` |
+| `benchmarks/routing_study/e12_joint_candidate.json` | `scripts/run_joint_oracle.py --gate` | `experiments/E12_joint_candidate.json` |
 
 ---
 
