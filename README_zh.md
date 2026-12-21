@@ -97,7 +97,7 @@ flowchart LR
 
 > **3DGS 仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用（PSNR ≤ 13.91 dB）。**
 
-两侧使用**严格相等**的 `init_gaussians`（`fountain`：`100k/100k`；`church`：`80k/80k`，已补齐 `40+10=50` 视角；`baalshamin`：`80k/80k`）、`20,000` 次迭代、稀疏视角安全致密化（`refine_stop=7000`、`reset_every=3000`、`grow_grad2d=0.0004`）、`10` 个等距共享留出视角与 `lpips_alex`（完整排查见 [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)）。均值 PSNR `10.63 → 12.48 dB`（**`+1.85 dB`**），SSIM `0.301 → 0.351`，LPIPS `0.739 → 0.628`（`2/3` 正收益；混长宽比 `baalshamin` 在等预算后回归 `-0.50 dB`）。
+两侧（`da3_unposed` [旧别名 `clean`] 与 `naive`）使用**严格相等**的 `init_gaussians`（`fountain`：`100k/100k`；`church`：`80k/80k`，已补齐 `40+10=50` 视角；`baalshamin`：`80k/80k`）、`20,000` 次迭代、稀疏视角安全致密化（`refine_stop=7000`、`reset_every=3000`、`grow_grad2d=0.0004`）、`10` 个等距共享留出视角与 `lpips_alex`（完整排查见 [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)）。均值 PSNR `10.63 → 12.48 dB`（**`+1.85 dB`**），SSIM `0.301 → 0.351`，LPIPS `0.739 → 0.628`（`2/3` 正收益；混长宽比 `baalshamin` 在等预算后回归 `-0.50 dB`）。**E17 审计更正**：E08b v2 两臂均使用 DA3 自预测位姿（`pose_conditioned=false`），未使用 BA 位姿；`12.48 dB` 仅为 smoke 级证据。
 
 ![等预算 3DGS v2 定性先导对比](docs/report/figures/fig_3dgs_v2.png)
 
@@ -154,7 +154,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 102 个测试函数；[web,distributed] 收集 99 个、跳过 13 个；[all] 102/102 + 17/17 Spec Gate + audit_claims + 链接核验
+python scripts/run_ci.py       # 104 个测试函数；[web,distributed] 收集 101 个、跳过 15 个；[all] 104/104 + 17/17 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -218,7 +218,7 @@ spatial-imc/
 ├── experiments/            # 17 个内容校验 Spec Gate JSON 台账 (E01–E16)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E16)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
-├── tests/                  # 102 个测试函数；[web,distributed] 收集 99 个、跳过 13 个；[all] 102/102
+├── tests/                  # 104 个测试函数；[web,distributed] 收集 101 个、跳过 15 个；[all] 104/104
 ├── CHANGELOG.md            # 版本变更日志（至 v4.1.0）
 ├── .zenodo.json            # Zenodo 元数据配置（v4.1.0；未接入 Zenodo 自动归档前不生成 DOI）
 ├── docs/

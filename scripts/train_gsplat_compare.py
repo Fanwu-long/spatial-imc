@@ -1,6 +1,6 @@
 """Paired official gsplat 1.5.3 trainer + slow cinematic side-by-side comparison video renderer.
 
-Trains BOTH a Clean Routed workspace and an Unpartitioned Naive workspace under identical
+Trains BOTH a ``da3_unposed`` (deprecated alias: ``clean``) workspace and an unpartitioned ``naive`` workspace under identical
 optimizer/regularizer/iteration budgets, holding out the EXACT SAME shared camera view(s).
 Renders a slow, constant-arc-length, cubic-eased side-by-side H.264 comparison video
 (``Naive unpartitioned`` | ``Spatial-IMC routed``) so geometry stability and artifacts are
@@ -121,7 +121,14 @@ def _ssim(img1: torch.Tensor, img2: torch.Tensor, window: torch.Tensor) -> torch
     return (num / den).clamp(-1.0, 1.0).mean()
 
 
-def _load_ws(ws: Path, max_side: int, device: torch.device, target_wh: tuple[int, int] | None = None):
+def _load_ws(
+    ws: Path,
+    max_side: int,
+    device: torch.device,
+    target_wh: tuple[int, int] | None = None,
+    *,
+    apply_frame_undistort: bool = True,
+):
     tr = json.loads((ws / "transforms.json").read_text(encoding="utf-8"))
     gl_to_cv = np.diag([1.0, -1.0, -1.0, 1.0])
     views = []
@@ -131,6 +138,24 @@ def _load_ws(ws: Path, max_side: int, device: torch.device, target_wh: tuple[int
             continue
         im = Image.open(ip).convert("RGB")
         ow, oh = im.size
+        fx_orig = float(fr["fl_x"])
+        fy_orig = float(fr["fl_y"])
+        cx_orig = float(fr["cx"])
+        cy_orig = float(fr["cy"])
+        k1 = float(fr.get("k1", 0.0) or 0.0)
+        k2 = float(fr.get("k2", 0.0) or 0.0)
+        p1 = float(fr.get("p1", 0.0) or 0.0)
+        p2 = float(fr.get("p2", 0.0) or 0.0)
+        already_undist = bool(fr.get("undistorted", False))
+        if apply_frame_undistort and not already_undist and any(abs(c) > 1e-12 for c in (k1, k2, p1, p2)):
+            import cv2
+
+            rgb_np = np.asarray(im, dtype=np.uint8)
+            K_raw = np.array([[fx_orig, 0.0, cx_orig], [0.0, fy_orig, cy_orig], [0.0, 0.0, 1.0]], dtype=np.float64)
+            dist = np.array([k1, k2, p1, p2], dtype=np.float64)
+            map1, map2 = cv2.initUndistortRectifyMap(K_raw, dist, None, K_raw, (ow, oh), cv2.CV_32FC1)
+            rgb_np = cv2.remap(rgb_np, map1, map2, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+            im = Image.fromarray(rgb_np, mode="RGB")
         if target_wh is not None:
             nw, nh = target_wh
         else:
@@ -141,8 +166,8 @@ def _load_ws(ws: Path, max_side: int, device: torch.device, target_wh: tuple[int
         sx, sy = float(nw) / float(fr.get("w") or ow), float(nh) / float(fr.get("h") or oh)
         K = np.array(
             [
-                [float(fr["fl_x"]) * sx, 0.0, float(fr["cx"]) * sx],
-                [0.0, float(fr["fl_y"]) * sy, float(fr["cy"]) * sy],
+                [fx_orig * sx, 0.0, cx_orig * sx],
+                [0.0, fy_orig * sy, cy_orig * sy],
                 [0.0, 0.0, 1.0],
             ],
             dtype=np.float32,
@@ -155,6 +180,8 @@ def _load_ws(ws: Path, max_side: int, device: torch.device, target_wh: tuple[int
                 "w": nw,
                 "h": nh,
                 "K": torch.tensor(K, device=device),
+                "dist": (k1, k2, p1, p2),
+                "undistorted": already_undist or (apply_frame_undistort and any(abs(c) > 1e-12 for c in (k1, k2, p1, p2))),
                 "viewmat": torch.tensor(w2c_cv, device=device),
                 "c2w_cv": c2w_cv,
                 "image": torch.tensor(arr, device=device),

@@ -120,21 +120,29 @@ scales steeply with $N$; batched DA3 inference over all clusters stays within se
 \label{fig:runtime}
 \end{figure}
 
+\IfFileExists{tables/table_pose_audit.tex}{%
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_pose_audit.tex}}
+\caption{Pose audit (vs.\ GT; diagnostic only—GT poses are never used in training or model selection).
+\texttt{church} Clean~BA \texttt{model0} exhibits 20/47 folded poses ($\approx178^\circ$), excluded prior to E18.}
+\label{tab:pose_audit}
+\end{table}}{}
+
 \IfFileExists{tables/macros_3dgs.tex}{%
-\subsection{Downstream 3D Gaussian Splatting (qualitative pilot)}
-\textbf{3DGS is a qualitative pilot only; under sparse IMC25 tourist views, absolute \texttt{gsplat} rendering quality
-($\le 13.91$\,dB PSNR) is unusable.} With equal-budget dense DA3 initialization (\texttt{fountain}: 100k/100k;
-\texttt{church}: 80k/80k, 40+10=50 views; \texttt{baalshamin}: 80k/80k), \GsplatIters{} iterations, 10 equispaced shared
-held-out views, and \texttt{lpips\_alex}, Figure~\ref{fig:3dgs} illustrates that mean PSNR moves from
-\GsplatMeanNaivePSNR{}\,dB to \GsplatMeanCleanPSNR{}\,dB (\GsplatMeanDeltaPSNR{}\,dB; SSIM
-\GsplatMeanNaiveSSIM{}$\to$\GsplatMeanCleanSSIM{}; LPIPS \GsplatMeanNaiveLPIPS{}$\to$\GsplatMeanCleanLPIPS{};
-\texttt{baalshamin} stays negative at $-0.50$\,dB due to mixed-aspect center-cropping; legacy v1 run noted in
-Appendix~\ref{app:variance}).
+\subsection{Downstream 3D Gaussian Splatting (qualitative pilot; E17 audit)}
+Both E08b~v2 arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) use DA3 self-predicted
+poses (\texttt{pose\_conditioned=false}) without BA poses. Diagnostic pose audit against GT (Table~\ref{tab:pose_audit})
+shows \texttt{church} Clean~BA \texttt{model0} has 20/47 images folded near $178^\circ$ (median $18.47^\circ$), whereas
+\texttt{fountain} ($0.20^\circ$) and \texttt{baalshamin} ($0.25^\circ$) are accurately aligned. The E08b~v2 mean
+(\GsplatMeanCleanPSNR{}\,dB vs.\ \GsplatMeanNaivePSNR{}\,dB, \GsplatMeanDeltaPSNR{}\,dB; SSIM
+\GsplatMeanNaiveSSIM{}$\to$\GsplatMeanCleanSSIM{}; LPIPS \GsplatMeanNaiveLPIPS{}$\to$\GsplatMeanCleanLPIPS{}) is
+smoke-level evidence only, not a quality conclusion.
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{fig_3dgs_v2}
-\caption{Equal-budget \texttt{gsplat} 1.5.3 qualitative pilot (\GsplatIters{} iters, 10 shared views, \texttt{lpips\_alex};
-absolute PSNR $\le 13.91$\,dB — unusable for photorealistic rendering). Left: naive mixed; middle: clean routed;
+\includegraphics[width=0.76\linewidth]{fig_3dgs_v2}
+\caption{Equal-budget \texttt{gsplat} 1.5.3 smoke-level pilot (\GsplatIters{} iters, 10 shared views, \texttt{lpips\_alex};
+both arms use \texttt{pose\_conditioned=false} DA3 poses). Left: naive mixed; middle: \texttt{da3\_unposed};
 right: held-out ground truth. See \texttt{docs/NOTE\_3dgs\_v2\_debug.md}.}
 \label{fig:3dgs}
 \end{figure}

@@ -39,7 +39,7 @@ Every headline number, table, figure, and comparison video in this repository is
 
 ```bash
 pip install -e ".[web]"
-python scripts/run_ci.py      # 102 test functions; [web,distributed] collects 99, 13 skipped; [all] 102/102 + 17/17 Spec Gate + audit_claims + README link check
+python scripts/run_ci.py      # 104 test functions; [web,distributed] collects 101, 15 skipped; [all] 104/104 + 17/17 Spec Gate + audit_claims + README link check
 python scripts/run_smoke.py   # Synthetic end-to-end: crop-aware K inversion, unprojection, PLY, Sim(3), queue
 ```
 
@@ -145,7 +145,7 @@ Fresh virtual environment created at `D:\tmp\venv-readme-opt1` (`D:\python\pytho
 | Path / Step | Result | Exact Notes |
 |---|---|---|
 | `pip install -e ".[web]"` (Option 1) | **PASS** (`exit 0`) | Clean install of core + `web` extras (`fastapi`, `uvicorn`, `httpx`, etc.) |
-| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 99 tests` (`skipped=13`; `[all]` `102/102`) + Spec Gate **17/17 PASS** + `audit_claims.py` OK + README link check OK |
+| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 101 tests` (`skipped=15`; `[all]` `104/104`) + Spec Gate **17/17 PASS** + `audit_claims.py` OK + README link check OK |
 | `python scripts/run_smoke.py` (Option 1) | **PASS** (`exit 0`) | `{"ok": true, "mixed_aspect_checked": 3, "raw_valid_points": 3072, "binary_ply_vertices": 395, "distributed_job_status": "completed"}` |
 | `spatial-imc serve --host 127.0.0.1 --port 18081` (Option 1) | **PASS** (`HTTP 200`) | `/api/health` returned `{"status":"ok","version":"3.9.1","runs_count":3,...}` |
 | `python -m build --no-isolation` | **PASS** (`exit 0`) | Built `spatial_imc-3.9.1.tar.gz` (`146,524 B`) and `spatial_imc-3.9.1-py3-none-any.whl` (`119,080 B`), zero warnings after SPDX license migration |

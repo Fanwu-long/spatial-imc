@@ -45,7 +45,16 @@
       "compare_mp4": "docs/media/sbs_fountain.mp4",
       "label": "Fountain (23 views)",
       "dataset": "imc2023_haiper",
-      "naive_desc": "54 mixed views (fountain + bike + chairs)"
+      "naive_desc": "54 mixed views (fountain + bike + chairs)",
+      "da3_unposed": {
+        "num_train_views": 20,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 543926,
+        "train_seconds": 50.2,
+        "test_psnr_db": 13.58,
+        "test_ssim": 0.4013
+      }
     },
     "church": {
       "scene": "church",
@@ -91,7 +100,16 @@
       "compare_mp4": "docs/media/sbs_church.mp4",
       "label": "Church (50 views)",
       "dataset": "imc2023_theather_imc2024_church",
-      "naive_desc": "76 mixed views (church + theater)"
+      "naive_desc": "76 mixed views (church + theater)",
+      "da3_unposed": {
+        "num_train_views": 47,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 149241,
+        "train_seconds": 40.2,
+        "test_psnr_db": 14.31,
+        "test_ssim": 0.551
+      }
     },
     "baalshamin": {
       "scene": "baalshamin",
@@ -137,7 +155,16 @@
       "compare_mp4": "docs/media/sbs_baalshamin.mp4",
       "label": "Baalshamin (49 views, mixed-aspect)",
       "dataset": "imc2024_dioscuri_baalshamin",
-      "naive_desc": "60 mixed views (baalshamin + dioscuri + outliers)"
+      "naive_desc": "60 mixed views (baalshamin + dioscuri + outliers)",
+      "da3_unposed": {
+        "num_train_views": 46,
+        "num_test_views": 3,
+        "init_gaussians": 100000,
+        "final_gaussians": 96776,
+        "train_seconds": 40.9,
+        "test_psnr_db": 10.98,
+        "test_ssim": 0.427
+      }
     }
   },
   "v2_protocol": {
@@ -223,7 +250,17 @@
         "compare_mp4": null,
         "label": "Fountain (23 views)",
         "dataset": "imc2023_haiper",
-        "naive_desc": "54 mixed views (fountain + bike + chairs)"
+        "naive_desc": "54 mixed views (fountain + bike + chairs)",
+        "da3_unposed": {
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "init_gaussians": 100000,
+          "final_gaussians": 523959,
+          "train_seconds": 268.7,
+          "test_psnr_db": 13.91,
+          "test_ssim": 0.3085,
+          "test_lpips": 0.4698
+        }
       },
       "church": {
         "scene": "church",
@@ -294,7 +331,17 @@
         "compare_mp4": null,
         "label": "Church (50 views)",
         "dataset": "imc2023_theather_imc2024_church",
-        "naive_desc": "76 mixed views (church + theater)"
+        "naive_desc": "76 mixed views (church + theater)",
+        "da3_unposed": {
+          "num_train_views": 40,
+          "num_test_views": 10,
+          "init_gaussians": 80000,
+          "final_gaussians": 418803,
+          "train_seconds": 53524.2,
+          "test_psnr_db": 11.34,
+          "test_ssim": 0.3582,
+          "test_lpips": 0.701
+        }
       },
       "baalshamin": {
         "scene": "baalshamin",
@@ -365,8 +412,22 @@
         "compare_mp4": null,
         "label": "Baalshamin (49 views, mixed-aspect)",
         "dataset": "imc2024_dioscuri_baalshamin",
-        "naive_desc": "60 mixed views (baalshamin + dioscuri + outliers)"
+        "naive_desc": "60 mixed views (baalshamin + dioscuri + outliers)",
+        "da3_unposed": {
+          "num_train_views": 39,
+          "num_test_views": 10,
+          "init_gaussians": 80000,
+          "final_gaussians": 170750,
+          "train_seconds": 188.4,
+          "test_psnr_db": 12.18,
+          "test_ssim": 0.3861,
+          "test_lpips": 0.7145
+        }
       }
-    }
-  }
+    },
+    "mean_da3_unposed_psnr_db": 12.48,
+    "mean_da3_unposed_ssim": 0.3509,
+    "mean_da3_unposed_lpips": 0.6284
+  },
+  "arm_naming_note": "E17.3: 'clean' is a deprecated alias for 'da3_unposed' (both v2 arms use pose_conditioned=false DA3-BASE poses)."
 }

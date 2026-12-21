@@ -187,6 +187,8 @@ def check_claims(root: Path = REPO) -> list[str]:
         (r"\b83 tests\b", "stale test count"),
         (r"\b451\.24\b", "excluded dioscuri BA stall speedup anomaly"),
         (r"\bmethod win\b", "overstated qualitative phrasing for E15"),
+        (r"\bclean routed\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
+        (r"\bclean arm\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
     ]
     doc_regex_files = [
         "README.md",

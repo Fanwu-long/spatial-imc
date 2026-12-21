@@ -3,6 +3,11 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] (E17: k1 export, GT pose audit, `da3_unposed` rename)
+- Fixed `SIMPLE_RADIAL`/`RADIAL`/`OPENCV` `k1` truncation and added `--undistort` (`cv2.initUndistortRectifyMap` + `remap`, `newK=K`) in `scripts/export_colmap_to_3dgs.py` + `tests/test_export_colmap_3dgs.py` (`k1=0.30` reprojection median `< 0.5 px`).
+- Added `scripts/audit_pose_vs_gt.py` → `benchmarks/routing_study/pose_audit.json` & `church_pose_excluded.json` (diagnostic only; `church` BA `model0`: 20/47 folded ~178°, `fountain`: 0.20°, `baalshamin`: 0.25°).
+- Renamed E08b 3DGS `clean` arm → `da3_unposed` (retaining `clean` as deprecated alias in JSON), rewrote report 3DGS text to state both E08b v2 arms use `pose_conditioned=false` DA3 poses, and banned `clean routed` / `clean arm` in `scripts/audit_claims.py`.
+
 ## [4.1.0] — 2026-12-21
 
 ### Added

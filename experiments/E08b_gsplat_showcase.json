@@ -34,7 +34,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e08b_gsplat_showcase.json": "0e0b8b990a29e177"
+    "benchmarks/routing_study/e08b_gsplat_showcase.json": "3e5c4590151aa129"
   },
   "metric_sources": {
     "n_scenes": "benchmarks/routing_study/e08b_gsplat_showcase.json#/n_scenes",

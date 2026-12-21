@@ -224,7 +224,7 @@ def main() -> None:
         cap = (
             f"{m['label']}: slow {m['video_seconds']:.0f} s side-by-side flythrough. "
             f"Left: {m['naive_desc']} ({n['test_psnr_db']:.2f} dB / SSIM {n['test_ssim']:.3f}). "
-            f"Right: Spatial-IMC clean routed ({c['test_psnr_db']:.2f} dB / SSIM {c['test_ssim']:.3f})."
+            f"Right: Spatial-IMC da3_unposed ({c['test_psnr_db']:.2f} dB / SSIM {c['test_ssim']:.3f})."
         )
         dcap = f"Drag to compare shared held-out view ({m['primary_view']}) under identical {m['iterations']:,}-iteration gsplat optimization."
         btns.append(
@@ -236,7 +236,7 @@ def main() -> None:
             f'data-naive="assets/sbs_{k}_naive.png" '
             f'data-gt="assets/sbs_{k}_gt.png" '
             f'data-ar="{w}/{h}" '
-            f'data-lblc="Clean routed ({c["test_psnr_db"]:.1f} dB)" '
+            f'data-lblc="da3_unposed ({c["test_psnr_db"]:.1f} dB)" '
             f'data-lbln="Naive mixed ({n["test_psnr_db"]:.1f} dB)" '
             f'data-dcap="{html.escape(dcap)}">{html.escape(m["label"])}</button>'
         )
@@ -254,7 +254,7 @@ def main() -> None:
     cap0 = (
         f"{first_m['label']}: slow {first_m['video_seconds']:.0f} s side-by-side flythrough. "
         f"Left: {first_m['naive_desc']} ({n0['test_psnr_db']:.2f} dB / SSIM {n0['test_ssim']:.3f}). "
-        f"Right: Spatial-IMC clean routed ({c0['test_psnr_db']:.2f} dB / SSIM {c0['test_ssim']:.3f})."
+        f"Right: Spatial-IMC da3_unposed ({c0['test_psnr_db']:.2f} dB / SSIM {c0['test_ssim']:.3f})."
     )
     dcap0 = f"Drag to compare shared held-out view ({first_m['primary_view']}) under identical {first_m['iterations']:,}-iteration gsplat optimization."
 
@@ -275,24 +275,24 @@ def main() -> None:
     <figure>
       <div class="compare" id="cmp-cn" style="--ar:{w0}/{h0}">
         <img src="assets/sbs_{first_k}_naive.png" alt="Unpartitioned naive 3DGS render">
-        <img class="top" src="assets/sbs_{first_k}_clean.png" alt="Spatial-IMC clean routed 3DGS render">
+        <img class="top" src="assets/sbs_{first_k}_clean.png" alt="Spatial-IMC da3_unposed 3DGS render">
         <div class="handle"></div>
-        <span class="lab l">Clean routed ({c0['test_psnr_db']:.1f} dB)</span>
+        <span class="lab l">da3_unposed ({c0['test_psnr_db']:.1f} dB)</span>
         <span class="lab r">Naive mixed ({n0['test_psnr_db']:.1f} dB)</span>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare clean routed vs naive mixed render">
+        <input type="range" min="0" max="100" value="50" aria-label="Compare da3_unposed vs naive mixed render">
       </div>
       <figcaption id="cmp-cap">{html.escape(dcap0)}</figcaption>
     </figure>
     <figure>
       <div class="compare" id="cmp-cg" style="--ar:{w0}/{h0}">
         <img src="assets/sbs_{first_k}_gt.png" alt="Ground truth held-out image">
-        <img class="top" src="assets/sbs_{first_k}_clean.png" alt="Spatial-IMC clean routed 3DGS render">
+        <img class="top" src="assets/sbs_{first_k}_clean.png" alt="Spatial-IMC da3_unposed 3DGS render">
         <div class="handle"></div>
         <span class="lab l">Clean 3DGS</span>
         <span class="lab r">Ground truth</span>
         <input type="range" min="0" max="100" value="50" aria-label="Compare clean 3DGS render vs ground truth">
       </div>
-      <figcaption>Clean routed render against the original photograph. No post-processing or colour matching applied.</figcaption>
+      <figcaption>da3_unposed render against the original photograph. No post-processing or colour matching applied.</figcaption>
     </figure>
   </div>
   <div style="max-width:1040px;margin:24px auto 0">

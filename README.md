@@ -97,7 +97,7 @@ All figures and tables in the [6-page PDF technical report](docs/report/spatial_
 
 > **3DGS 仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用（PSNR ≤ 13.91 dB）。**
 
-Both clean routed clusters and unpartitioned mixed collections use **strictly equal** `init_gaussians` (`fountain`: `100k/100k`; `church`: `80k/80k`, restored `40+10=50` views; `baalshamin`: `80k/80k`), `20,000` iterations, sparse-view-safe densification (`refine_stop=7000`, `reset_every=3000`, `grow_grad2d=0.0004`), `10` equispaced shared held-out views, and `lpips_alex` (full debug root-cause note: [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)). Mean PSNR shifts `10.63 → 12.48 dB` (**`+1.85 dB`**), SSIM `0.301 → 0.351`, LPIPS `0.739 → 0.628` (`2/3` positive; mixed-aspect `baalshamin` reverts to `-0.50 dB` once equalized).
+Both `da3_unposed` (deprecated alias: `clean`) and unpartitioned `naive` arms use **strictly equal** `init_gaussians` (`fountain`: `100k/100k`; `church`: `80k/80k`, restored `40+10=50` views; `baalshamin`: `80k/80k`), `20,000` iterations, sparse-view-safe densification (`refine_stop=7000`, `reset_every=3000`, `grow_grad2d=0.0004`), `10` equispaced shared held-out views, and `lpips_alex` (full debug root-cause note: [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)). Mean PSNR shifts `10.63 → 12.48 dB` (**`+1.85 dB`**), SSIM `0.301 → 0.351`, LPIPS `0.739 → 0.628` (`2/3` positive; mixed-aspect `baalshamin` reverts to `-0.50 dB` once equalized). **E17 audit correction**: both E08b v2 arms use DA3 self-predicted poses (`pose_conditioned=false`), *not* BA poses; `12.48 dB` is smoke-level evidence only.
 
 ![Equal-budget 3DGS v2 qualitative pilot](docs/report/figures/fig_3dgs_v2.png)
 
@@ -154,7 +154,7 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 102 test functions; [web,distributed] collects 99, 13 skipped; [all] 102/102 + 17/17 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 104 test functions; [web,distributed] collects 101, 15 skipped; [all] 104/104 + 17/17 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -220,7 +220,7 @@ spatial-imc/
 ├── experiments/            # 17 content-verified Spec Gate JSON ledgers (E01–E16)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E16)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 102 test functions; [web,distributed] collects 99, 13 skipped; [all] 102/102
+├── tests/                  # 104 test functions; [web,distributed] collects 101, 15 skipped; [all] 104/104
 ├── CHANGELOG.md            # Release history (through v4.1.0)
 ├── .zenodo.json            # Zenodo metadata (v4.1.0; not auto-minted until Zenodo webhook is connected)
 ├── docs/
