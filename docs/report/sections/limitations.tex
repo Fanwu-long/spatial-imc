@@ -15,3 +15,28 @@ to slow CPU execution.
 \item \textbf{Scope of baselines.} E10 benchmarks GLOMAP~1.2.0~\cite{glomap} (28.12 unpruned / 28.88 pruned
 1-comp.\ / 44.18 E09-partitioned); VGGT~\cite{vggt}, MASt3R-SfM, and DA3-LARGE remain unbenchmarked (no local weights).
 \end{itemize}
+
+\paragraph{External validity (non-IMC25, E14).}
+To test generalization outside IMC25, we built an anonymized, EXIF-stripped ($\le$1600\,px) 79-image ETH3D DSLR JPG
+dump (CC BY-NC-SA~4.0; no photos redistributed): \texttt{pipes} (14), \texttt{office} (26), \texttt{meadow} (15), plus
+24 synthetic outliers (14 portrait, 65 landscape; numbered E14 because E13 holds the three-backend study). Running
+unmodified \texttt{routed\_hybrid} (100.05\,s, no crash, zero GT) recovered exactly \textbf{3/3 clusters} (weighted
+purity \textbf{0.8947}, fragmented GT \textbf{0.0\%}, 0 merges, 18/24 outliers rejected; all 3 routed to Path~A BA
++ pose-conditioned DA3, peak VRAM $\le$2.14\,GB). Honest imperfections: 4/26 \texttt{office} frames were dropped as
+isolated outliers, 6 same-scene-derived synthetic distractors leaked into \texttt{office}/\texttt{meadow}, and DA3
+logged mixed-aspect center-crop warnings on all 3 clusters.
+
+\begin{table}[ht]
+\centering\scriptsize
+\begin{tabular}{lrrrr}
+\toprule
+Cluster (ETH3D scene) & Size (GT/out) & Purity & Route (reg/pts) & VRAM \\
+\midrule
+0 (\texttt{office}; SIFT ref: 20/26, 941 pts) & 27 (22/5) & 0.815 & BA+DA3 (25/1{,}796) & 2.14\,GB \\
+1 (\texttt{meadow}) & 16 (15/1) & 0.938 & BA+DA3 (16/1{,}016) & 1.88\,GB \\
+2 (\texttt{pipes}) & 14 (14/0) & 1.000 & BA+DA3 (14/1{,}596) & 1.77\,GB \\
+\bottomrule
+\end{tabular}
+\caption{E14 non-IMC25 ETH3D external validity (no GT poses required).}
+\label{tab:e14}
+\end{table}

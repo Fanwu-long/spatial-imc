@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.4-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.5-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-14%2F14%20valid%20%7C%20E07%E2%80%93E13%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-15%2F15%20valid%20%7C%20E07%E2%80%93E14%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -63,7 +63,7 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.9.4` Results (Auto-Generated From JSON)
+## 3. Verified `v3.9.5` Results (Auto-Generated From JSON)
 
 All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
@@ -113,6 +113,18 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
 - **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
 - **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), and DA3 pad-chunked (`21.05`); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.
+
+### E. External Validity — Non-IMC25 ETH3D Mixed Dump (`E14` · 79 Images · Metadata Only)
+
+*(Numbered **`E14`** because `E13` is already occupied by `E13_three_backend_and_wins.json`.)* To test generalization outside IMC25 without redistributing images, we assembled an EXIF-stripped (`0` bytes remaining), `≤1600px`, anonymized shuffled dump from **ETH3D Multi-View Training DSLR JPG** (Schöps et al., CVPR 2017; `CC BY-NC-SA 4.0`): `pipes` (`14`), `office` (`26`), `meadow` (`15`), plus `24` synthetic outliers (`8` blur, `6` low-texture strips, `5` dark, `5` overexposed; `14` portrait / `65` landscape). Unmodified `routed_hybrid` (`100.05s`, **0 crashes**, zero GT) recovered **`3/3` clusters**, weighted purity **`0.8947`**, fragmented GT **`0.0%`**, `0` cross-scene merges, and rejected **`18/24` (`75.0%`)** outliers (all `3` clusters routed to Path A BA + pose-conditioned DA3, peak VRAM ≤`2.14 GB`):
+
+| Cluster (ETH3D Scene) | Size (`GT/out`) | Purity | Route (`reg` / sparse pts) | Peak VRAM |
+|---|---:|---:|---:|---:|
+| `0` (`office`; COLMAP SIFT+exh. ref: `20/26`, `941` pts) | `27` (`22/5`) | `0.8148` | `ba_pose_conditioned_da3` (`25 / 1,796`) | `2.14 GB` |
+| `1` (`meadow`) | `16` (`15/1`) | `0.9375` | `ba_pose_conditioned_da3` (`16 / 1,016`) | `1.88 GB` |
+| `2` (`pipes`) | `14` (`14/0`) | `1.0000` | `ba_pose_conditioned_da3` (`14 / 1,596`) | `1.77 GB` |
+
+**Honest limitations / minor failure notes**: `4/26` real `office` views were dropped as isolated outliers; `6/24` synthetic distractors leaked into `office`/`meadow` because they were derived from unused real frames of those same scenes (sharing ALIKED+LG matches); DA3 logged mixed-aspect center-crop warnings (`336×504 + 504×364 → 336×364`) on all 3 clusters. See [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json).
 
 ---
 
@@ -185,11 +197,11 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 14 content-verified Spec Gate JSON ledgers (E01–E13)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11, E12, E13)
-├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, audit_claims, make_report_figures, run_ci, run_smoke)
+├── experiments/            # 15 content-verified Spec Gate JSON ledgers (E01–E14)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11, E12, E13, E14)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.4)
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.5)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

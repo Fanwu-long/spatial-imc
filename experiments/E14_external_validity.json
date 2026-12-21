@@ -1,0 +1,75 @@
+{
+  "id": "E14_external_validity_non_imc",
+  "date": "2026-12-21",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Without ground-truth labels or retuning, Spatial-IMC separates three independent non-IMC25 ETH3D scenes (pipes, office, meadow) mixed with 24 junk outliers and mixed portrait/landscape orientations without crashing, cross-scene merging, or >2-cluster fragmentation.",
+  "single_change": "Add scripts/run_external_validity.py (ETH3D DSLR JPG download, EXIF stripping, <=1600px resize, anonymized shuffled dump, unmodified routed_hybrid execution, COLMAP SIFT+exhaustive pseudo-reference). Numbered E14 because E13 is occupied by E13_three_backend_and_wins.json.",
+  "invariants": [
+    "Non-IMC25 source data (ETH3D Multi-View Training DSLR JPG, CC BY-NC-SA 4.0); zero original photos committed to git",
+    "All EXIF metadata stripped (exif_bytes_remaining == 0) and max image side <= 1600 px",
+    "Zero ground-truth labels or filename hints passed to run_end_to_end_routed_hybrid",
+    "Outlier leakage (6/24 same-scene-derived distractors) and 4 dropped office frames reported openly"
+  ],
+  "split": "79 images: pipes (14) + office (26) + meadow (15) + 24 synthetic outliers (14 portrait, 65 landscape)",
+  "acceptance_gate": [
+    {
+      "metric": "crashed",
+      "op": "==",
+      "value": false
+    },
+    {
+      "metric": "exif_bytes_remaining",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "n_clusters",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "metric": "weighted_purity",
+      "op": ">=",
+      "value": 0.85
+    },
+    {
+      "metric": "fragmented_gt_fraction",
+      "op": "==",
+      "value": 0.0
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e14_external_validity.json": "d80dcaab36dd051e"
+  },
+  "metric_sources": {
+    "crashed": "benchmarks/routing_study/e14_external_validity.json#/execution/crashed",
+    "wall_seconds": "benchmarks/routing_study/e14_external_validity.json#/execution/wall_seconds",
+    "exif_bytes_remaining": "benchmarks/routing_study/e14_external_validity.json#/privacy/exif_bytes_remaining",
+    "total_images": "benchmarks/routing_study/e14_external_validity.json#/dump_stats/total_images",
+    "n_clusters": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/n_clusters",
+    "n_gt_scenes": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/n_gt_scenes",
+    "weighted_purity": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/weighted_purity",
+    "fragmented_gt_fraction": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/fragmented_gt_fraction",
+    "gt_outliers_rejected": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/gt_outliers_rejected",
+    "n_da3_routed_clusters": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/n_da3_routed_clusters",
+    "n_ba_routed_clusters": "benchmarks/routing_study/e14_external_validity.json#/partition_and_routing/n_ba_routed_clusters"
+  },
+  "metrics": {
+    "crashed": false,
+    "wall_seconds": 100.05,
+    "exif_bytes_remaining": 0,
+    "total_images": 79,
+    "n_clusters": 3,
+    "n_gt_scenes": 3,
+    "weighted_purity": 0.8947,
+    "fragmented_gt_fraction": 0.0,
+    "gt_outliers_rejected": 18,
+    "n_da3_routed_clusters": 0,
+    "n_ba_routed_clusters": 3
+  },
+  "artifacts": [
+    "scripts/run_external_validity.py",
+    "benchmarks/routing_study/e14_external_validity.json"
+  ]
+}

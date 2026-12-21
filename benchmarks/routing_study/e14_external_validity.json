@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E14_external_validity_non_imc",
+  "note": "Numbered E14 because E13 is already occupied by E13_three_backend_and_wins.json.",
+  "dataset_source": {
+    "name": "ETH3D Multi-View Training DSLR JPG (Schops et al., CVPR 2017) + synthetic distractors",
+    "url": "https://www.eth3d.net/datasets",
+    "license": "CC BY-NC-SA 4.0 (original images NOT redistributed in repo; metadata only)",
+    "scenes_used": [
+      "pipes",
+      "office",
+      "meadow"
+    ],
+    "is_imc25": false
+  },
+  "privacy": {
+    "exif_stripped": true,
+    "exif_bytes_remaining": 0,
+    "max_side_px": 1600,
+    "filenames_anonymized": true,
+    "original_images_published": false
+  },
+  "dump_stats": {
+    "total_images": 79,
+    "n_true_scenes": 3,
+    "per_scene_counts": {
+      "meadow": 15,
+      "office": 26,
+      "pipes": 14
+    },
+    "n_gt_outliers": 24,
+    "outlier_breakdown": {
+      "blur": 8,
+      "dark_underexposed": 5,
+      "low_texture_strip": 6,
+      "overexposed_washout": 5
+    },
+    "n_portrait": 14,
+    "n_landscape": 65,
+    "n_simulated_portrait_crops": 12,
+    "max_side_px": 1600,
+    "exif_bytes_remaining": 0
+  },
+  "config": {
+    "method": "routed_hybrid",
+    "edge_threshold": 0.45,
+    "max_cluster_size": 128,
+    "process_res": 504,
+    "use_cgrsb": true,
+    "enable_sparse_ba": true
+  },
+  "execution": {
+    "crashed": false,
+    "error": null,
+    "wall_seconds": 100.05,
+    "frontend_mode": "aliked_lightglue_clean_ba",
+    "pruner_applied": true,
+    "warnings": []
+  },
+  "partition_and_routing": {
+    "n_clusters": 3,
+    "n_gt_scenes": 3,
+    "weighted_purity": 0.8947,
+    "min_purity": 0.8148,
+    "fragmented_scenes": [],
+    "fragmented_gt_fraction": 0.0,
+    "over_fragmented_gt2_scenes": [],
+    "missing_scenes": [],
+    "merged_clusters": [],
+    "scene_to_clusters": {
+      "meadow": [
+        1
+      ],
+      "office": [
+        0
+      ],
+      "pipes": [
+        2
+      ]
+    },
+    "gt_outliers": 24,
+    "gt_outliers_rejected": 18,
+    "outlier_rejection_rate": 0.75,
+    "per_cluster": [
+      {
+        "cluster": 0,
+        "size": 27,
+        "top_gt_scene": "office",
+        "purity": 0.8148,
+        "gt_scene_counts": {
+          "office": 22
+        },
+        "n_gt_outliers_in_cluster": 5,
+        "route": "ba_pose_conditioned_da3",
+        "ba_reg_ratio": 0.9259,
+        "ba_sparse_pts": 1796,
+        "peak_vram_gb": 2.139,
+        "registered_views": 25,
+        "mean_confidence": 5.9521
+      },
+      {
+        "cluster": 1,
+        "size": 16,
+        "top_gt_scene": "meadow",
+        "purity": 0.9375,
+        "gt_scene_counts": {
+          "meadow": 15
+        },
+        "n_gt_outliers_in_cluster": 1,
+        "route": "ba_pose_conditioned_da3",
+        "ba_reg_ratio": 1.0,
+        "ba_sparse_pts": 1016,
+        "peak_vram_gb": 1.878,
+        "registered_views": 16,
+        "mean_confidence": 4.3747
+      },
+      {
+        "cluster": 2,
+        "size": 14,
+        "top_gt_scene": "pipes",
+        "purity": 1.0,
+        "gt_scene_counts": {
+          "pipes": 14
+        },
+        "n_gt_outliers_in_cluster": 0,
+        "route": "ba_pose_conditioned_da3",
+        "ba_reg_ratio": 1.0,
+        "ba_sparse_pts": 1596,
+        "peak_vram_gb": 1.773,
+        "registered_views": 14,
+        "mean_confidence": 5.4851
+      }
+    ],
+    "da3_routed_clusters": [],
+    "ba_routed_clusters": [
+      0,
+      1,
+      2
+    ],
+    "n_da3_routed_clusters": 0,
+    "n_ba_routed_clusters": 3
+  },
+  "go_no_go": {
+    "pass_no_merge_no_gt2_frag": true,
+    "failure_modes": [],
+    "verdict": "PASS (no cross-scene merge, no >2-cluster fragmentation)",
+    "failure_modes_note": "No cross-scene merges and no >2-cluster fragmentation occurred on this 3-scene ETH3D dump; however, 4 of 26 office frames were dropped as isolated outliers and 6 synthetic same-scene-derived distractors leaked into office/meadow clusters (weighted purity 0.8947). DA3 also logged mixed-aspect center-crop warnings (336x504 + 504x364 -> 336x364) on all 3 clusters."
+  },
+  "raw_benchmark_summary": {
+    "dataset": "e14_eth3d_mixed",
+    "mode": "routed_hybrid",
+    "model_id": "depth-anything/DA3-BASE",
+    "num_images": 79,
+    "num_clusters": 3,
+    "num_outliers": 24,
+    "total_points3d": 57632,
+    "elapsed_seconds": 4.713,
+    "peak_vram_gb": 2.139,
+    "imc25_score": null,
+    "imc25_maa": null,
+    "imc25_clust": null
+  },
+  "raw_diagnostics_keys": [
+    "ba_registered_images",
+    "ba_sparse_points",
+    "capture_qa",
+    "dropped_edges",
+    "frontend_mode",
+    "fused_ply_path",
+    "kept_edges",
+    "num_outliers",
+    "pruned_weak_bridges",
+    "pruner_applied",
+    "sim3_fusion_reports",
+    "warnings"
+  ],
+  "colmap_pseudo_ref": {
+    "scene": "office",
+    "method": "colmap_sift_exhaustive_t1",
+    "n_input_images": 26,
+    "n_models": 1,
+    "total_registered_images": 20,
+    "largest_model_registered": 20,
+    "largest_model_sparse_pts": 941,
+    "wall_seconds": 23.81
+  },
+  "outlier_leakage_note": "6 of 24 synthetic outliers (5 in office, 1 in meadow) leaked into clusters because dark/overexposed/blurred variants were derived from real frames of those same scenes and still shared ALIKED+LightGlue correspondences; 18/24 (75.0%) were rejected as isolated outliers."
+}

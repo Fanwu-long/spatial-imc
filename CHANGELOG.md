@@ -3,6 +3,16 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.5] — 2026-12-21
+
+### Added
+- **Non-IMC25 external validity benchmark (`E14`)** (`scripts/run_external_validity.py`, `benchmarks/routing_study/e14_external_validity.json`, `experiments/E14_external_validity.json`):
+  - Numbered `E14` because `E13` is occupied by `E13_three_backend_and_wins.json`.
+  - Evaluated unmodified `routed_hybrid` (zero GT, `100.05s`, 0 crashes) on a shuffled, anonymized, EXIF-stripped (`0` bytes), `<=1600px` 79-image dump from **ETH3D Multi-View Training DSLR JPG** (`pipes` 14, `office` 26, `meadow` 15; `CC BY-NC-SA 4.0`, no photos committed) plus 24 synthetic outliers (14 portrait / 65 landscape).
+  - Result: **`3/3` clusters**, weighted purity **`0.8947`**, fragmented GT **`0.0%`**, `0` cross-scene merges, **`18/24` (`75.0%`)** outliers rejected; all 3 clusters routed to Path A BA + pose-conditioned DA3 (peak VRAM ≤`2.14 GB`; `office` cluster registered `25` vs. official COLMAP SIFT+exhaustive pseudo-ref `20/26`, `941` sparse pts).
+  - Honestly recorded: 4/26 `office` views dropped, 6 same-scene-derived synthetic distractors leaked into `office`/`meadow`, and DA3 mixed-aspect crop warnings fired on all 3 clusters.
+  - Spec Gate upgraded to **15/15 PASS** (`E01`–`E14`); added `E14` compact table to report Limitations and README EN/ZH.
+
 ## [3.9.4] — 2026-12-21
 
 ### Fixed

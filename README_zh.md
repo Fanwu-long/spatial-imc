@@ -6,10 +6,10 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.4-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.5-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-14%2F14%20valid%20%7C%20E07%E2%80%93E13%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-15%2F15%20valid%20%7C%20E07%E2%80%93E14%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -63,7 +63,7 @@ flowchart LR
 
 ---
 
-## 三、`v3.9.4` 实测结果（全部由 JSON 自动生成）
+## 三、`v3.9.5` 实测结果（全部由 JSON 自动生成）
 
 [6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，并由 `scripts/audit_claims.py` 在 CI 中强制核对。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
@@ -113,6 +113,18 @@ flowchart LR
 - **DA3 混长宽比中心裁切**：当竖图、横图和全景图同批输入时（`baalshamin`），DA3 会把全批统一中心裁切至最小尺寸（`224×336` / `168×252`），严重伤害无位姿建图与下游 3DGS（`-0.84 dB`）。
 - **单调剪枝器容量上限**：非负约束把 14 维中的 9 维压成精确 0；在三分类 13 折 LODO 基准（`19,701` 条边）上，现出厂 5 维单调逻辑回归汇总 ROC-AUC 为 `0.9447`（**95% CI `[0.9405, 0.9490]`**）、macro-dataset `0.8713`，≥30 条真负边的 3 集均值 `0.6073`。对比 14 维单调 `HistGradientBoostingClassifier`（`E11`，DB 中 7 维非零）：汇总 `0.9364`（**95% CI `[0.9296, 0.9425]`**，Δ `-0.0083 [-0.0135, -0.0041]`）、macro-dataset `0.8721`（Δ `+0.0008 [-0.0198, +0.0241]`）、`neg≥30` 仍为 `0.6073`，因此保留原模型。`deg_max_norm > 0` 仍存在保留高度数 doppelganger 节点的风险。
 - **IMC25 仅评位姿与外部基线**：Path A 上的稠密点云与法线不改变 IMC25 分数；`E08b v2`（`20,000` iters、`10` 共享视角、等预算 `init_gaussians`、`lpips_alex`）**仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用**（PSNR ≤`13.91 dB`）。`E10` 已补齐官方 GLOMAP 1.2.0（`28.12` / `28.88` / 分簇 `44.18`）、DA3 chunked（`15.76`）与 DA3 pad-chunked（`21.05`）；VGGT、MASt3R-SfM、DA3-LARGE 因本地无权重未运行。
+
+### E. 外部效度验证 — 非 IMC25 混合相册（`E14` · ETH3D 79 图 · 仅发布元数据）
+
+*（因 `E13` 已被 `E13_three_backend_and_wins.json` 占用，本次新实验编号为 **`E14`**。）* 从 **ETH3D Multi-View Training DSLR JPG**（Schöps et al., CVPR 2017；`CC BY-NC-SA 4.0`；不发布原图）构建去 EXIF（剩余 `0` 字节）、`≤1600px`、匿名乱序混合包：`pipes`（14）、`office`（26）、`meadow`（15）+ 24 张合成废片（模糊 8、低纹理条带 6、欠曝 5、过曝 5；竖图 `14` / 横图 `65`）。未改动 `routed_hybrid`（`100.05s`，**0 崩溃**，零 GT）准确恢复 **`3/3` 簇**、加权纯度 **`0.8947`**、碎片化比例 **`0.0%`**、`0` 跨场景合并、拒绝 **`18/24`（`75.0%`）** 废片（3 簇全部走 Path A BA + 位姿条件 DA3，峰值显存 ≤`2.14 GB`）：
+
+| 簇（ETH3D 场景） | 规模（`GT/废片`） | 纯度 | 路由（`注册数 / 稀疏点`） | 峰值显存 |
+|---|---:|---:|---:|---:|
+| `0`（`office`；官方 SIFT+穷举参考：`20/26`, `941` 点） | `27` (`22/5`) | `0.8148` | `ba_pose_conditioned_da3` (`25 / 1,796`) | `2.14 GB` |
+| `1`（`meadow`） | `16` (`15/1`) | `0.9375` | `ba_pose_conditioned_da3` (`16 / 1,016`) | `1.88 GB` |
+| `2`（`pipes`） | `14` (`14/0`) | `1.0000` | `ba_pose_conditioned_da3` (`14 / 1,596`) | `1.77 GB` |
+
+**坦诚边界**：`4/26` 张真实 `office` 视图被当成孤立废片剔除；`6/24` 张由同场景未用原图衍生的合成废片漏入 `office`/`meadow` 簇（仍共享局部特征匹配）；3 簇均触发 DA3 横竖混排中心裁切警告（`336×504 + 504×364 → 336×364`）。完整元数据见 [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json)。
 
 ---
 
@@ -183,11 +195,11 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 14 个内容校验 Spec Gate JSON 台账 (E01–E13)
-├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11, E12, E13)
+├── experiments/            # 15 个内容校验 Spec Gate JSON 台账 (E01–E14)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11, E12, E13, E14)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
 ├── tests/                  # 93 个测试函数；[web,distributed] 收集 90 个、跳过 13 个；[all] 93/93
-├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.4)
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.5)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总

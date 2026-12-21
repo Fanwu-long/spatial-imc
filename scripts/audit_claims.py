@@ -56,6 +56,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     e08b = json.loads((root / "benchmarks/routing_study/e08b_gsplat_showcase.json").read_text(encoding="utf-8"))
     e13_path = root / "benchmarks/routing_study/e13_three_backend_and_wins.json"
     e13 = json.loads(e13_path.read_text(encoding="utf-8")) if e13_path.is_file() else None
+    e14_path = root / "benchmarks/routing_study/e14_external_validity.json"
+    e14 = json.loads(e14_path.read_text(encoding="utf-8")) if e14_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     required_by_doc: dict[str, list[tuple[str, str]]] = {
@@ -106,6 +108,10 @@ def check_claims(root: Path = REPO) -> list[str]:
         o3 = _fmt2(_ptr(e13, "/three_backend_oracle/macro_imc25"))
         for doc in ("README.md", "README_zh.md", "docs/index.html"):
             required_by_doc[doc].append(("E13 3-backend oracle", o3))
+    if e14 is not None:
+        wp = _fmt4(_ptr(e14, "/partition_and_routing/weighted_purity"))
+        for doc in ("README.md", "README_zh.md"):
+            required_by_doc[doc].append(("E14 ETH3D weighted purity", wp))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
