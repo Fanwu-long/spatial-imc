@@ -113,22 +113,20 @@ scales steeply with $N$; batched DA3 inference over all clusters stays within se
 
 \IfFileExists{tables/macros_3dgs.tex}{%
 \subsection{Downstream 3D Gaussian Splatting (qualitative pilot)}
-As a qualitative pilot (3~scenes, 3~shared held-out views each, \GsplatIters{}~iterations, PSNR $\le$14.31\,dB; not a
-full rendering verification), we train
-official \texttt{gsplat}~\cite{gsplat} (SH degree~2, \texttt{DefaultStrategy} densification, anisotropy hinge
-regularization, \GsplatIters{} iterations) across \GsplatNumScenes{} distinct multi-scene collections:
-\texttt{church} (\texttt{imc2023\_theather\_imc2024\_church}), \texttt{baalshamin}
-(\texttt{imc2024\_dioscuri\_baalshamin}), and \texttt{fountain} (\texttt{imc2023\_haiper}). In each case both the
-separated clean cluster and the unpartitioned mixed collection are evaluated on the exact same shared held-out
-views (Table~\ref{tab:3dgs}). Multi-scene separation lifts mean held-out PSNR from \GsplatMeanNaivePSNR{}\,dB to
-\GsplatMeanCleanPSNR{}\,dB (\GsplatMeanDeltaPSNR{}\,dB) and SSIM from \GsplatMeanNaiveSSIM{} to
-\GsplatMeanCleanSSIM{}.%
-\IfFileExists{tables/table_3dgs.tex}{%
-\begin{table}[ht]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_3dgs.tex}}
-\caption{Equal-iteration \texttt{gsplat} 3DGS comparison across \GsplatNumScenes{} multi-scene collections. Both
-paths are scored on the exact same shared held-out camera views.}
-\label{tab:3dgs}
-\end{table}}{}%
+\textbf{3DGS is a qualitative pilot only; under sparse IMC25 tourist views, absolute \texttt{gsplat} rendering quality
+($\le 13.91$\,dB PSNR) is unusable.} With equal-budget dense DA3 initialization (\texttt{fountain}: 100k/100k;
+\texttt{church}: 80k/80k, 40+10=50 views; \texttt{baalshamin}: 80k/80k), \GsplatIters{} iterations, 10 equispaced shared
+held-out views, and \texttt{lpips\_alex}, Figure~\ref{fig:3dgs} illustrates that mean PSNR moves from
+\GsplatMeanNaivePSNR{}\,dB to \GsplatMeanCleanPSNR{}\,dB (\GsplatMeanDeltaPSNR{}\,dB; SSIM
+\GsplatMeanNaiveSSIM{}$\to$\GsplatMeanCleanSSIM{}; LPIPS \GsplatMeanNaiveLPIPS{}$\to$\GsplatMeanCleanLPIPS{};
+\texttt{baalshamin} stays negative at $-0.50$\,dB due to mixed-aspect center-cropping; legacy v1 run noted in
+Appendix~\ref{app:variance}).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_3dgs_v2}
+\caption{Equal-budget \texttt{gsplat} 1.5.3 qualitative pilot (\GsplatIters{} iters, 10 shared views, \texttt{lpips\_alex};
+absolute PSNR $\le 13.91$\,dB — unusable for photorealistic rendering). Left: naive mixed; middle: clean routed;
+right: held-out ground truth. See \texttt{docs/NOTE\_3dgs\_v2\_debug.md}.}
+\label{fig:3dgs}
+\end{figure}
 }{}

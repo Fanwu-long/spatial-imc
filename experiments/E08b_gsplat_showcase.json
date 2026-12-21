@@ -6,9 +6,9 @@
   "hypothesis": "Across three distinct multi-scene IMC25 collections under identical official gsplat 1.5.3 DefaultStrategy optimization (3,500 iters, 100k DA3 init, SH-2, anisotropy hinge > 5:1), separating clean clusters improves held-out rendering over unpartitioned mixed input on aspect-consistent collections, while exposing mixed-aspect center-crop failure on unconstrained internet collections.",
   "single_change": "Multi-scene paired evaluation (fountain, church, baalshamin) with official gsplat 1.5.3, slow 12-second constant-arc-length side-by-side comparison videos, and shared held-out camera views.",
   "invariants": [
-    "Both clean and naive paths use identical 100k DA3 init budget, SH degree 2, 3,500 iterations, anisotropy hinge > 5:1, and shared held-out camera views",
-    "Side-by-side videos use 12s (288f @ 24fps) constant-arc-length cosine-eased trajectories at identical resolution",
-    "Negative result on mixed-aspect baalshamin (-0.84 dB) reported transparently alongside fountain (+4.62 dB) and church (+1.50 dB)"
+    "Equal init_gaussians verified across clean and naive arms: 100,000 / 100,000 (fountain), 80,000 / 80,000 (church), 80,000 / 80,000 (baalshamin)",
+    "All three v2 scenes hold out exactly 10 equispaced shared test views with train+test equal to each arm's total frame count (church clean restored to 40+10=50)",
+    "LPIPS (lpips_alex) computed on all 3 scenes; negative mixed-aspect baalshamin result (-0.50 dB, +0.0897 LPIPS) reported honestly"
   ],
   "split": "fountain (imc2023_haiper), church (imc2023_theather_imc2024_church), baalshamin (imc2024_dioscuri_baalshamin)",
   "acceptance_gate": [
@@ -16,6 +16,11 @@
       "metric": "n_scenes",
       "op": "==",
       "value": 3
+    },
+    {
+      "metric": "v2_equal_init_verified",
+      "op": "==",
+      "value": true
     },
     {
       "metric": "fountain_psnr_delta_db",
@@ -29,7 +34,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e08b_gsplat_showcase.json": "e6258c3b6831de97"
+    "benchmarks/routing_study/e08b_gsplat_showcase.json": "0e0b8b990a29e177"
   },
   "metric_sources": {
     "n_scenes": "benchmarks/routing_study/e08b_gsplat_showcase.json#/n_scenes",
@@ -37,11 +42,14 @@
     "church_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/church/psnr_delta_db",
     "baalshamin_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/scenes/baalshamin/psnr_delta_db",
     "v2_iterations": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/iterations",
+    "v2_equal_init_verified": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/equal_init_verified",
     "v2_mean_clean_psnr_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_clean_psnr_db",
     "v2_mean_naive_psnr_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_psnr_db",
     "v2_mean_psnr_delta_db": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_psnr_delta_db",
     "v2_mean_clean_ssim": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_clean_ssim",
-    "v2_mean_naive_ssim": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_ssim"
+    "v2_mean_naive_ssim": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_ssim",
+    "v2_mean_clean_lpips": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_clean_lpips",
+    "v2_mean_naive_lpips": "benchmarks/routing_study/e08b_gsplat_showcase.json#/v2_protocol/mean_naive_lpips"
   },
   "metrics": {
     "n_scenes": 3,
@@ -49,11 +57,14 @@
     "church_psnr_delta_db": 1.5,
     "baalshamin_psnr_delta_db": -0.84,
     "v2_iterations": 20000,
-    "v2_mean_clean_psnr_db": 12.47,
-    "v2_mean_naive_psnr_db": 10.02,
-    "v2_mean_psnr_delta_db": 2.45,
-    "v2_mean_clean_ssim": 0.3743,
-    "v2_mean_naive_ssim": 0.2611
+    "v2_equal_init_verified": true,
+    "v2_mean_clean_psnr_db": 12.48,
+    "v2_mean_naive_psnr_db": 10.63,
+    "v2_mean_psnr_delta_db": 1.85,
+    "v2_mean_clean_ssim": 0.3509,
+    "v2_mean_naive_ssim": 0.3005,
+    "v2_mean_clean_lpips": 0.6284,
+    "v2_mean_naive_lpips": 0.7386
   },
   "artifacts": [
     "scripts/train_gsplat_compare.py",

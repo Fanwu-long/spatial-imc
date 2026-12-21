@@ -40,7 +40,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e13_three_backend_and_wins.json": "a365640150992d0d"
+    "benchmarks/routing_study/e13_three_backend_and_wins.json": "96a040522d5551b2"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e13_three_backend_and_wins.json#/n_datasets",
@@ -67,8 +67,8 @@
     "pruning_glomap_improved": 9,
     "t030_overpruned_mean_delta": 5.1497,
     "t030_fbk_delta": -0.7872,
-    "gsplat_v2_delta_psnr": 2.45,
-    "gsplat_v2_n_positive": 3
+    "gsplat_v2_delta_psnr": 1.85,
+    "gsplat_v2_n_positive": 2
   },
   "artifacts": [
     "scripts/run_three_backend_study.py",

@@ -141,6 +141,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         ("did not benchmark global", "stale GLOMAP limitation (E10 benchmarks GLOMAP 1.2.0)"),
         ("D:\\spatial_imc_tools", "hardcoded local Windows GLOMAP path"),
         ("httpx2", "removed unused Python 3.11+ dependency"),
+        ("3,500 iters", "stale v1 3DGS iteration count (canonical v2 is 20,000 iters)"),
     ]
     scan_files = [
         "README.md",

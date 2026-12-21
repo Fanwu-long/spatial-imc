@@ -6,7 +6,7 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.3-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.9.4-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-14%2F14%20valid%20%7C%20E07%E2%80%93E13%20sha256-10b981)
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v3.9.3)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+18.29`**) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`14/14` Spec Gate + `audit_claims.py` CI gate), and (3) **consistent downstream 3DGS gains** (`E08b v2`, `20k` iters, `10` shared views: **`+2.45 dB` PSNR**, `3/3` positive).
+**Main Finding (v3.9.4)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+18.29`**) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`14/14` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
@@ -38,7 +38,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32` & `5.83×` faster) |
 | **Edge-threshold ablation (`τ=0.30` vs. `0.45`, `E13`)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
 | **3-backend oracle** `max(V2, GL_part, V6)` (`E13`) | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
-| **Downstream 3DGS (`E08b v2`, `20k` iters, `10` views)** | `10.02 → 12.47 dB` | **`+2.45 dB`** | SSIM `0.261 → 0.374` | **`3/0`** |
+| **Downstream 3DGS (`E08b v2`, `20,000` iters, equal init, `10` views)** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1` (qualitative pilot) |
 
 ---
 
@@ -63,7 +63,7 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.9.3` Results (Auto-Generated From JSON)
+## 3. Verified `v3.9.4` Results (Auto-Generated From JSON)
 
 All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
@@ -90,18 +90,15 @@ All figures and tables in the [6-page PDF technical report](docs/report/spatial_
 - **Key routing statistics**: Router (`58.47`) vs. Clean BA (`59.41`, paired 95% CI **`[-3.50, +1.48]`**); Router vs. Oracle (`58.84`) agreement **`74/75` (`98.7%`)**, mean regret **`0.37`**. The single disagreement is the `church` cluster (`size=50`, `ratio=0.94`, `7,412` pts, `oracle=DA3`, regret `4.85`). Among the 75 clusters, `56` have `ba_reg_ratio=1.0`, `9` have `0.0`, and `10` are partial; threshold sweep `(0.4, 0)` and `(0.4, 200)` both score `58.4675` (`min_pts` is inactive).
 - **Paired bootstrap 95% CIs**: Router (`58.47`) vs. Clean BA (`59.41`) **`-0.94 [-3.50, +1.48]`**; Router (`58.47`) vs. Unpruned BA (`57.94`) **`+0.53 [-6.67, +8.18]`**; Router (`58.47`) vs. same-partition always-BA (`V4b`, `57.71`) is **`+0.75`**, 100% from `stairs` (`1.10 → 10.89`).
 
-### B. 3-Scene Official `gsplat 1.5.3` Qualitative Pilot (`E08b` · 3 scenes, 3 views each, 12s Slow Videos)
+### B. 3-Scene Equal-Budget `gsplat 1.5.3` Qualitative Pilot (`E08b v2` · `20,000` iters · `10` Shared Views · `lpips_alex`)
 
-Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not full rendering verification). Both clean routed clusters and unpartitioned mixed collections are trained under **identical** settings (`100k` DA3 init, `SH` degree `2`, `3,500` iterations, `DefaultStrategy`, anisotropy hinge `>5:1`) and scored on the **exact same shared held-out camera views**:
+> **3DGS 仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用（PSNR ≤ 13.91 dB）。**
 
-| Scene | Clean Views (`tr+te`) | Naive Views (`tr+te`) | Clean PSNR / SSIM | Naive PSNR / SSIM | ΔPSNR | Side-by-Side 12s Video |
-|---|---:|---:|---:|---:|---:|---|
-| **`fountain`** (`haiper`) | `20+3` | `51+3` | **`13.58 dB / 0.401`** | `8.96 dB / 0.152` | **`+4.62 dB`** | [`sbs_fountain.mp4`](docs/media/sbs_fountain.mp4) (`3.6 MB`) |
-| **`church`** (`theater+church`) | `47+3` | `73+3` | **`14.31 dB / 0.551`** | `12.81 dB / 0.546` | **`+1.50 dB`** | [`sbs_church.mp4`](docs/media/sbs_church.mp4) (`2.2 MB`) |
-| **`baalshamin`** (`dioscuri`) | `46+3` | `57+3` | `10.98 dB / 0.427` | **`11.82 dB / 0.491`** | `-0.84 dB` | [`sbs_baalshamin.mp4`](docs/media/sbs_baalshamin.mp4) (`2.2 MB`) |
-| **Mean (3 scenes)** | — | — | **`12.96 dB / 0.460`** | `11.20 dB / 0.396` | **`+1.76 dB`** | [Interactive switcher](https://fanwu-long.github.io/spatial-imc/#rendering) |
+Both clean routed clusters and unpartitioned mixed collections use **strictly equal** `init_gaussians` (`fountain`: `100k/100k`; `church`: `80k/80k`, restored `40+10=50` views; `baalshamin`: `80k/80k`), `20,000` iterations, sparse-view-safe densification (`refine_stop=7000`, `reset_every=3000`, `grow_grad2d=0.0004`), `10` equispaced shared held-out views, and `lpips_alex` (full debug root-cause note: [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)). Mean PSNR shifts `10.63 → 12.48 dB` (**`+1.85 dB`**), SSIM `0.301 → 0.351`, LPIPS `0.739 → 0.628` (`2/3` positive; mixed-aspect `baalshamin` reverts to `-0.50 dB` once equalized).
 
-**Upgraded `v2_protocol` (`20,000` iters, `10` equispaced shared held-out views, `lpips=null`)**: Clean/Naive mean PSNR **`12.47 / 10.02 dB` (`+2.45 dB`)**, SSIM **`0.374 / 0.261` (`+0.1132`)**, **3/3 scenes positive** (`fountain +4.84 dB`, `church +2.09 dB`, `baalshamin +0.43 dB` — flipping mixed-aspect `baalshamin` positive).
+![Equal-budget 3DGS v2 qualitative pilot](docs/report/figures/fig_3dgs_v2.png)
+
+*(Legacy 12s side-by-side MP4 demos in `docs/media/sbs_*.mp4` and the v1 JSON fields are retained as historical artifacts only; see [Interactive switcher](https://fanwu-long.github.io/spatial-imc/#rendering).)*
 
 ### C. BA Determinism Audit (`n=5` Repeats)
 
@@ -115,7 +112,7 @@ Qualitative pilot (3 scenes, 3 shared held-out views each; PSNR ≤14.31 dB, not
 - **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router (`58.47`) paired 95% CI vs. Clean BA (`59.41`) to span zero (`[-3.50, +1.48]`).
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
 - **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
-- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; legacy `E08b` is a qualitative pilot (3 scenes, 3 views each, 3,500 iters, PSNR ≤14.31 dB). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), and DA3 pad-chunked (`21.05`); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.
+- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), and DA3 pad-chunked (`21.05`); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.
 
 ---
 
@@ -192,7 +189,7 @@ spatial-imc/
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11, E12, E13)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.3)
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.4)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

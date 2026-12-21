@@ -58,6 +58,11 @@ def main() -> None:
             if not mp.is_file():
                 continue
             m = json.loads(mp.read_text(encoding="utf-8"))
+            if m["clean"]["init_gaussians"] != m["naive"]["init_gaussians"]:
+                raise RuntimeError(
+                    f"Refusing unequal init_gaussians on {key}: "
+                    f"clean={m['clean']['init_gaussians']} vs naive={m['naive']['init_gaussians']}"
+                )
             m["label"] = label
             m["dataset"] = dataset
             m["naive_desc"] = naive_desc
@@ -67,22 +72,71 @@ def main() -> None:
         vals = list(v2_scenes.values())
         lp_c = [m["clean"]["test_lpips"] for m in vals if m["clean"].get("test_lpips") is not None]
         lp_n = [m["naive"]["test_lpips"] for m in vals if m["naive"].get("test_lpips") is not None]
+        avg_c_psnr = round(sum(m["clean"]["test_psnr_db"] for m in vals) / len(vals), 2)
+        avg_n_psnr = round(sum(m["naive"]["test_psnr_db"] for m in vals) / len(vals), 2)
+        avg_dp = round(sum(m["psnr_delta_db"] for m in vals) / len(vals), 2)
+        avg_c_ssim = round(sum(m["clean"]["test_ssim"] for m in vals) / len(vals), 4)
+        avg_n_ssim = round(sum(m["naive"]["test_ssim"] for m in vals) / len(vals), 4)
+        avg_c_lpips = round(sum(lp_c) / len(lp_c), 4) if lp_c else None
+        avg_n_lpips = round(sum(lp_n) / len(lp_n), 4) if lp_n else None
         existing["v2_protocol"] = {
             "iterations": vals[0]["iterations"],
             "num_test_views_requested": vals[0].get("num_test_views_requested", args.default_num_test_views),
             "lpips_backend": vals[0].get("lpips_backend"),
+            "equal_init_verified": all(m["clean"]["init_gaussians"] == m["naive"]["init_gaussians"] for m in vals),
             "n_scenes": len(v2_scenes),
-            "mean_clean_psnr_db": round(sum(m["clean"]["test_psnr_db"] for m in vals) / len(vals), 2),
-            "mean_naive_psnr_db": round(sum(m["naive"]["test_psnr_db"] for m in vals) / len(vals), 2),
-            "mean_psnr_delta_db": round(sum(m["psnr_delta_db"] for m in vals) / len(vals), 2),
-            "mean_clean_ssim": round(sum(m["clean"]["test_ssim"] for m in vals) / len(vals), 4),
-            "mean_naive_ssim": round(sum(m["naive"]["test_ssim"] for m in vals) / len(vals), 4),
-            "mean_clean_lpips": round(sum(lp_c) / len(lp_c), 4) if lp_c else None,
-            "mean_naive_lpips": round(sum(lp_n) / len(lp_n), 4) if lp_n else None,
+            "mean_clean_psnr_db": avg_c_psnr,
+            "mean_naive_psnr_db": avg_n_psnr,
+            "mean_psnr_delta_db": avg_dp,
+            "mean_clean_ssim": avg_c_ssim,
+            "mean_naive_ssim": avg_n_ssim,
+            "mean_clean_lpips": avg_c_lpips,
+            "mean_naive_lpips": avg_n_lpips,
             "scenes": v2_scenes,
         }
         e08b_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
-        print(f"Packaged v2_protocol ({len(v2_scenes)} scenes) -> {e08b_path} (v1 fields preserved)")
+        # Also refresh macros_3dgs.tex and table_3dgs.tex from the canonical v2_protocol!
+        first_m = vals[0]
+        macros = {
+            "GsplatNumScenes": str(len(vals)),
+            "GsplatIters": f"{first_m['iterations']:,}".replace(",", "{,}"),
+            "GsplatNumTestViews": str(first_m.get("num_test_views_requested", args.default_num_test_views)),
+            "GsplatVideoSec": f"{first_m['video_seconds']:.0f}",
+            "GsplatMeanCleanPSNR": f"{avg_c_psnr:.2f}",
+            "GsplatMeanNaivePSNR": f"{avg_n_psnr:.2f}",
+            "GsplatMeanCleanSSIM": f"{avg_c_ssim:.4f}",
+            "GsplatMeanNaiveSSIM": f"{avg_n_ssim:.4f}",
+            "GsplatMeanDeltaPSNR": f"{avg_dp:+.2f}",
+            "GsplatMeanCleanLPIPS": f"{avg_c_lpips:.4f}" if avg_c_lpips is not None else "n/a",
+            "GsplatMeanNaiveLPIPS": f"{avg_n_lpips:.4f}" if avg_n_lpips is not None else "n/a",
+        }
+        (tables / "macros_3dgs.tex").write_text(
+            "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()) + "\n",
+            encoding="utf-8",
+        )
+        tlines = [
+            r"\begin{tabular}{lrrrrrrr}",
+            r"\toprule",
+            r"Scene & Clean $V$ & Naive $V$ & Init $N$ & Clean PSNR & Naive PSNR & $\Delta$PSNR & SSIM (C/N) \\",
+            r"\midrule",
+        ]
+        for k, m in v2_scenes.items():
+            c, n = m["clean"], m["naive"]
+            tlines.append(
+                f"{k.capitalize()} & {c['num_train_views']}+{c['num_test_views']} & "
+                f"{n['num_train_views']}+{n['num_test_views']} & {c['init_gaussians']//1000}k & "
+                f"{c['test_psnr_db']:.2f} & {n['test_psnr_db']:.2f} & "
+                f"{m['psnr_delta_db']:+.2f} & {c['test_ssim']:.3f}/{n['test_ssim']:.3f} \\\\"
+            )
+        tlines += [
+            r"\midrule",
+            f"Mean ({len(vals)} scenes) & -- & -- & -- & {avg_c_psnr:.2f} & {avg_n_psnr:.2f} & "
+            f"{avg_dp:+.2f} & {avg_c_ssim:.3f}/{avg_n_ssim:.3f} \\\\",
+            r"\bottomrule",
+            r"\end{tabular}",
+        ]
+        (tables / "table_3dgs.tex").write_text("\n".join(tlines) + "\n", encoding="utf-8")
+        print(f"Packaged v2_protocol ({len(v2_scenes)} scenes) -> {e08b_path}, macros_3dgs.tex, table_3dgs.tex (v1 fields preserved)")
         return
 
     items = []

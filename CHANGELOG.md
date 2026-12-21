@@ -3,6 +3,17 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.9.4] — 2026-12-21
+
+### Fixed
+- **3DGS `v2_protocol` equal-budget & view-count bugs (`E08b`)** (`docs/NOTE_3dgs_v2_debug.md`, `scripts/train_gsplat_compare.py`, `scripts/finalize_gsplat_multi.py`):
+  - Root cause 1: prior v2 run passed COLMAP sparse workspaces (`church_clean`: `7,412` pts, `47` views missing `3` unregistered; `baalshamin_clean`: `6,552` pts) instead of dense DA3 exports (`church_clean_da3`: `100k` pts, `50` views; `baalshamin_clean_da3`: `100k` pts, `49` views).
+  - Root cause 2: at `20,000` iters, scaling `refine_stop_iter=int(iters*0.72)=14,400` with `reset_every=1500` and `grow_grad2d=0.00025` caused `141` refine cycles and `9` opacity resets, exploding `final_gaussians` to `1.36M–1.78M` and degrading PSNR.
+  - Added hard equal-budget enforcement (`shared_init_budget = min(clean, naive, max_init_pts)` + `<10k` sparse rejection + `RuntimeError` on mismatch) and sparse-view-safe defaults (`refine_stop_iter=min(int(iters*0.72), 7000)`, `reset_every=3000`, `grow_grad2d=0.0004`).
+  - Added `lpips>=0.1.4` to `[project.optional-dependencies].vision` and installed `lpips-0.1.4` with cached AlexNet weights (`lpips_alex`).
+  - Verified equal-budget re-run (`20,000` iters, `10` shared views): `fountain` `100k/100k` (`13.91 / 9.07 dB`, **`+4.84 dB`**, LPIPS `0.4698 / 0.7937`), `church` `80k/80k` (`40+10=50` views, `11.34 / 10.14 dB`, **`+1.20 dB`**, LPIPS `0.7010 / 0.7973`), `baalshamin` `80k/80k` (`12.18 / 12.68 dB`, **`-0.50 dB`**, LPIPS `0.7145 / 0.6248`). Mean: `12.48 / 10.63 dB` (`+1.85 dB`), SSIM `0.3509 / 0.3005`, LPIPS `0.6284 / 0.7386`.
+  - Updated `E08b` (`0e0b8b990a29e177`) and `E13` (`96a040522d5551b2`) ledgers, downgraded report 3DGS table to `fig_3dgs_v2` + explicit disclaimer (`3DGS 仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用`), and synced all docs to `20,000` iters (legacy v1 kept only in JSON & Appendix).
+
 ## [3.9.3] — 2026-12-21
 
 ### Added

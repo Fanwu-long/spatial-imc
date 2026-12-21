@@ -167,7 +167,7 @@ def _load_ws(ws: Path, max_side: int, device: torch.device, target_wh: tuple[int
                 ply_path = ws / cand
                 break
     pts, cols = _read_ply_xyz_rgb(ply_path)
-    return views, pts, cols
+    return views, pts, cols, ply_path.name
 
 
 def _build_slow_trajectory(views: list[dict], n_frames: int, max_span: int = 12) -> list[dict]:
@@ -279,6 +279,12 @@ def _fit_and_render(
     max_init_pts: int,
     seed: int = 42,
     lpips_fn: Any | None = None,
+    refine_start_iter: int = 300,
+    refine_stop_iter: int | None = None,
+    refine_every: int = 100,
+    reset_every: int = 3000,
+    grow_grad2d: float = 0.0004,
+    prune_opa: float = 0.01,
 ):
     from gsplat import DefaultStrategy, rasterization
 
@@ -324,14 +330,15 @@ def _fit_and_render(
         "sh0": torch.optim.Adam([{"params": params["sh0"], "lr": 2.5e-3, "name": "sh0"}], eps=1e-15),
         "shN": torch.optim.Adam([{"params": params["shN"], "lr": 2.5e-3 / 20.0, "name": "shN"}], eps=1e-15),
     }
+    eff_refine_stop = int(refine_stop_iter) if refine_stop_iter is not None else min(int(iters * 0.72), 7000)
     strategy = DefaultStrategy(
         verbose=False,
-        refine_start_iter=300,
-        refine_stop_iter=int(iters * 0.72),
-        refine_every=100,
-        reset_every=1500,
-        grow_grad2d=0.00025,
-        prune_opa=0.01,
+        refine_start_iter=refine_start_iter,
+        refine_stop_iter=eff_refine_stop,
+        refine_every=refine_every,
+        reset_every=reset_every,
+        grow_grad2d=grow_grad2d,
+        prune_opa=prune_opa,
     )
     strategy.check_sanity(params, optimizers)
     strat_state = strategy.initialize_state(scene_scale=scene_scale)
@@ -519,6 +526,13 @@ def main() -> None:
     ap.add_argument("--max-side", type=int, default=560)
     ap.add_argument("--sh-degree", type=int, default=2)
     ap.add_argument("--max-init-pts", type=int, default=100_000)
+    ap.add_argument("--allow-unequal-init", action="store_true", help="Disable hard equal init_gaussians check (not recommended).")
+    ap.add_argument("--refine-start-iter", type=int, default=300)
+    ap.add_argument("--refine-stop-iter", type=int, default=None, help="Defaults to min(int(iters*0.72), 7000) to avoid sparse-view over-densification.")
+    ap.add_argument("--refine-every", type=int, default=100)
+    ap.add_argument("--reset-every", type=int, default=3000)
+    ap.add_argument("--grow-grad2d", type=float, default=0.0004)
+    ap.add_argument("--prune-opa", type=float, default=0.01)
     ap.add_argument("--video-seconds", type=float, default=12.0)
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or "ffmpeg")
@@ -530,10 +544,23 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda")
 
-    cv, cp, cc = _load_ws(args.clean_ws, args.max_side, device)
+    cv, cp, cc, clean_ply_name = _load_ws(args.clean_ws, args.max_side, device)
     cw, ch = cv[0]["w"], cv[0]["h"]
     # Render naive workspace at the same resolution for crisp side-by-side layout
-    nv, np_, nc = _load_ws(args.naive_ws, args.max_side, device, target_wh=(cw, ch))
+    nv, np_, nc, naive_ply_name = _load_ws(args.naive_ws, args.max_side, device, target_wh=(cw, ch))
+
+    raw_clean_pts = int(len(cp))
+    raw_naive_pts = int(len(np_))
+    shared_init_budget = min(raw_clean_pts, raw_naive_pts, int(args.max_init_pts))
+    if shared_init_budget < 100:
+        raise RuntimeError(f"Insufficient init points: clean={raw_clean_pts}, naive={raw_naive_pts}")
+    if (not args.allow_unequal_init) and (raw_clean_pts < 10_000 or raw_naive_pts < 10_000):
+        raise RuntimeError(
+            f"Refusing sparse init workspace: clean={raw_clean_pts} ({clean_ply_name}), "
+            f"naive={raw_naive_pts} ({naive_ply_name}). Pass dense DA3 exports (>=10k pts) "
+            "or --allow-unequal-init explicitly."
+        )
+    eff_refine_stop = int(args.refine_stop_iter) if args.refine_stop_iter is not None else min(int(args.iters * 0.72), 7000)
 
     shared = sorted({v["name"] for v in cv} & {v["name"] for v in nv})
     if not shared:
@@ -549,14 +576,39 @@ def main() -> None:
     clean_traj = _build_slow_trajectory(cv, n_frames, max_span=args.max_arc_views)
     naive_traj = _build_slow_trajectory(nv, n_frames, max_span=args.max_arc_views)
 
-    print(f"[{args.scene_name}] Clean={len(cv)} views ({cw}x{ch}), Naive={len(nv)} views, shared test={len(test_list)} views, iters={args.iters}", flush=True)
-    c_meta, c_ren, c_rtraj = _fit_and_render(cv, cp, cc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts, lpips_fn=lpips_fn)
+    print(
+        f"[{args.scene_name}] Clean={len(cv)} views ({cw}x{ch}, raw={raw_clean_pts} {clean_ply_name}), "
+        f"Naive={len(nv)} views (raw={raw_naive_pts} {naive_ply_name}), "
+        f"shared_init_budget={shared_init_budget}, shared_test={len(test_list)}, iters={args.iters}, "
+        f"refine_stop={eff_refine_stop}, reset_every={args.reset_every}, grow_grad2d={args.grow_grad2d}",
+        flush=True,
+    )
+    sched_kw = {
+        "refine_start_iter": args.refine_start_iter,
+        "refine_stop_iter": eff_refine_stop,
+        "refine_every": args.refine_every,
+        "reset_every": args.reset_every,
+        "grow_grad2d": args.grow_grad2d,
+        "prune_opa": args.prune_opa,
+    }
+    c_meta, c_ren, c_rtraj = _fit_and_render(
+        cv, cp, cc, test_names, iters=args.iters, sh_degree=args.sh_degree,
+        max_init_pts=shared_init_budget, lpips_fn=lpips_fn, **sched_kw,
+    )
     clean_frames = [] if args.skip_video else c_rtraj(clean_traj, cw, ch)
-    print(f"[{args.scene_name}] CLEAN done: PSNR={c_meta['test_psnr_db']} dB SSIM={c_meta['test_ssim']} LPIPS={c_meta['test_lpips']} N={c_meta['final_gaussians']:,} ({c_meta['train_seconds']}s)", flush=True)
+    print(f"[{args.scene_name}] CLEAN done: init={c_meta['init_gaussians']:,} PSNR={c_meta['test_psnr_db']} dB SSIM={c_meta['test_ssim']} LPIPS={c_meta['test_lpips']} N={c_meta['final_gaussians']:,} ({c_meta['train_seconds']}s)", flush=True)
 
-    n_meta, n_ren, n_rtraj = _fit_and_render(nv, np_, nc, test_names, iters=args.iters, sh_degree=args.sh_degree, max_init_pts=args.max_init_pts, lpips_fn=lpips_fn)
+    n_meta, n_ren, n_rtraj = _fit_and_render(
+        nv, np_, nc, test_names, iters=args.iters, sh_degree=args.sh_degree,
+        max_init_pts=shared_init_budget, lpips_fn=lpips_fn, **sched_kw,
+    )
     naive_frames = [] if args.skip_video else n_rtraj(naive_traj, cw, ch)
-    print(f"[{args.scene_name}] NAIVE done: PSNR={n_meta['test_psnr_db']} dB SSIM={n_meta['test_ssim']} LPIPS={n_meta['test_lpips']} N={n_meta['final_gaussians']:,} ({n_meta['train_seconds']}s)", flush=True)
+    print(f"[{args.scene_name}] NAIVE done: init={n_meta['init_gaussians']:,} PSNR={n_meta['test_psnr_db']} dB SSIM={n_meta['test_ssim']} LPIPS={n_meta['test_lpips']} N={n_meta['final_gaussians']:,} ({n_meta['train_seconds']}s)", flush=True)
+
+    if (not args.allow_unequal_init) and (c_meta["init_gaussians"] != n_meta["init_gaussians"]):
+        raise RuntimeError(
+            f"Equal init_gaussians violation: clean={c_meta['init_gaussians']} vs naive={n_meta['init_gaussians']}"
+        )
 
     gt_u8, c_u8, c_p0, c_s0 = c_ren[primary]
     _, n_u8, n_p0, n_s0 = n_ren[primary]
@@ -591,6 +643,12 @@ def main() -> None:
         "sh_degree": args.sh_degree,
         "num_test_views_requested": int(args.num_test_views),
         "shared_test_views": test_list,
+        "shared_init_budget": shared_init_budget,
+        "clean_ply_path": clean_ply_name,
+        "naive_ply_path": naive_ply_name,
+        "clean_raw_ply_points": raw_clean_pts,
+        "naive_raw_ply_points": raw_naive_pts,
+        "schedule": sched_kw,
         "lpips_backend": lpips_backend,
         "primary_view": primary,
         "primary_clean_psnr_db": c_p0,

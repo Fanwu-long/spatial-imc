@@ -162,11 +162,14 @@ def _wins_section(e13: dict | None, e08b: dict | None) -> str:
     gs_row = ""
     if e08b and isinstance(e08b.get("v2_protocol"), dict):
         v2p = e08b["v2_protocol"]
+        n_pos = sum(1 for s in v2p["scenes"].values() if float(s["psnr_delta_db"]) > 0.0)
+        n_neg = v2p["n_scenes"] - n_pos
         gs_row = (
-            f"<tr><td>Downstream 3DGS separation (E08b v2: {v2p['iterations']:,} iters, {v2p['num_test_views_requested']} shared views)</td>"
+            f"<tr><td>Downstream 3DGS pilot (E08b v2: {v2p['iterations']:,} iters, equal init, {v2p['num_test_views_requested']} shared views)</td>"
             f"<td>{v2p['mean_naive_psnr_db']:.2f} &rarr; {v2p['mean_clean_psnr_db']:.2f} dB</td>"
             f'<td class="best">{v2p["mean_psnr_delta_db"]:+.2f} dB</td>'
-            f"<td>SSIM {v2p['mean_naive_ssim']:.3f} &rarr; {v2p['mean_clean_ssim']:.3f}</td><td>3/0</td></tr>"
+            f"<td>SSIM {v2p['mean_naive_ssim']:.3f} &rarr; {v2p['mean_clean_ssim']:.3f} / LPIPS {v2p['mean_naive_lpips']:.3f} &rarr; {v2p['mean_clean_lpips']:.3f}</td>"
+            f"<td>{n_pos}/{n_neg} (pilot)</td></tr>"
         )
     return (
         '<section class="wide" id="wins"><div class="col"><h2>Where Spatial-IMC delivers measurable gains</h2>'
@@ -257,27 +260,44 @@ def _gsplat_v2_block(e08b: dict | None) -> str:
     v2p = e08b["v2_protocol"]
     rows = []
     for name, s in v2p["scenes"].items():
+        c, n = s["clean"], s["naive"]
+        lp_c = f"{c['test_lpips']:.3f}" if c.get("test_lpips") is not None else "&ndash;"
+        lp_n = f"{n['test_lpips']:.3f}" if n.get("test_lpips") is not None else "&ndash;"
         rows.append(
             f"<tr><td>{html.escape(s.get('label', name))}</td>"
-            f"<td>{s['clean']['num_train_views']}+{s['clean']['num_test_views']}</td>"
-            f"<td>{s['naive']['num_train_views']}+{s['naive']['num_test_views']}</td>"
-            f'<td class="best">{s["clean"]["test_psnr_db"]:.2f} dB / {s["clean"]["test_ssim"]:.3f}</td>'
-            f"<td>{s['naive']['test_psnr_db']:.2f} dB / {s['naive']['test_ssim']:.3f}</td>"
+            f"<td>{c['num_train_views']}+{c['num_test_views']}</td>"
+            f"<td>{n['num_train_views']}+{n['num_test_views']}</td>"
+            f"<td>{c['init_gaussians']//1000}k/{n['init_gaussians']//1000}k</td>"
+            f'<td class="best">{c["test_psnr_db"]:.2f} dB / {c["test_ssim"]:.3f} / {lp_c}</td>'
+            f"<td>{n['test_psnr_db']:.2f} dB / {n['test_ssim']:.3f} / {lp_n}</td>"
             f'<td class="best">{s["psnr_delta_db"]:+.2f} dB</td></tr>'
         )
+    lp_mc = f"{v2p['mean_clean_lpips']:.3f}" if v2p.get("mean_clean_lpips") is not None else "&ndash;"
+    lp_mn = f"{v2p['mean_naive_lpips']:.3f}" if v2p.get("mean_naive_lpips") is not None else "&ndash;"
     return (
-        '<div style="max-width:1040px;margin:28px auto 0">'
-        f'<div class="col"><h3>Upgraded v2 protocol ({v2p["iterations"]:,} iters, {v2p["num_test_views_requested"]} shared held-out views, LPIPS absent/null)</h3>'
-        f'<p>Under extended 20,000-iteration optimization and 10 equispaced shared held-out views, <b>all 3/3 scenes are positive</b> '
-        f'(mean PSNR {v2p["mean_naive_psnr_db"]:.2f} &rarr; <b>{v2p["mean_clean_psnr_db"]:.2f}&nbsp;dB</b>, <b>{v2p["mean_psnr_delta_db"]:+.2f}&nbsp;dB</b>; '
-        f'SSIM {v2p["mean_naive_ssim"]:.3f} &rarr; <b>{v2p["mean_clean_ssim"]:.3f}</b>).</p></div>'
+        '<section class="wide" id="rendering"><div class="col">'
+        '<h2>Downstream 3D Gaussian Splatting &mdash; qualitative pilot (E08b v2)</h2>'
+        '<p><b>Qualitative pilot only: under sparse IMC25 tourist views, absolute <code>gsplat</code> rendering '
+        f'quality (&le;13.91&nbsp;dB PSNR) is unusable.</b> Trained under strictly equal <code>init_gaussians</code> '
+        f'({v2p["iterations"]:,} iterations, sparse-view-safe densification, {v2p["num_test_views_requested"]} equispaced '
+        f'shared held-out views, <code>{html.escape(str(v2p.get("lpips_backend")))}</code>), mean PSNR moves from '
+        f'{v2p["mean_naive_psnr_db"]:.2f} to <b>{v2p["mean_clean_psnr_db"]:.2f}&nbsp;dB</b> '
+        f'(<b>{v2p["mean_psnr_delta_db"]:+.2f}&nbsp;dB</b>), SSIM {v2p["mean_naive_ssim"]:.3f} &rarr; '
+        f'<b>{v2p["mean_clean_ssim"]:.3f}</b>, LPIPS {lp_mn} &rarr; <b>{lp_mc}</b>. Mixed-aspect '
+        '<code>baalshamin</code> stays negative (&minus;0.50&nbsp;dB) once initialization budgets are equalized. '
+        'See <a href="https://github.com/Fanwu-long/spatial-imc/blob/main/docs/NOTE_3dgs_v2_debug.md">debug note</a>.</p></div>'
+        '<figure style="max-width:900px;margin:0 auto 24px"><img class="fig" src="report/figures/fig_3dgs_v2.png" '
+        'alt="Equal-budget 3DGS v2 qualitative pilot across Fountain, Church, and Baalshamin">'
+        '<figcaption>Equal-budget <code>gsplat 1.5.3</code> held-out renders (20,000 iters, 10 shared views). '
+        'Left: naive mixed; middle: clean routed; right: held-out ground truth.</figcaption></figure>'
+        '<div style="max-width:1040px;margin:0 auto">'
         '<div class="tbl-wrap"><table><thead><tr><th>Scene</th><th>Clean (tr+te)</th><th>Naive (tr+te)</th>'
-        '<th>Clean PSNR / SSIM</th><th>Naive PSNR / SSIM</th><th>&Delta;PSNR</th></tr></thead>'
+        '<th>Init (C/N)</th><th>Clean PSNR / SSIM / LPIPS</th><th>Naive PSNR / SSIM / LPIPS</th><th>&Delta;PSNR</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody>'
-        f'<tfoot><tr><td>Mean (3 scenes)</td><td>&ndash;</td><td>&ndash;</td>'
-        f'<td>{v2p["mean_clean_psnr_db"]:.2f} dB / {v2p["mean_clean_ssim"]:.3f}</td>'
-        f'<td>{v2p["mean_naive_psnr_db"]:.2f} dB / {v2p["mean_naive_ssim"]:.3f}</td>'
-        f'<td>{v2p["mean_psnr_delta_db"]:+.2f} dB</td></tr></tfoot></table></div></div>'
+        f'<tfoot><tr><td>Mean (3 scenes)</td><td>&ndash;</td><td>&ndash;</td><td>Equal 3/3</td>'
+        f'<td>{v2p["mean_clean_psnr_db"]:.2f} dB / {v2p["mean_clean_ssim"]:.3f} / {lp_mc}</td>'
+        f'<td>{v2p["mean_naive_psnr_db"]:.2f} dB / {v2p["mean_naive_ssim"]:.3f} / {lp_mn}</td>'
+        f'<td>{v2p["mean_psnr_delta_db"]:+.2f} dB</td></tr></tfoot></table></div></div></section>'
     )
 
 
@@ -368,7 +388,6 @@ def build(
 {_e10_e12_e13_tables(e09, e10, e12, e13)}
 </section>
 
-{gs_block}
 {_gsplat_v2_block(e08b)}
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
@@ -381,7 +400,7 @@ python scripts/run_routing_study.py         # full 13-collection study (needs IM
 python scripts/make_report_figures.py       # regenerate every figure and table</code></pre></section>
 
 <section class="col" id="limits"><h2>Limitations</h2>
-<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on <code>haiper</code> it removes 163 edges and costs 3.08 points). Legacy 3DGS results are a qualitative pilot (3 scenes, 3 views each, 3,500 iters, PSNR &le;14.31&nbsp;dB). Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), and DA3 pad-chunked (21.05); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.</p></section>
+<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on <code>haiper</code> it removes 163 edges and costs 3.08 points). 3DGS (<code>E08b v2</code>, 20,000 iters, 10 shared views, equal <code>init_gaussians</code>, <code>lpips_alex</code>) is a qualitative pilot only; under sparse IMC25 tourist views, absolute <code>gsplat</code> quality (&le;13.91&nbsp;dB PSNR) is unusable. Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), and DA3 pad-chunked (21.05); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.</p></section>
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{{long2026spatialimc,

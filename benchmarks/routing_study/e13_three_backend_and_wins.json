@@ -465,13 +465,13 @@
     "iters": 20000,
     "n_test_views": 10,
     "n_scenes": 3,
-    "mean_clean_psnr": 12.47,
-    "mean_naive_psnr": 10.02,
-    "mean_delta_psnr": 2.45,
-    "mean_clean_ssim": 0.3743,
-    "mean_naive_ssim": 0.2611,
-    "mean_delta_ssim": 0.1132,
-    "n_positive_scenes": 3
+    "mean_clean_psnr": 12.48,
+    "mean_naive_psnr": 10.63,
+    "mean_delta_psnr": 1.85,
+    "mean_clean_ssim": 0.3509,
+    "mean_naive_ssim": 0.3005,
+    "mean_delta_ssim": 0.0504,
+    "n_positive_scenes": 2
   },
   "threshold_ablation": {
     "protocol": {
