@@ -6,7 +6,7 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.12.1-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.0.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
@@ -63,7 +63,9 @@ flowchart LR
 
 ---
 
-## 三、`v3.12.0` 实测结果（全部由 JSON 自动生成）
+## 三、`v4.0.0` 实测结果（全部由 JSON 自动生成）
+
+所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。
 
 [6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，并由 `scripts/audit_claims.py` 在 CI 中强制核对。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
@@ -211,8 +213,9 @@ spatial-imc/
 ├── experiments/            # 16 个内容校验 Spec Gate JSON 台账 (E01–E15)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E15)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
-├── tests/                  # 96 个测试函数；[web,distributed] 收集 93 个、跳过 13 个；[all] 96/96
-├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.12.1)
+├── tests/                  # 97 个测试函数；[web,distributed] 收集 94 个、跳过 13 个；[all] 97/97
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v4.0.0)
+├── .zenodo.json            # Zenodo 归档元数据草稿 (v4.0.0)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总
@@ -234,6 +237,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
+  version = {4.0.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

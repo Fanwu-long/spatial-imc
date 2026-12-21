@@ -6,7 +6,7 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.12.1-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.0.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
@@ -63,7 +63,9 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.12.0` Results (Auto-Generated From JSON)
+## 3. Verified `v4.0.0` Results (Auto-Generated From JSON)
+
+Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`).
 
 All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
@@ -213,8 +215,9 @@ spatial-imc/
 ├── experiments/            # 16 content-verified Spec Gate JSON ledgers (E01–E15)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E15)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 96 test functions; [web,distributed] collects 93, 13 skipped; [all] 96/96
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.12.1)
+├── tests/                  # 97 test functions; [web,distributed] collects 94, 13 skipped; [all] 97/97
+├── CHANGELOG.md            # Release history (v3.9.0 – v4.0.0)
+├── .zenodo.json            # Zenodo archive metadata draft (v4.0.0)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
@@ -236,6 +239,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
+  version = {4.0.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

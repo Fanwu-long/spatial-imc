@@ -3,6 +3,16 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] — 2026-12-21
+
+### Summary
+Stable citable release consolidating the reproducible measurement & negative-results study, dual-candidate evaluation protocol, and LODO-verified Sim(3) cluster re-merging engine (`E15`). See [`docs/RELEASE_NOTES_v4.0.0.md`](docs/RELEASE_NOTES_v4.0.0.md) and [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md).
+
+### Added
+- **Claim–evidence matrix & automated test** (`docs/CLAIM_EVIDENCE_MATRIX.md`, `tests/test_claim_evidence_matrix.py`): 27 headline claims verified directly against JSON pointers on every CI run.
+- **Release metadata & Zenodo draft** (`.zenodo.json`, `docs/RELEASE_NOTES_v4.0.0.md`, `pyproject.toml` / `spatial_imc.__version__` bumped to `4.0.0`).
+- **Consolidated milestones from `v3.9.1`–`v3.12.1`**: `E10` (chunked DA3 `15.76`, GLOMAP 1.2.0 `44.18`, `DA3-LARGE` 5-set `V4 36.88`), `E11` (monotone GBDT `0.9364`, rejected), `E12` (2-backend ceiling `60.53` & LODO gate `59.41`), `E13` (cross-paradigm partition CIs, 3-backend oracle `60.75`, deterministic threshold ablation `τ=0.30`), `E14` (non-IMC25 ETH3D external validity, purity `0.8947`), `E15` (verified Sim(3) cluster re-merging, LODO `58.83`, `+1.12` vs. `V4b`, `9/9` true / `0` false merges), `E08b v2` (equal-budget 3DGS pilot w/ `lpips_alex`), and `scripts/audit_claims.py` CI gate (`16/16` Spec Gate PASS).
+
 ## [3.12.1] — 2026-12-21
 
 ### Added
