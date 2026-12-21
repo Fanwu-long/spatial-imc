@@ -6,7 +6,7 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.12.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.12.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
@@ -112,7 +112,7 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 - **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router (`58.47`) paired 95% CI vs. Clean BA (`59.41`) to span zero (`[-3.50, +1.48]`).
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
 - **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
-- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), and DA3 pad-chunked (`21.05`); VGGT, MASt3R-SfM, and DA3-LARGE remain unrun locally.
+- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), DA3 pad-chunked (`21.05`), and **`DA3-LARGE` on 5 representative sets** (`V4` mean **`36.88` vs. `DA3-BASE` `24.13`, `+12.75`**, 0 errors; `church`: **`61.39`**, `stairs`: **`15.89`**, `V5` Router **`52.47` vs. `51.47`**, `V6` Oracle **`56.92` vs. `52.44`**). `VGGT` (`find_spec('vggt') is None`, `5.03 GB` ungated weight not downloaded) and `MASt3R-SfM` (`find_spec('mast3r'/'dust3r') is None`, `2.75 GB` ungated weight not downloaded) remain `skipped` due to local absence.
 
 ### E. External Validity — Non-IMC25 ETH3D Mixed Dump (`E14` · 79 Images · Metadata Only)
 
@@ -214,7 +214,7 @@ spatial-imc/
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E15)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 96 test functions; [web,distributed] collects 93, 13 skipped; [all] 96/96
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.12.0)
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.12.1)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

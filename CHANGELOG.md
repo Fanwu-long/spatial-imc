@@ -3,6 +3,14 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.12.1] — 2026-12-21
+
+### Added
+- **`DA3-LARGE` dual-candidate evaluation on 5 representative IMC25 sets (`E10` extension)** (`scripts/run_da3_large_dual.py`, `benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets`, `experiments/E10_external_baselines.json`):
+  - Downloaded `depth-anything/DA3-LARGE` (`1,643.8 MB` `model.safetensors`, ungated) and ran the exact E09 partition + dual-candidate protocol (`process_res=504`, `0` errors / `0` OOMs; greedy coordinate ascent on `dioscuri` `k=8`, exhaustive on the other 4 sets).
+  - Unanimous 5/5 gain over `DA3-BASE`: `V4` mean **`36.88` vs. `24.13` (`+12.75`)** (`ETs` `3.70→10.34`, `haiper` `25.70→54.18`, `church` **`44.01→61.39`**, `dioscuri` `36.36→42.62`, `stairs` `10.89→15.89`); `V5` Router **`52.47` vs. `51.47` (`+1.00`)**; `V6` Oracle **`56.92` vs. `52.44` (`+4.47`)** (`church` **`71.85`**).
+  - Updated `vggt` and `mast3r_sfm` `skipped` reasons to exact measured probes (`find_spec(...) is None`; `5.03 GB` / `2.75 GB` public weights not downloaded locally).
+
 ## [3.12.0] — 2026-12-21
 
 ### Added

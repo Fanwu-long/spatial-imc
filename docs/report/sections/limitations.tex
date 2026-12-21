@@ -13,7 +13,9 @@ accuracy relative to aspect-homogeneous batches.
 unpartitioned DA3 exceeds a 12\,GB laptop GPU budget and is marked \texttt{OOM}$^*$ rather than silently fallen back
 to slow CPU execution.
 \item \textbf{Scope of baselines.} E10 benchmarks GLOMAP~1.2.0~\cite{glomap} (28.12 unpruned / 28.88 pruned
-1-comp.\ / 44.18 E09-partitioned); VGGT~\cite{vggt}, MASt3R-SfM, and DA3-LARGE remain unbenchmarked (no local weights).
+1-comp.\ / 44.18 E09-partitioned) and DA3-LARGE on 5 representative sets (V4: 36.88 vs.\ DA3-BASE 24.13, +12.75;
+\texttt{church} 61.39, \texttt{stairs} 15.89; 0 errors); VGGT~\cite{vggt} and MASt3R-SfM remain unrun locally
+(packages not installed; weights 5.03\,GB / 2.75\,GB not downloaded).
 \end{itemize}
 
 \paragraph{External validity (non-IMC25, E14).}

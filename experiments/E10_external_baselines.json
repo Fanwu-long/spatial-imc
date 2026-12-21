@@ -9,7 +9,7 @@
     "benchmarks/routing_study/e09_routing_study.json is untouched by E10",
     "All evaluations use the unchanged official IMC25 metric",
     "OOM runs are recorded honestly as null with separate in-budget-only and all-with-null-as-zero macro means",
-    "Unavailable external baselines (vggt, mast3r_sfm, incomplete da3_large cache) are logged as skipped with exact reasons"
+    "Unavailable external baselines (vggt, mast3r_sfm) are logged as skipped with exact measured probe reasons; DA3-LARGE is now completed on 5 representative collections under the exact E09 dual-candidate protocol"
   ],
   "split": "All 13 IMC25 training collections (1,945 images), matching E09's exact partition for padded DA3 and partitioned GLOMAP",
   "acceptance_gate": [
@@ -45,7 +45,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e10_external_baselines.json": "50c19c1c53766b09"
+    "benchmarks/routing_study/e10_external_baselines.json": "ae3d18231c1b024d"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e10_external_baselines.json#/n_datasets",
@@ -61,7 +61,12 @@
     "glomap_unpruned_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_unpruned/macro_all_with_null_as_zero",
     "glomap_clean_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_clean/macro_all_with_null_as_zero",
     "glomap_partitioned_n_ok": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_partitioned_clean/n_ok",
-    "glomap_partitioned_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"
+    "glomap_partitioned_macro_imc25": "benchmarks/routing_study/e10_external_baselines.json#/macros/glomap_partitioned_clean/macro_all_with_null_as_zero",
+    "da3_large_n_datasets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/n_datasets",
+    "da3_large_v4_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V4_da3_large",
+    "da3_large_v5_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V5_router_da3_large",
+    "da3_large_v6_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V6_oracle_da3_large",
+    "da3_large_delta_v4_vs_base": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/delta_v4_large_vs_base"
   },
   "metrics": {
     "n_datasets": 13,
@@ -77,10 +82,16 @@
     "glomap_unpruned_macro_imc25": 28.1222,
     "glomap_clean_macro_imc25": 28.8796,
     "glomap_partitioned_n_ok": 13,
-    "glomap_partitioned_macro_imc25": 44.1822
+    "glomap_partitioned_macro_imc25": 44.1822,
+    "da3_large_n_datasets": 5,
+    "da3_large_v4_macro_5sets": 36.8834,
+    "da3_large_v5_macro_5sets": 52.4738,
+    "da3_large_v6_macro_5sets": 56.9174,
+    "da3_large_delta_v4_vs_base": 12.7488
   },
   "artifacts": [
     "scripts/run_external_baselines.py",
+    "scripts/run_da3_large_dual.py",
     "benchmarks/routing_study/e10_external_baselines.json",
     "docs/report/tables/table_e10.tex",
     "docs/report/spatial_imc_report.pdf"

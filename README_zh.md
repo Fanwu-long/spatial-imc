@@ -6,7 +6,7 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.12.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.12.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
@@ -112,7 +112,7 @@ flowchart LR
 - **图切分过碎片化伤害 BA**：`amy_gardens`（`k=20`，较未剪枝 `-12.77`）、`lizard_pond`（`k=17`，`-30.29`）和 `dioscuri`（`-4.00`）拉低了路由均值，导致 Router（`58.47`）相对 Clean BA（`59.41`）的 95% CI 跨越 0（`[-3.50, +1.48]`）。
 - **DA3 混长宽比中心裁切**：当竖图、横图和全景图同批输入时（`baalshamin`），DA3 会把全批统一中心裁切至最小尺寸（`224×336` / `168×252`），严重伤害无位姿建图与下游 3DGS（`-0.84 dB`）。
 - **单调剪枝器容量上限**：非负约束把 14 维中的 9 维压成精确 0；在三分类 13 折 LODO 基准（`19,701` 条边）上，现出厂 5 维单调逻辑回归汇总 ROC-AUC 为 `0.9447`（**95% CI `[0.9405, 0.9490]`**）、macro-dataset `0.8713`，≥30 条真负边的 3 集均值 `0.6073`。对比 14 维单调 `HistGradientBoostingClassifier`（`E11`，DB 中 7 维非零）：汇总 `0.9364`（**95% CI `[0.9296, 0.9425]`**，Δ `-0.0083 [-0.0135, -0.0041]`）、macro-dataset `0.8721`（Δ `+0.0008 [-0.0198, +0.0241]`）、`neg≥30` 仍为 `0.6073`，因此保留原模型。`deg_max_norm > 0` 仍存在保留高度数 doppelganger 节点的风险。
-- **IMC25 仅评位姿与外部基线**：Path A 上的稠密点云与法线不改变 IMC25 分数；`E08b v2`（`20,000` iters、`10` 共享视角、等预算 `init_gaussians`、`lpips_alex`）**仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用**（PSNR ≤`13.91 dB`）。`E10` 已补齐官方 GLOMAP 1.2.0（`28.12` / `28.88` / 分簇 `44.18`）、DA3 chunked（`15.76`）与 DA3 pad-chunked（`21.05`）；VGGT、MASt3R-SfM、DA3-LARGE 因本地无权重未运行。
+- **IMC25 仅评位姿与外部基线**：Path A 上的稠密点云与法线不改变 IMC25 分数；`E08b v2`（`20,000` iters、`10` 共享视角、等预算 `init_gaussians`、`lpips_alex`）**仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用**（PSNR ≤`13.91 dB`）。`E10` 已补齐官方 GLOMAP 1.2.0（`28.12` / `28.88` / 分簇 `44.18`）、DA3 chunked（`15.76`）、DA3 pad-chunked（`21.05`）及 **5 代表集 `DA3-LARGE` 双候选实测**（`V4` 均值 **`36.88` vs `DA3-BASE` `24.13`, `+12.75`**，`0` 报错；`church` **`61.39`**、`stairs` **`15.89`**，`V5` **`52.47` vs `51.47`**、`V6` **`56.92` vs `52.44`**）。`VGGT`（未安装包，`5.03 GB` 未下载）与 `MASt3R-SfM`（未安装包，`2.75 GB` 未下载）按实测状态保持 `skipped`。
 
 ### E. 外部效度验证 — 非 IMC25 混合相册（`E14` · ETH3D 79 图 · 仅发布元数据）
 
@@ -212,7 +212,7 @@ spatial-imc/
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E15)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
 ├── tests/                  # 96 个测试函数；[web,distributed] 收集 93 个、跳过 13 个；[all] 96/96
-├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.12.0)
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.12.1)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总

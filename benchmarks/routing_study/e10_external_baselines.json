@@ -44,16 +44,16 @@
       "reason": null
     },
     "da3_large_partitioned": {
-      "status": "skipped",
-      "reason": "models--depth-anything--DA3-LARGE directory exists in HF_HOME but contains no weight files (.safetensors/.bin/.pt); offline mode enabled"
+      "status": "completed",
+      "reason": null
     },
     "vggt": {
       "status": "skipped",
-      "reason": "vggt package and ~5 GB facebook/VGGT-1B weights not installed locally; skipped under tight host virtual memory"
+      "reason": "Measured probe: importlib.util.find_spec('vggt') is None (package not installed) and facebook/VGGT-1B model.safetensors (5.03 GB, public/ungated on HF) is not downloaded locally."
     },
     "mast3r_sfm": {
       "status": "skipped",
-      "reason": "mast3r / dust3r packages and pretrained weights not installed locally; skipped under tight host virtual memory"
+      "reason": "Measured probe: importlib.util.find_spec('mast3r') and find_spec('dust3r') are None (packages not installed) and naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric model.safetensors (2.75 GB, public/ungated on HF) is not downloaded locally."
     }
   },
   "macros": {
@@ -1764,6 +1764,382 @@
         "registered": 0,
         "failed_clusters": 1,
         "elapsed_s": 9.16
+      }
+    }
+  },
+  "da3_large_dual_candidate_5sets": {
+    "model_id": "depth-anything/DA3-LARGE",
+    "protocol": "dual_candidate_same_e09_partition",
+    "process_res": 504,
+    "n_datasets": 5,
+    "datasets": [
+      "ETs",
+      "imc2023_haiper",
+      "imc2023_theather_imc2024_church",
+      "imc2024_dioscuri_baalshamin",
+      "stairs"
+    ],
+    "macros": {
+      "V2_clean_ba_ref": 50.1035,
+      "V4_da3_base_ref": 24.1346,
+      "V4_da3_large": 36.8834,
+      "delta_v4_large_vs_base": 12.7488,
+      "V5_router_da3_base_ref": 51.4744,
+      "V5_router_da3_large": 52.4738,
+      "delta_v5_large_vs_base": 0.9994,
+      "V6_oracle_da3_base_ref": 52.4443,
+      "V6_oracle_da3_large": 56.9174,
+      "delta_v6_large_vs_base": 4.4731
+    },
+    "total_cluster_errors": 0,
+    "per_dataset": {
+      "ETs": {
+        "n_images": 22,
+        "n_clusters": 1,
+        "n_cluster_errors": 0,
+        "da3_large_s": 22.32,
+        "wall_seconds": 22.67,
+        "V4_da3_large_partitioned": {
+          "imc25": 10.3448,
+          "maa": 5.77,
+          "clusterness": 50.0
+        },
+        "V5_router_da3_large": {
+          "imc25": 63.1579,
+          "maa": 46.15,
+          "clusterness": 100.0
+        },
+        "V6_oracle_da3_large": {
+          "imc25": 63.1579,
+          "maa": 46.15,
+          "clusterness": 100.0
+        },
+        "e09_da3_base_ref": {
+          "V2_clean_ba": 63.1579,
+          "V4_always_fm": 3.7037,
+          "V5_router": 63.1579,
+          "V6_oracle": 63.1579
+        },
+        "delta_v4_large_vs_base": 6.6411,
+        "delta_v5_large_vs_base": 0.0,
+        "delta_v6_large_vs_base": 0.0,
+        "oracle_mode": "exhaustive",
+        "oracle_choices": [
+          "ba"
+        ],
+        "clusters": [
+          {
+            "cluster": 0,
+            "size": 19,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 1201,
+            "rule_choice": "ba",
+            "mean_confidence": 1.0606,
+            "peak_vram_gb": 4.299,
+            "elapsed_s": 22.32,
+            "error": null
+          }
+        ]
+      },
+      "imc2023_haiper": {
+        "n_images": 54,
+        "n_clusters": 2,
+        "n_cluster_errors": 0,
+        "da3_large_s": 34.66,
+        "wall_seconds": 41.78,
+        "V4_da3_large_partitioned": {
+          "imc25": 54.1753,
+          "maa": 47.22,
+          "clusterness": 63.53
+        },
+        "V5_router_da3_large": {
+          "imc25": 57.7382,
+          "maa": 52.22,
+          "clusterness": 64.56
+        },
+        "V6_oracle_da3_large": {
+          "imc25": 61.1212,
+          "maa": 58.89,
+          "clusterness": 63.53
+        },
+        "e09_da3_base_ref": {
+          "V2_clean_ba": 57.7382,
+          "V4_always_fm": 25.7037,
+          "V5_router": 57.7382,
+          "V6_oracle": 57.7382
+        },
+        "delta_v4_large_vs_base": 28.4716,
+        "delta_v5_large_vs_base": 0.0,
+        "delta_v6_large_vs_base": 3.383,
+        "oracle_mode": "exhaustive",
+        "oracle_choices": [
+          "da3",
+          "ba"
+        ],
+        "clusters": [
+          {
+            "cluster": 0,
+            "size": 31,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 1874,
+            "rule_choice": "ba",
+            "mean_confidence": 6.9547,
+            "peak_vram_gb": 6.041,
+            "elapsed_s": 22.65,
+            "error": null
+          },
+          {
+            "cluster": 1,
+            "size": 23,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 4450,
+            "rule_choice": "ba",
+            "mean_confidence": 4.8392,
+            "peak_vram_gb": 5.518,
+            "elapsed_s": 12.01,
+            "error": null
+          }
+        ]
+      },
+      "imc2023_theather_imc2024_church": {
+        "n_images": 76,
+        "n_clusters": 2,
+        "n_cluster_errors": 0,
+        "da3_large_s": 33.21,
+        "wall_seconds": 88.2,
+        "V4_da3_large_partitioned": {
+          "imc25": 61.3861,
+          "maa": 44.29,
+          "clusterness": 100.0
+        },
+        "V5_router_da3_large": {
+          "imc25": 53.0184,
+          "maa": 36.07,
+          "clusterness": 100.0
+        },
+        "V6_oracle_da3_large": {
+          "imc25": 71.8535,
+          "maa": 56.07,
+          "clusterness": 100.0
+        },
+        "e09_da3_base_ref": {
+          "V2_clean_ba": 53.0184,
+          "V4_always_fm": 44.0111,
+          "V5_router": 53.0184,
+          "V6_oracle": 57.868
+        },
+        "delta_v4_large_vs_base": 17.375,
+        "delta_v5_large_vs_base": 0.0,
+        "delta_v6_large_vs_base": 13.9855,
+        "oracle_mode": "exhaustive",
+        "oracle_choices": [
+          "da3",
+          "ba"
+        ],
+        "clusters": [
+          {
+            "cluster": 0,
+            "size": 50,
+            "ba_reg_ratio": 0.94,
+            "ba_best_model_pts": 7412,
+            "rule_choice": "ba",
+            "mean_confidence": 5.4226,
+            "peak_vram_gb": 5.863,
+            "elapsed_s": 22.12,
+            "error": null
+          },
+          {
+            "cluster": 1,
+            "size": 25,
+            "ba_reg_ratio": 0.96,
+            "ba_best_model_pts": 2448,
+            "rule_choice": "ba",
+            "mean_confidence": 2.163,
+            "peak_vram_gb": 5.667,
+            "elapsed_s": 11.09,
+            "error": null
+          }
+        ]
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "n_images": 138,
+        "n_clusters": 8,
+        "n_cluster_errors": 0,
+        "da3_large_s": 33.23,
+        "wall_seconds": 251.71,
+        "V4_da3_large_partitioned": {
+          "imc25": 42.623,
+          "maa": 27.08,
+          "clusterness": 100.0
+        },
+        "V5_router_da3_large": {
+          "imc25": 72.5664,
+          "maa": 56.94,
+          "clusterness": 100.0
+        },
+        "V6_oracle_da3_large": {
+          "imc25": 72.5664,
+          "maa": 56.94,
+          "clusterness": 100.0
+        },
+        "e09_da3_base_ref": {
+          "V2_clean_ba": 75.5043,
+          "V4_always_fm": 36.3636,
+          "V5_router": 72.5664,
+          "V6_oracle": 72.5664
+        },
+        "delta_v4_large_vs_base": 6.2594,
+        "delta_v5_large_vs_base": 0.0,
+        "delta_v6_large_vs_base": 0.0,
+        "oracle_mode": "greedy_coordinate_ascent",
+        "oracle_choices": [
+          "ba",
+          "ba",
+          "ba",
+          "ba",
+          "ba",
+          "ba",
+          "ba",
+          "da3"
+        ],
+        "clusters": [
+          {
+            "cluster": 0,
+            "size": 49,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 6552,
+            "rule_choice": "ba",
+            "mean_confidence": 5.365,
+            "peak_vram_gb": 3.809,
+            "elapsed_s": 9.36,
+            "error": null
+          },
+          {
+            "cluster": 1,
+            "size": 29,
+            "ba_reg_ratio": 0.8621,
+            "ba_best_model_pts": 4265,
+            "rule_choice": "ba",
+            "mean_confidence": 1.036,
+            "peak_vram_gb": 4.255,
+            "elapsed_s": 9.12,
+            "error": null
+          },
+          {
+            "cluster": 2,
+            "size": 16,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 2322,
+            "rule_choice": "ba",
+            "mean_confidence": 1.6025,
+            "peak_vram_gb": 4.697,
+            "elapsed_s": 6.2,
+            "error": null
+          },
+          {
+            "cluster": 3,
+            "size": 15,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 3377,
+            "rule_choice": "ba",
+            "mean_confidence": 5.6947,
+            "peak_vram_gb": 3.763,
+            "elapsed_s": 3.65,
+            "error": null
+          },
+          {
+            "cluster": 4,
+            "size": 9,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 1655,
+            "rule_choice": "ba",
+            "mean_confidence": 3.6432,
+            "peak_vram_gb": 3.311,
+            "elapsed_s": 1.96,
+            "error": null
+          },
+          {
+            "cluster": 5,
+            "size": 5,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 851,
+            "rule_choice": "ba",
+            "mean_confidence": 10.4812,
+            "peak_vram_gb": 2.618,
+            "elapsed_s": 1.02,
+            "error": null
+          },
+          {
+            "cluster": 6,
+            "size": 3,
+            "ba_reg_ratio": 1.0,
+            "ba_best_model_pts": 4265,
+            "rule_choice": "ba",
+            "mean_confidence": 3.3845,
+            "peak_vram_gb": 2.569,
+            "elapsed_s": 1.08,
+            "error": null
+          },
+          {
+            "cluster": 7,
+            "size": 3,
+            "ba_reg_ratio": 0.0,
+            "ba_best_model_pts": 90,
+            "rule_choice": "da3",
+            "mean_confidence": 3.9026,
+            "peak_vram_gb": 2.406,
+            "elapsed_s": 0.84,
+            "error": null
+          }
+        ]
+      },
+      "stairs": {
+        "n_images": 51,
+        "n_clusters": 1,
+        "n_cluster_errors": 0,
+        "da3_large_s": 26.74,
+        "wall_seconds": 27.44,
+        "V4_da3_large_partitioned": {
+          "imc25": 15.8879,
+          "maa": 9.44,
+          "clusterness": 50.0
+        },
+        "V5_router_da3_large": {
+          "imc25": 15.8879,
+          "maa": 9.44,
+          "clusterness": 50.0
+        },
+        "V6_oracle_da3_large": {
+          "imc25": 15.8879,
+          "maa": 9.44,
+          "clusterness": 50.0
+        },
+        "e09_da3_base_ref": {
+          "V2_clean_ba": 1.0989,
+          "V4_always_fm": 10.8911,
+          "V5_router": 10.8911,
+          "V6_oracle": 10.8911
+        },
+        "delta_v4_large_vs_base": 4.9968,
+        "delta_v5_large_vs_base": 4.9968,
+        "delta_v6_large_vs_base": 4.9968,
+        "oracle_mode": "exhaustive",
+        "oracle_choices": [
+          "da3"
+        ],
+        "clusters": [
+          {
+            "cluster": 0,
+            "size": 39,
+            "ba_reg_ratio": 0.3077,
+            "ba_best_model_pts": 436,
+            "rule_choice": "da3",
+            "mean_confidence": 1.2443,
+            "peak_vram_gb": 6.924,
+            "elapsed_s": 26.74,
+            "error": null
+          }
+        ]
       }
     }
   }
