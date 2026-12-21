@@ -1,7 +1,7 @@
 {
   "title": "Spatial-IMC: When to Trust Bundle Adjustment? Topology-Aware Routing, Dual-Candidate Evaluation, and Verified Sim(3) Re-Merging for Multi-Scene Photo Collections",
   "upload_type": "software",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "publication_date": "2026-12-21",
   "description": "A reproducible measurement study, dual-candidate evaluation protocol, and production reconstruction engine comparing incremental SfM (COLMAP BA), global SfM (GLOMAP 1.2.0), and feed-forward 3D foundation models (Depth Anything 3 BASE/LARGE) across 13 IMC25 multi-scene collections (1,945 images) plus non-IMC25 ETH3D external validity (E14) and LODO-verified 3D-3D RANSAC Sim(3) cluster re-merging (E15). Includes 16 SHA-256 and JSON-pointer verified Spec Gate ledgers, automated claim-to-JSON CI auditing, and a 6-page technical report.",
   "creators": [

@@ -3,13 +3,19 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] (post-`v4.0.0` hygiene & full 13-set `DA3-LARGE`)
+## [4.1.0] — 2026-12-21
 
 ### Added
-- **Full 13-dataset `DA3-LARGE` evaluation (`E10` extension)** (`scripts/run_da3_large_all13.py`, `benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned`): `V4` `23.06 → 34.24` (`+11.18 [+6.88, +15.86]`, `12/13` improved, `0` errors), `V5` Router `58.47 → 58.85` (`+0.38 [0.00, +1.15]`; vs. `V2` `-0.56 [-3.41, +2.78]`).
-- **Resource-matched DA3 contrast (`E13`)**: added `partition_unlocks_da3_resource_matched` (`V4 − da3_chunked_unpartitioned` = **`+7.31 [+2.00, +13.35]`**, `9/3`, `1` tie); demoted `V4 − V3` (`+18.29`) and `E10 − V3` (`+10.98`) to end-to-end feasibility footnotes; moved `dioscuri` `451.24×` solver-stall anomaly into `excluded_anomaly`.
-- **Docker static contract tests & Ruff `E9,F` cleanup**: added `tests/test_docker_config.py`, `[tool.ruff.lint]` (`select = ["E9", "F"]`), cleared all `45` Ruff `E9,F` issues (`0` remaining).
-- **Strengthened `scripts/audit_claims.py` & regression tests**: banned stale version/count/phrasing regexes (`v3.9.0`–`v3.9.5`, `14/14`, `12/12`, `93 test functions`, `83 tests`, `451.24`, `method win`), added 8-way version parity (`README`/`README_zh`/`CHANGELOG`/`pyproject`/`.zenodo.json`/BibTeX `CITATION`/report title), spec-gate badge parity, and test-count parity; verified with regression injection tests in `tests/test_claim_evidence_matrix.py`.
+- **Cross-BA-model Sim(3) pose-frame fusion & edge-rescue study (`E16`, honest `rejected` LODO negative result)** (`spatial_imc/graph_ml/cluster_merge.py`, `scripts/run_e16_cross_model_merge.py`, `tests/test_cluster_merge.py`, `benchmarks/routing_study/e16_cross_model_merge.json`, `experiments/E16_cross_model_merge.json`):
+  - Extended `cluster_merge.py` with `ransac_sim3_fit`, `invert_sim3`, `compose_sim3`, `transform_w2c_pose_by_sim3`, and `align_submodels_sim3` (exact pose-equivariance verified by unit tests).
+  - Fixed `'0'` vs `'ba_model_0'` sub-model key mismatch caught by diagnostic ablation (prevented a false `0.00` result!).
+  - **In-sample Sim(3) works geometrically**: `(tau_cross=0.50, m_cross=3)` lifts `imc2023_heritage` (`55.02 → 61.52`, **`+6.50`**) and `imc2024_lizard_pond` (`38.89 → 40.91`, **`+2.03`**) to macro **`59.4869`** (**`+0.6558`** vs. `E15 58.8311`, **`+0.0787`** vs. Clean BA `V2 59.4082`, `0` false merges); ablation *without* Sim(3) pose transform stays at `58.8311` (`+0.0000`).
+  - **Strict 13-fold LODO collapses to `58.8311` (`+0.0000` vs. `E15`, `decision: rejected`)**: `11/13` folds choose `(0.50, 3)`, but holding out `heritage` (`m=3`) shifts `m_cross → 5` and holding out `lizard_pond` (`τ=0.50`) shifts `tau_cross → 0.70`, missing the other's sole positive signal. Track B cross-model edge rescue on `amy_gardens` (`46` vs. `35` dropped edges) stays at `19.89` (`+0.00` vs. `E15`, `+4.21` vs. `V2`).
+  - Spec Gate upgraded to **`17/17` (`E01`–`E16`)** (`E16` recorded honestly as `decision: rejected`).
+- **Consolidated `v4.0.1` hygiene & full 13-set `DA3-LARGE`**:
+  - Full 13-dataset `DA3-LARGE` evaluation (`E10` extension, `scripts/run_da3_large_all13.py`): `V4` `23.06 → 34.24` (`+11.18 [+6.88, +15.86]`, `12/13` improved, `0` errors), `V5` Router `58.47 → 58.85` (`+0.38 [0.00, +1.15]`; vs. `V2` `-0.56 [-3.41, +2.78]`).
+  - Resource-matched DA3 contrast (`E13`): `V4 − da3_chunked_unpartitioned` = **`+7.31 [+2.00, +13.35]`** (`9/3`, `1` tie); demoted `V4 − V3` (`+18.29`) and `E10 − V3` (`+10.98`) to end-to-end feasibility footnotes; moved `dioscuri` `451.24×` solver-stall anomaly into `excluded_anomaly`.
+  - Docker static contract tests (`tests/test_docker_config.py`), Ruff `E9,F` cleanup (`45 → 0`), and strengthened `scripts/audit_claims.py` regex/parity gates.
 
 ## [4.0.0] — 2026-12-21
 

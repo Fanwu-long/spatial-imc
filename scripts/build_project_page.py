@@ -281,7 +281,10 @@ def _e10_e12_e13_tables(e09: dict, e10: dict | None, e12: dict | None, e13: dict
             f'(<b>{e15["lodo_vs_v4b_delta_mean"]:+.2f}</b>, {ma["true_same_gt_merged"]}/{ma["total_merged_pairs_lodo"]} true merges, '
             f'{ma["false_diff_gt_merged"]} false, all same-BA-model fragments). On the 5 most-fragmented collections, '
             f'rescued Clean BA averages <b>{e15["fragmented_5_mean_delta_vs_v2_clean_ba"]:+.2f}</b> vs. V2 '
-            f'(driven by <code>amy_gardens</code> +4.21; <code>lizard_pond</code> &minus;0.18; 3/5 unchanged (0.00)).</p></div>'
+            f'(driven by <code>amy_gardens</code> +4.21; <code>lizard_pond</code> &minus;0.18; 3/5 unchanged (0.00)). '
+            'Extending to cross-BA-model Sim(3) pose fusion (<code>E16</code>, rejected): in-sample (0.50, 3) lifts '
+            '<code>heritage</code> (+6.50) and <code>lizard_pond</code> (+2.03) to <b>59.49</b> (ablation w/o Sim(3) stays 58.83; 0 false merges), '
+            'but strict 13-fold LODO collapses to <b>58.83</b> (+0.00 vs. E15).</p></div>'
             '<div class="tbl-wrap"><table><thead><tr><th>Collection</th><th>k</th><th>V4b</th>'
             '<th>Merge<sub>LODO</sub> (&Delta;)</th><th>V2</th><th>Rescued BA (&Delta;V2)</th></tr></thead>'
             f'<tbody>{"".join(m_rows)}</tbody></table></div>'
@@ -423,7 +426,7 @@ def build(
 {_gsplat_v2_block(e08b)}
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>16/16</code> ledgers, <code>E01&ndash;E15</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
+<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>17/17</code> ledgers, <code>E01&ndash;E16</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[all]"
@@ -441,7 +444,7 @@ python scripts/make_report_figures.py       # regenerate every figure and table<
               Multi-Scene Photo Collections}},
   author  = {{Long, Fanwu}},
   year    = {{2026}},
-  version = {{4.0.0}},
+  version = {{4.1.0}},
   url     = {{https://github.com/Fanwu-long/spatial-imc}}
 }}</code></pre></section>
 </main>

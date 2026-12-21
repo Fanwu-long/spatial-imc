@@ -1,0 +1,62 @@
+{
+  "id": "E16_cross_model_merge",
+  "date": "2026-12-21",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Extending E15 with explicit 3D-3D RANSAC Umeyama Sim(3) pose-frame transformation across distinct COLMAP BA sub-models (Track A) and cross-model edge-rescue BA re-runs (Track B) lifts 13-fold LODO macro IMC25 above E15 (58.8311) and Clean BA V2 (59.4082) with zero false merges.",
+  "single_change": "Add scripts/run_e16_cross_model_merge.py extending spatial_imc/graph_ml/cluster_merge.py with dual-regime (same-model fixed from E15, cross-model LODO) Sim(3) spanning-forest pose-frame fusion and nosim3 ablation.",
+  "invariants": [
+    "Existing benchmarks (e09, e10, e12, e13, e14, e15) are untouched and read-only",
+    "Same-BA-model threshold stays fixed at E15 (tau=0.65, min_inliers=80)",
+    "Cross-model threshold (tau_cross, m_cross) is selected strictly via 13-fold LODO with conservative tie-breaking",
+    "All evaluations use the unmodified official IMC25 metric.py",
+    "Model IDs are normalized ('0' -> 'ba_model_0') so cross-model edges match extracted BA sub-model keys"
+  ],
+  "split": "All 13 IMC25 collections (1,945 images), strict 13-fold LODO over (tau_cross in {0.40..1.01}, m_cross in {3..20})",
+  "acceptance_gate": [
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "track_a_lodo_sim3",
+      "op": ">",
+      "value": 58.8311
+    },
+    {
+      "metric": "cross_false_merges",
+      "op": "==",
+      "value": 0
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e16_cross_model_merge.json": "1a66283b86e924a3"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/routing_study/e16_cross_model_merge.json#/n_datasets",
+    "track_a_in_sample_sim3": "benchmarks/routing_study/e16_cross_model_merge.json#/macros/E16_track_a_in_sample_sim3",
+    "track_a_in_sample_nosim3": "benchmarks/routing_study/e16_cross_model_merge.json#/macros/E16_track_a_in_sample_nosim3",
+    "track_a_lodo_sim3": "benchmarks/routing_study/e16_cross_model_merge.json#/macros/E16_track_a_lodo_sim3",
+    "track_a_lodo_vs_e15": "benchmarks/routing_study/e16_cross_model_merge.json#/track_a_lodo_vs_e15_delta_mean",
+    "track_a_lodo_vs_v2": "benchmarks/routing_study/e16_cross_model_merge.json#/track_a_lodo_vs_v2_delta_mean",
+    "cross_true_merges": "benchmarks/routing_study/e16_cross_model_merge.json#/cross_model_merge_audit/true_same_gt_merged",
+    "cross_false_merges": "benchmarks/routing_study/e16_cross_model_merge.json#/cross_model_merge_audit/false_diff_gt_merged"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "track_a_in_sample_sim3": 59.4869,
+    "track_a_in_sample_nosim3": 58.8311,
+    "track_a_lodo_sim3": 58.8311,
+    "track_a_lodo_vs_e15": 0.0,
+    "track_a_lodo_vs_v2": -0.5771,
+    "cross_true_merges": 3,
+    "cross_false_merges": 0
+  },
+  "notes": "Honest rejected negative result under strict LODO: in-sample (tau_cross=0.50, m_cross=3) lifts heritage (+6.50) and lizard_pond (+2.03) to 59.4869 > V2 (59.4082) with nosim3=58.8311 and 0 false merges, proving Sim(3) pose alignment works geometrically. However, 13-fold LODO collapses to 58.8311 (+0.00 vs E15) because heritage (m=3) and lizard_pond (tau=0.50) are the only two positive collections; holding either out causes conservative tie-breaking to miss the other.",
+  "artifacts": [
+    "spatial_imc/graph_ml/cluster_merge.py",
+    "scripts/run_e16_cross_model_merge.py",
+    "benchmarks/routing_study/e16_cross_model_merge.json"
+  ]
+}

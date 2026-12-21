@@ -44,6 +44,10 @@ class ClusterPairSim3Evidence:
     same_ba_model: bool
     n_shared_images: int = 0
     edge_keys: tuple[tuple[str, str], ...] = ()
+    rot: np.ndarray | None = None
+    trans: np.ndarray | None = None
+    model_i: str | None = None
+    model_j: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -73,7 +77,7 @@ class ClusterMergeResult:
     n_clusters_after: int
 
 
-def ransac_sim3_verify(
+def ransac_sim3_fit(
     src_pts: np.ndarray,
     dst_pts: np.ndarray,
     *,
@@ -82,18 +86,17 @@ def ransac_sim3_verify(
     seed: int = 42,
     min_scale: float = 0.05,
     max_scale: float = 20.0,
-) -> tuple[int, float, float | None, float | None]:
-    """Deterministic RANSAC Umeyama Sim(3) verification on 3D-3D point pairs ``(src, dst)``.
+) -> tuple[int, float, float | None, float | None, np.ndarray | None, np.ndarray | None]:
+    """Deterministic RANSAC Umeyama Sim(3) fit mapping ``src_pts`` into ``dst_pts`` frame.
 
-    Returns ``(n_inliers, inlier_ratio, rmse_norm, scale)``. Residuals are normalized by
-    the robust radius of ``dst_pts`` (median distance to centroid, floored at ``1e-6``) so
-    the threshold is invariant to arbitrary SfM global scale.
+    Returns ``(n_inliers, inlier_ratio, rmse_norm, scale, R, t)`` such that
+    ``dst ~= scale * (R @ src.T).T + t``.
     """
     src = np.asarray(src_pts, dtype=np.float64)
     dst = np.asarray(dst_pts, dtype=np.float64)
     n = len(src)
     if n < 3 or len(dst) != n:
-        return 0, 0.0, None, None
+        return 0, 0.0, None, None, None, None
 
     center = np.median(dst, axis=0)
     radii = np.linalg.norm(dst - center, axis=1)
@@ -106,7 +109,7 @@ def ransac_sim3_verify(
         inl = raw_err <= max(tol, 1e-4 * dst_scale)
         ni = int(np.sum(inl))
         rmse = float(np.sqrt(np.mean(raw_err[inl] ** 2)) / dst_scale) if ni > 0 else 0.0
-        return ni, float(ni) / float(n), rmse, 1.0
+        return ni, float(ni) / float(n), rmse, 1.0, np.eye(3, dtype=np.float64), np.zeros(3, dtype=np.float64)
 
     # Cap correspondence count deterministically for speed on huge clusters
     if n > 2000:
@@ -121,10 +124,11 @@ def ransac_sim3_verify(
     best_mask: np.ndarray | None = None
     best_count = 0
     best_scale = 1.0
+    best_rot: np.ndarray | None = None
+    best_trans: np.ndarray | None = None
 
     for _ in range(max_iters):
         sample = rng.choice(nf, size=3, replace=False)
-        # Degenerate check on collinear/coincident triple
         p = src_fit[sample]
         if np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) < 1e-9:
             continue
@@ -142,23 +146,142 @@ def ransac_sim3_verify(
             best_count = cnt
             best_mask = mask
             best_scale = float(scale)
+            best_rot = rot
+            best_trans = trans
 
     if best_mask is None or best_count < 3:
-        return 0, 0.0, None, None
+        return 0, 0.0, None, None, None, None
 
-    # Refit once on all inliers of the best hypothesis
     try:
         scale, rot, trans = umeyama_sim3_align(src_fit[best_mask], dst_fit[best_mask])
     except Exception:
-        return best_count, float(best_count) / float(nf), None, best_scale
+        return best_count, float(best_count) / float(nf), None, best_scale, best_rot, best_trans
     if not np.isfinite(scale) or scale < min_scale or scale > max_scale:
-        return 0, 0.0, None, None
+        return 0, 0.0, None, None, None, None
     pred_all = (scale * (rot @ src.T)).T + trans
     err_all = np.linalg.norm(pred_all - dst, axis=1)
     inl_all = err_all <= tol
     n_inl = int(np.sum(inl_all))
     rmse_norm = float(np.sqrt(np.mean(err_all[inl_all] ** 2)) / dst_scale) if n_inl > 0 else None
-    return n_inl, float(n_inl) / float(n), rmse_norm, float(scale)
+    return (
+        n_inl,
+        float(n_inl) / float(n),
+        rmse_norm,
+        float(scale),
+        np.asarray(rot, dtype=np.float64),
+        np.asarray(trans, dtype=np.float64),
+    )
+
+
+def ransac_sim3_verify(
+    src_pts: np.ndarray,
+    dst_pts: np.ndarray,
+    *,
+    rel_tol: float = 0.08,
+    max_iters: int = 250,
+    seed: int = 42,
+    min_scale: float = 0.05,
+    max_scale: float = 20.0,
+) -> tuple[int, float, float | None, float | None]:
+    """Deterministic RANSAC Umeyama Sim(3) verification on 3D-3D point pairs ``(src, dst)``.
+
+    Returns ``(n_inliers, inlier_ratio, rmse_norm, scale)``.
+    """
+    n_inl, ratio, rmse_n, scale, _, _ = ransac_sim3_fit(
+        src_pts,
+        dst_pts,
+        rel_tol=rel_tol,
+        max_iters=max_iters,
+        seed=seed,
+        min_scale=min_scale,
+        max_scale=max_scale,
+    )
+    return n_inl, ratio, rmse_n, scale
+
+
+def invert_sim3(
+    scale: float,
+    rot: np.ndarray,
+    trans: np.ndarray,
+) -> tuple[float, np.ndarray, np.ndarray]:
+    """Return the exact inverse Sim(3) transform ``(s_inv, R_inv, t_inv)``."""
+    s_inv = 1.0 / float(scale)
+    r_inv = np.asarray(rot, dtype=np.float64).T
+    t_inv = -s_inv * (r_inv @ np.asarray(trans, dtype=np.float64))
+    return s_inv, r_inv, t_inv
+
+
+def compose_sim3(
+    outer: tuple[float, np.ndarray, np.ndarray],
+    inner: tuple[float, np.ndarray, np.ndarray],
+) -> tuple[float, np.ndarray, np.ndarray]:
+    """Compose ``outer(inner(X))`` for two Sim(3) transforms ``(s, R, t)``."""
+    s2, r2, t2 = outer
+    s1, r1, t1 = inner
+    return float(s2) * float(s1), r2 @ r1, float(s2) * (r2 @ t1) + t2
+
+
+def transform_w2c_pose_by_sim3(
+    r_w2c: np.ndarray,
+    t_w2c: np.ndarray,
+    scale: float,
+    rot_sim: np.ndarray,
+    trans_sim: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Transform a COLMAP world-to-camera pose ``(R_w2c, t_w2c)`` under ``X' = s R_sim X + t_sim``."""
+    r = np.asarray(r_w2c, dtype=np.float64)
+    t = np.asarray(t_w2c, dtype=np.float64).reshape(3)
+    rs = np.asarray(rot_sim, dtype=np.float64)
+    ts = np.asarray(trans_sim, dtype=np.float64).reshape(3)
+    cam_center = -r.T @ t
+    cam_center_new = float(scale) * (rs @ cam_center) + ts
+    r_new = r @ rs.T
+    t_new = -r_new @ cam_center_new
+    return r_new, t_new
+
+
+def align_submodels_sim3(
+    model_sizes: Mapping[str, int],
+    edges: Sequence[tuple[str, str, int, float, np.ndarray, np.ndarray]],
+) -> dict[str, tuple[float, np.ndarray, np.ndarray]]:
+    """Compute Sim(3) transforms mapping sub-models into the largest model's frame.
+
+    Each edge is ``(src_model, dst_model, n_inliers, scale, R, t)`` mapping ``src -> dst``.
+    Uses a deterministic maximum-weight spanning forest rooted at the largest model per component.
+    """
+    nodes = set(model_sizes.keys())
+    adj: dict[str, list[tuple[int, str, tuple[float, np.ndarray, np.ndarray]]]] = {}
+    for m_src, m_dst, w, scale, rot, trans in edges:
+        if m_src == m_dst:
+            continue
+        nodes.add(m_src)
+        nodes.add(m_dst)
+        tf = (float(scale), np.asarray(rot, dtype=np.float64), np.asarray(trans, dtype=np.float64))
+        adj.setdefault(m_src, []).append((int(w), m_dst, tf))
+        adj.setdefault(m_dst, []).append((int(w), m_src, invert_sim3(*tf)))
+
+    # Order roots largest-first (lexicographic tie-break)
+    ordered = sorted(nodes, key=lambda m: (-int(model_sizes.get(m, 0)), m))
+    transforms: dict[str, tuple[float, np.ndarray, np.ndarray]] = {}
+    import heapq
+
+    for root in ordered:
+        if root in transforms:
+            continue
+        transforms[root] = (1.0, np.eye(3, dtype=np.float64), np.zeros(3, dtype=np.float64))
+        heap: list[tuple[int, str, str, tuple[float, np.ndarray, np.ndarray]]] = []
+        for w, nxt, tf in adj.get(root, []):
+            # tf maps root -> nxt; we want nxt -> root
+            heapq.heappush(heap, (-w, nxt, root, invert_sim3(*tf)))
+        while heap:
+            _nw, node, parent, tf_node_to_parent = heapq.heappop(heap)
+            if node in transforms:
+                continue
+            transforms[node] = compose_sim3(transforms[parent], tf_node_to_parent)
+            for w, nxt, tf in adj.get(node, []):
+                if nxt not in transforms:
+                    heapq.heappush(heap, (-w, nxt, node, invert_sim3(*tf)))
+    return transforms
 
 
 def load_cross_cluster_matches(
@@ -275,14 +398,16 @@ def compute_cluster_pair_evidence(
                     src_list.append(p0)
                     dst_list.append(p1)
         same_model = bool(models_i and models_j and len(models_i & models_j) > 0)
+        top_mi = sorted(models_i)[0] if len(models_i) == 1 else (sorted(models_i & models_j)[0] if same_model else (sorted(models_i)[0] if models_i else None))
+        top_mj = sorted(models_j)[0] if len(models_j) == 1 else (sorted(models_i & models_j)[0] if same_model else (sorted(models_j)[0] if models_j else None))
         if len(src_list) >= 3:
             src_arr = np.asarray(src_list, dtype=np.float64)
             dst_arr = np.asarray(dst_list, dtype=np.float64)
-            n_inl, ratio, rmse_n, scale = ransac_sim3_verify(
+            n_inl, ratio, rmse_n, scale, rot, trans = ransac_sim3_fit(
                 src_arr, dst_arr, rel_tol=rel_tol, max_iters=max_iters, seed=seed + ci * 997 + cj
             )
         else:
-            n_inl, ratio, rmse_n, scale = 0, 0.0, None, None
+            n_inl, ratio, rmse_n, scale, rot, trans = 0, 0.0, None, None, None, None
         evidences.append(
             ClusterPairSim3Evidence(
                 cluster_i=ci,
@@ -296,6 +421,10 @@ def compute_cluster_pair_evidence(
                 same_ba_model=same_model,
                 n_shared_images=shared_counts.get((ci, cj), 0),
                 edge_keys=tuple(sorted(set(ekeys))),
+                rot=rot,
+                trans=trans,
+                model_i=top_mi,
+                model_j=top_mj,
             )
         )
     return evidences

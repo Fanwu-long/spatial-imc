@@ -7,8 +7,13 @@ import numpy as np
 
 from spatial_imc.graph_ml.cluster_merge import (
     ClusterPairSim3Evidence,
+    align_submodels_sim3,
+    compose_sim3,
+    invert_sim3,
     merge_clusters_with_sim3,
+    ransac_sim3_fit,
     ransac_sim3_verify,
+    transform_w2c_pose_by_sim3,
 )
 
 
@@ -53,6 +58,45 @@ class TestClusterMerge(unittest.TestCase):
         self.assertEqual(res.merged_pairs, [(0, 1)])
         self.assertEqual(res.rescued_edges, {("b", "c")})
         self.assertEqual(res.merged_clusters[0], ["a", "b", "c", "d"])
+
+    def test_sim3_pose_transform_and_submodel_forest(self) -> None:
+        rng = np.random.default_rng(19)
+        src = rng.uniform(-4.0, 4.0, size=(30, 3))
+        rot_sim = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+        trans_sim = np.array([2.5, -1.0, 0.7])
+        scale = 1.8
+        dst = (scale * (rot_sim @ src.T)).T + trans_sim
+        n_inl, ratio, _, s_est, r_est, t_est = ransac_sim3_fit(src, dst, rel_tol=0.05, seed=42)
+        self.assertEqual(n_inl, 30)
+        self.assertAlmostEqual(ratio, 1.0, places=6)
+        assert s_est is not None and r_est is not None and t_est is not None
+
+        # Round-trip inverse & compose check
+        inv = invert_sim3(s_est, r_est, t_est)
+        s_id, r_id, t_id = compose_sim3((s_est, r_est, t_est), inv)
+        self.assertAlmostEqual(s_id, 1.0, places=6)
+        np.testing.assert_allclose(r_id, np.eye(3), atol=1e-6)
+        np.testing.assert_allclose(t_id, np.zeros(3), atol=1e-6)
+
+        # World-to-camera pose equivariance: X_cam' == s * X_cam
+        q_rand, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+        if np.linalg.det(q_rand) < 0:
+            q_rand[:, 0] *= -1
+        t_cam = rng.normal(size=3)
+        r_new, t_new = transform_w2c_pose_by_sim3(q_rand, t_cam, s_est, r_est, t_est)
+        x_world = np.array([1.2, -0.8, 3.1])
+        x_prime = s_est * (r_est @ x_world) + t_est
+        np.testing.assert_allclose(r_new @ x_prime + t_new, s_est * (q_rand @ x_world + t_cam), atol=1e-6)
+
+        # Spanning forest roots at largest model (m0), chains m2 -> m1 -> m0
+        edges = [
+            ("m1", "m0", 25, s_est, r_est, t_est),
+            ("m2", "m1", 15, s_est, r_est, t_est),
+        ]
+        tfs = align_submodels_sim3({"m0": 50, "m1": 20, "m2": 10}, edges)
+        self.assertAlmostEqual(tfs["m0"][0], 1.0, places=6)
+        self.assertAlmostEqual(tfs["m1"][0], scale, delta=1e-4)
+        self.assertAlmostEqual(tfs["m2"][0], scale * scale, delta=1e-3)
 
 
 if __name__ == "__main__":

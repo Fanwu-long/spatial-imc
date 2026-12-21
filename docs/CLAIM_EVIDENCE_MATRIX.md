@@ -34,3 +34,6 @@ Every headline claim in the title, abstract, technical report, project page, and
 | Verified Sim(3) re-merging LODO macro (E15) | `benchmarks/routing_study/e15_cluster_merge.json` | `/macros/V_merge_lodo` | `58.8311` | — | `scripts/run_cluster_merge_study.py` | Yes |
 | Verified Sim(3) re-merging delta vs. V4b (E15) | `benchmarks/routing_study/e15_cluster_merge.json` | `/lodo_vs_v4b_delta_mean` | `1.1169` | `[0.00, +2.46]` | `scripts/run_cluster_merge_study.py` | Yes |
 | Rescued Clean BA 5-set mean delta vs. V2 (E15) | `benchmarks/routing_study/e15_cluster_merge.json` | `/fragmented_5_mean_delta_vs_v2_clean_ba` | `0.8075` | — | `scripts/run_cluster_merge_study.py` | Yes |
+| Cross-BA-model Sim(3) in-sample macro (E16, ablation) | `benchmarks/routing_study/e16_cross_model_merge.json` | `/macros/E16_track_a_in_sample_sim3` | `59.4869` | — | `scripts/run_e16_cross_model_merge.py` | No |
+| Cross-BA-model Sim(3) no-transform ablation (E16) | `benchmarks/routing_study/e16_cross_model_merge.json` | `/macros/E16_track_a_in_sample_nosim3` | `58.8311` | — | `scripts/run_e16_cross_model_merge.py` | No |
+| Cross-BA-model Sim(3) strict LODO macro (E16, rejected) | `benchmarks/routing_study/e16_cross_model_merge.json` | `/macros/E16_track_a_lodo_sim3` | `58.8311` | `[0.00, 0.00]` | `scripts/run_e16_cross_model_merge.py` | Yes |

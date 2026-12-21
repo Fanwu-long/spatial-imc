@@ -16,6 +16,10 @@ Verified 3D--3D RANSAC Sim(3) cluster re-merging (\textbf{E15}, Table~\ref{tab:e
 over-fragmentation: with LODO-selected $(\tau=0.65, m=80)$ identical across all 13 folds, it lifts partitioned
 Clean~BA from 57.71 to \textbf{58.83} (+1.12, 9/9 true merges, 0 false merges, all same-BA-model fragments) and raises
 rescued Clean~BA by +0.81 mean on the five most-fragmented collections (driven by \texttt{amy\_gardens} +4.21; \texttt{lizard\_pond} $-0.18$; 3/5 unchanged at 0.00).
-Remaining work should extend Sim(3) re-merging to cross-model alignments and build a joint three-backend gate
+Extending Sim(3) re-merging to cross-BA-model pose-frame fusion (\textbf{E16}, rejected under LODO) shows why
+out-of-sample evaluation is essential: in-sample $(\tau_\text{cross}=0.50, m_\text{cross}=3)$ reaches 59.49
+(+0.66 vs.\ E15, 0 false merges; ablation without Sim(3) stays 58.83), lifting \texttt{heritage} (+6.50) and
+\texttt{lizard\_pond} (+2.03), but strict 13-fold LODO collapses to 58.83 (+0.00 vs.\ E15) because those are the sole
+two positive sets. Remaining work should build a larger multi-scene benchmark and a joint three-backend gate
 combining incremental BA, global SfM (E10: E09-partitioned GLOMAP~1.2.0 reaches 44.18 macro and beats Clean~BA on
 \texttt{church}: 60.70 vs.\ 53.02), and feed-forward DA3 under the same protocol.

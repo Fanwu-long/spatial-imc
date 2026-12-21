@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.0.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.1.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-17%2F17%20valid%20%7C%20E07%E2%80%93E16%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v4.0.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`16/16` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
+**Main Finding (v4.1.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`17/17` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
@@ -142,6 +142,10 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 | `fbk_vineyard` | `2→2` | `54.57` | `54.57` (`+0.00`) | `54.91` | `54.91` (`+0.00`) |
 | **5-Set Mean `Δ` / 13-Set Macro** | — | `57.71` | **`58.83` (`+1.12`)** | `59.41` | **`+0.81` vs V2** |
 
+### G. Cross-BA-Model Sim(3) Re-Merging (`E16` · Honest LODO Negative Result · `rejected`)
+
+[`scripts/run_e16_cross_model_merge.py`](scripts/run_e16_cross_model_merge.py) extends `E15` with explicit 3D-3D RANSAC Umeyama Sim(3) pose-frame transformation across distinct COLMAP BA sub-models (`same_ba_model` fixed at `E15` `(0.65, 80)`; `cross_ba_model` swept over `tau_cross ∈ {0.40..1.01}`, `m_cross ∈ {3..20}`). **Key lesson — in-sample vs. LODO**: in-sample `(0.50, 3)` reaches **`59.49`** (`heritage` `55.02→61.52`, `+6.50`; `lizard_pond` `38.89→40.91`, `+2.03`; **`+0.66`** over `E15`, `0` false merges; ablation without Sim(3) pose transform stays at `58.83`), **but strict 13-fold LODO collapses to `58.83` (`+0.00` vs. `E15`, `-0.58 [-1.38, -0.09]` vs. `V2`, `decision: rejected`)**. Eleven of 13 folds pick `(0.50, 3)`, while holding out `heritage` (`m=3`) shifts `m_cross→5` and holding out `lizard_pond` (`τ=0.50`) shifts `tau_cross→0.70`, missing the other's sole positive signal. Track B cross-model edge rescue on `amy_gardens` (`46` vs. `35` dropped edges) stays at `19.89` (`+0.00` vs. `E15`). See [`e16_cross_model_merge.json`](benchmarks/routing_study/e16_cross_model_merge.json).
+
 ---
 
 ## 4. How to Use (On Your Own Data)
@@ -150,7 +154,7 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 101 test functions; [web,distributed] collects 98, 13 skipped; [all] 101/101 + 16/16 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 102 test functions; [web,distributed] collects 99, 13 skipped; [all] 102/102 + 17/17 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -213,12 +217,12 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 16 content-verified Spec Gate JSON ledgers (E01–E15)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E15)
-├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 101 test functions; [web,distributed] collects 98, 13 skipped; [all] 101/101
-├── CHANGELOG.md            # Release history (through v4.0.0)
-├── .zenodo.json            # Zenodo metadata (v4.0.0; not auto-minted until Zenodo webhook is connected)
+├── experiments/            # 17 content-verified Spec Gate JSON ledgers (E01–E16)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E16)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, audit_claims, make_report_figures, run_ci, run_smoke)
+├── tests/                  # 102 test functions; [web,distributed] collects 99, 13 skipped; [all] 102/102
+├── CHANGELOG.md            # Release history (through v4.1.0)
+├── .zenodo.json            # Zenodo metadata (v4.1.0; not auto-minted until Zenodo webhook is connected)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
@@ -240,7 +244,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.0.0},
+  version = {4.1.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```
