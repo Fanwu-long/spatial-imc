@@ -141,8 +141,7 @@ def _wins_section(e13: dict | None, e08b: dict | None) -> str:
     pc = e13["positive_contributions"]
     o3 = e13["three_backend_oracle"]
     rows = [
-        ("Match-graph partition unlocks DA3 (V4 &minus; V3)", pc["partition_unlocks_da3"]),
-        ("Sliding-window chunking + Sim(3) eliminates DA3 OOMs (E10 &minus; V3)", pc["chunking_unlocks_da3_unpart"]),
+        ("Match-graph partition unlocks DA3, resource-matched (V4 &minus; E10 chunked DA3)", pc["partition_unlocks_da3_resource_matched"]),
         ("Same partition unlocks GLOMAP 1.2.0 (E10 part. &minus; 1-comp.)", pc["partition_unlocks_glomap"]),
         ("Monotone 5-D pruner transfers zero-shot to GLOMAP 1.2.0", pc["pruning_lifts_glomap"]),
         ("Monotone 5-D pruner lifts COLMAP BA (V2 &minus; V1)", pc["pruning_lifts_colmap_ba"]),
@@ -150,6 +149,14 @@ def _wins_section(e13: dict | None, e08b: dict | None) -> str:
         ("Router rescues collapsed BA (V5 &minus; V4b; 100% from stairs)", pc["router_fallback_vs_v4b"]),
         ("3-backend oracle max(V2, GLOMAP part., V6) vs. Clean BA", pc["oracle_3backend_vs_clean_ba"]),
     ]
+    r_v4v3 = pc["partition_unlocks_da3"]
+    r_ckv3 = pc["chunking_unlocks_da3_unpart"]
+    feas_note = (
+        f'<p style="font-size:var(--t-sm);color:var(--muted);margin-top:6px">'
+        f'End-to-end feasibility incl. 7 resource-failure zeros in V3 (5 OOM-skipped + 2 host MemoryError): '
+        f'V4 &minus; V3 = <b>{r_v4v3["delta_mean"]:+.2f}</b> [{r_v4v3["delta_ci95"][0]:+.2f}, {r_v4v3["delta_ci95"][1]:+.2f}] (13/0); '
+        f'E10 chunked &minus; V3 = <b>{r_ckv3["delta_mean"]:+.2f}</b> [{r_ckv3["delta_ci95"][0]:+.2f}, {r_ckv3["delta_ci95"][1]:+.2f}] (10/1).</p>'
+    )
     trs = []
     for label, r in rows:
         lo, hi = r["delta_ci95"]
@@ -180,7 +187,7 @@ def _wins_section(e13: dict | None, e08b: dict | None) -> str:
         '<code>stairs</code> &rarr; DA3 10.89, 11/13 &rarr; Clean BA).</p></div>'
         '<div class="tbl-wrap"><table><thead><tr><th>Mechanism / Contrast</th><th>Score shift</th>'
         '<th>&Delta; mean</th><th>95% CI / SSIM</th><th>Win / Loss</th></tr></thead>'
-        f'<tbody>{"".join(trs)}{gs_row}</tbody></table></div></section>'
+        f'<tbody>{"".join(trs)}{gs_row}</tbody></table></div>{feas_note}</section>'
     )
 
 
@@ -243,7 +250,7 @@ def _e10_e12_e13_tables(e09: dict, e10: dict | None, e12: dict | None, e13: dict
             )
         ts30 = ta["tradeoff_summary"]["0.30"]
         parts.append(
-            '<div class="col" style="margin-top:36px"><h3>Edge-threshold ablation (deterministic single-thread BA)</h3>'
+            '<div class="col" style="margin-top:36px"><h3>Edge-threshold ablation (post-hoc, 4/13 datasets, in-sample; single-thread BA)</h3>'
             f'<p>Lowering <code>edge_threshold</code> from 0.45 to 0.30 recovers an average of <b>{ts30["overpruned_3set_mean_delta_vs_t045"]:+.2f}</b> IMC25 '
             f'across the three over-pruned collections while costing only <b>{ts30["fbk_vineyard_delta_vs_t045"]:+.2f}</b> on the high-drop positive control '
             f'<code>fbk_vineyard</code> ({ts30["fbk_vineyard_imc25"]:.2f}, still +19.53 over unpruned).</p></div>'
@@ -268,13 +275,13 @@ def _e10_e12_e13_tables(e09: dict, e10: dict | None, e12: dict | None, e13: dict
             )
         ma = e15["merge_audit"]
         parts.append(
-            '<div class="col" style="margin-top:36px"><h3>Verified Sim(3) cluster re-merging (E15, v3.12.0)</h3>'
+            '<div class="col" style="margin-top:36px"><h3>Verified Sim(3) cluster re-merging (E15)</h3>'
             f'<p>All 13 LODO folds select identical thresholds (<code>&tau;=0.65, m=80</code>), lifting V4b from '
             f'{e15["macros"]["V4b_recomputed"]:.2f} to <b>{e15["macros"]["V_merge_lodo"]:.2f}</b> '
             f'(<b>{e15["lodo_vs_v4b_delta_mean"]:+.2f}</b>, {ma["true_same_gt_merged"]}/{ma["total_merged_pairs_lodo"]} true merges, '
             f'{ma["false_diff_gt_merged"]} false, all same-BA-model fragments). On the 5 most-fragmented collections, '
             f'rescued Clean BA averages <b>{e15["fragmented_5_mean_delta_vs_v2_clean_ba"]:+.2f}</b> vs. V2 '
-            f'(<code>amy_gardens</code>: 15.67&rarr;19.89).</p></div>'
+            f'(driven by <code>amy_gardens</code> +4.21; <code>lizard_pond</code> &minus;0.18; 3/5 unchanged (0.00)).</p></div>'
             '<div class="tbl-wrap"><table><thead><tr><th>Collection</th><th>k</th><th>V4b</th>'
             '<th>Merge<sub>LODO</sub> (&Delta;)</th><th>V2</th><th>Rescued BA (&Delta;V2)</th></tr></thead>'
             f'<tbody>{"".join(m_rows)}</tbody></table></div>'
@@ -362,9 +369,6 @@ def build(
         json.loads(e10_p.read_text(encoding="utf-8"))["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]
         if e10_p.is_file() else 0.0
     )
-    gs_block = ""
-    if gs:
-        gs_block = gs.get("html", "")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>When to Trust Bundle Adjustment? | Spatial-IMC</title>
@@ -386,7 +390,7 @@ def build(
 <figcaption>Real output on <code>imc2023_haiper</code>: {e09['per_dataset'].get('imc2023_haiper', {}).get('n_images', '')} shuffled photos of three places are separated into clusters before any 3D reasoning, and each cluster is routed to bundle adjustment or to the foundation model.</figcaption></figure>
 
 <section class="col" id="abstract"><h2>Summary</h2>
-<p class="abstract">On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest deployable baseline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts as a fallback when BA collapses completely (<code>stairs</code>: 1.10 &rarr; 10.89). Given this partition, the ex-post ceiling of any per-cluster routing policy is <b>60.53 (+1.12 over Clean BA)</b> (E12), rising to <b>60.75</b> with partitioned GLOMAP&nbsp;1.2.0 (E13): the bottleneck is partition quality, not routing. Our primary methodological contribution is a dual-candidate evaluation protocol: for the same match-graph partition we cache both a deterministic single-thread BA hypothesis and a Depth Anything 3 hypothesis per cluster, making any routing policy—including an exhaustive/greedy oracle ({f2(mac['V6_oracle'])})—exactly scorable with the unchanged official metric.</p></section>
+<p class="abstract">On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest deployable baseline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts as a fallback when BA collapses completely (<code>stairs</code>: 1.10 &rarr; 10.89). Given this partition, the 2-backend ceiling is <b>60.53 (+1.12 over Clean BA)</b> (E12), rising to <b>60.75</b> with partitioned GLOMAP&nbsp;1.2.0 (E13): the bottleneck is partition quality, not routing. Our primary methodological contribution is a dual-candidate evaluation protocol: for the same match-graph partition we cache both a deterministic single-thread BA hypothesis and a Depth Anything 3 hypothesis per cluster, making any routing policy—including an exhaustive/greedy oracle ({f2(mac['V6_oracle'])})—exactly scorable with the unchanged official metric.</p></section>
 
 {_wins_section(e13, e08b)}
 
@@ -428,7 +432,7 @@ python scripts/run_routing_study.py         # full 13-collection study (needs IM
 python scripts/make_report_figures.py       # regenerate every figure and table</code></pre></section>
 
 <section class="col" id="limits"><h2>Limitations</h2>
-<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on <code>haiper</code> it removes 163 edges and costs 3.08 points). 3DGS (<code>E08b v2</code>, 20,000 iters, 10 shared views, equal <code>init_gaussians</code>, <code>lpips_alex</code>) is a qualitative pilot only; under sparse IMC25 tourist views, absolute <code>gsplat</code> quality (&le;13.91&nbsp;dB PSNR) is unusable. Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), DA3 pad-chunked (21.05), and DA3-LARGE on 5 representative sets (V4 36.88 vs. BASE 24.13, +12.75; <code>church</code> 61.39, <code>stairs</code> 15.89, 0 errors); VGGT and MASt3R-SfM remain skipped locally (packages not installed; 5.03/2.75&nbsp;GB weights not downloaded). Outside IMC25, <code>E14</code> validates unmodified <code>routed_hybrid</code> on a 79-image EXIF-stripped ETH3D dump (<code>pipes</code>, <code>office</code>, <code>meadow</code> + 24 outliers; 3/3 clusters, purity 0.8947, 0% fragmentation, 18/24 outliers rejected; 4/26 <code>office</code> dropped and 6 same-scene-derived distractors leaked).</p></section>
+<p>The IMC25 metric scores camera poses only, so the dense geometry produced on BA-routed clusters does not change the score. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on <code>haiper</code> it removes 163 edges and costs 3.08 points). 3DGS (<code>E08b v2</code>, 20,000 iters, 10 shared views, equal <code>init_gaussians</code>, <code>lpips_alex</code>) is a qualitative pilot only; under sparse IMC25 tourist views, absolute <code>gsplat</code> quality (&le;13.91&nbsp;dB PSNR) is unusable. Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size, which discards image content and penalises the feed-forward baselines. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), DA3 pad-chunked (21.05), DA3-LARGE on 5 representative sets (V4 36.88 vs. BASE 24.13, +12.75), and full 13-dataset DA3-LARGE on the E09 partition (V4 34.24 vs. BASE 23.06, +11.18, 12/13 improved, 0 errors; V5 Router 58.85 vs. Clean BA 59.41, CI [&minus;3.41, +2.78]); VGGT and MASt3R-SfM remain skipped locally (packages not installed; 5.03/2.75&nbsp;GB weights not downloaded). Outside IMC25, <code>E14</code> is an external sanity check (non-IMC25, n=79) on an EXIF-stripped ETH3D dump (<code>pipes</code>, <code>office</code>, <code>meadow</code> + 24 distractors, 6 of which are same-scene degraded variants, non-OOD; 3/3 clusters, purity 0.8947, 0% fragmentation, 18/24 rejected; 4/26 <code>office</code> dropped).</p></section>
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{{long2026spatialimc,

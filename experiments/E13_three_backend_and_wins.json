@@ -40,12 +40,13 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e13_three_backend_and_wins.json": "96a040522d5551b2"
+    "benchmarks/routing_study/e13_three_backend_and_wins.json": "17e61e60c97cc528"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e13_three_backend_and_wins.json#/n_datasets",
     "oracle_3backend_macro": "benchmarks/routing_study/e13_three_backend_and_wins.json#/three_backend_oracle/macro_imc25",
     "oracle_3backend_delta_vs_v2": "benchmarks/routing_study/e13_three_backend_and_wins.json#/three_backend_oracle/delta_vs_clean_ba",
+    "partition_da3_resource_matched_delta": "benchmarks/routing_study/e13_three_backend_and_wins.json#/positive_contributions/partition_unlocks_da3_resource_matched/delta_mean",
     "partition_da3_delta": "benchmarks/routing_study/e13_three_backend_and_wins.json#/positive_contributions/partition_unlocks_da3/delta_mean",
     "chunked_da3_delta": "benchmarks/routing_study/e13_three_backend_and_wins.json#/positive_contributions/chunking_unlocks_da3_unpart/delta_mean",
     "partition_glomap_delta": "benchmarks/routing_study/e13_three_backend_and_wins.json#/positive_contributions/partition_unlocks_glomap/delta_mean",
@@ -60,6 +61,7 @@
     "n_datasets": 13,
     "oracle_3backend_macro": 60.7521,
     "oracle_3backend_delta_vs_v2": 1.3439,
+    "partition_da3_resource_matched_delta": 7.3057,
     "partition_da3_delta": 18.2854,
     "chunked_da3_delta": 10.9796,
     "partition_glomap_delta": 15.3026,

@@ -2142,5 +2142,208 @@
         ]
       }
     }
+  },
+  "da3_large_all13_partitioned": {
+    "model_id": "depth-anything/DA3-LARGE",
+    "protocol": "same_e09_partition_chunked_safe_gt60",
+    "process_res": 504,
+    "chunk_policy": "win_size=36, overlap=8, BFS+Umeyama Sim(3) for clusters >60 views (retry win=24 on OOM)",
+    "n_datasets": 13,
+    "total_chunked_clusters": 11,
+    "total_cluster_errors": 0,
+    "macros": {
+      "V2_clean_ba_ref": 59.4082,
+      "V4_da3_base_ref": 23.0609,
+      "V4_da3_large": 34.2364,
+      "V5_router_da3_base_ref": 58.4675,
+      "V5_router_da3_large": 58.8518
+    },
+    "v4_large_vs_base_delta_mean": 11.1755,
+    "v4_large_vs_base_delta_ci95": [
+      6.8784,
+      15.8552
+    ],
+    "v5_large_vs_base_delta_mean": 0.3844,
+    "v5_large_vs_base_delta_ci95": [
+      0.0,
+      1.1531
+    ],
+    "v5_large_vs_v2_delta_mean": -0.5564,
+    "v5_large_vs_v2_delta_ci95": [
+      -3.4148,
+      2.7776
+    ],
+    "n_datasets_v4_improved": 12,
+    "per_dataset": {
+      "ETs": {
+        "n_images": 22,
+        "n_clusters": 1,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 22.32,
+        "V4_da3_large": 10.3448,
+        "V5_router_da3_large": 63.1579,
+        "V4_da3_base_ref": 3.7037,
+        "V5_router_base_ref": 63.1579,
+        "V2_clean_ba_ref": 63.1579,
+        "source": "reused_from_da3_large_5sets"
+      },
+      "amy_gardens": {
+        "n_images": 200,
+        "n_clusters": 20,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 28.9,
+        "V4_da3_large": 5.9113,
+        "V5_router_da3_large": 10.349,
+        "V4_da3_base_ref": 7.0991,
+        "V5_router_base_ref": 10.349,
+        "V2_clean_ba_ref": 15.6725,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "fbk_vineyard": {
+        "n_images": 163,
+        "n_clusters": 2,
+        "n_chunked_clusters": 1,
+        "n_cluster_errors": 0,
+        "da3_large_s": 24.5,
+        "V4_da3_large": 34.6699,
+        "V5_router_da3_large": 54.5662,
+        "V4_da3_base_ref": 14.6892,
+        "V5_router_base_ref": 54.5662,
+        "V2_clean_ba_ref": 54.9077,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "imc2023_haiper": {
+        "n_images": 54,
+        "n_clusters": 2,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 34.66,
+        "V4_da3_large": 54.1753,
+        "V5_router_da3_large": 57.7382,
+        "V4_da3_base_ref": 25.7037,
+        "V5_router_base_ref": 57.7382,
+        "V2_clean_ba_ref": 57.7382,
+        "source": "reused_from_da3_large_5sets"
+      },
+      "imc2023_heritage": {
+        "n_images": 209,
+        "n_clusters": 11,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 28.9,
+        "V4_da3_large": 25.1572,
+        "V5_router_da3_large": 55.0196,
+        "V4_da3_base_ref": 3.8604,
+        "V5_router_base_ref": 55.0196,
+        "V2_clean_ba_ref": 56.1449,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "imc2023_theather_imc2024_church": {
+        "n_images": 76,
+        "n_clusters": 2,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 33.21,
+        "V4_da3_large": 61.3861,
+        "V5_router_da3_large": 53.0184,
+        "V4_da3_base_ref": 44.0111,
+        "V5_router_base_ref": 53.0184,
+        "V2_clean_ba_ref": 53.0184,
+        "source": "reused_from_da3_large_5sets"
+      },
+      "imc2024_dioscuri_baalshamin": {
+        "n_images": 138,
+        "n_clusters": 8,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 33.23,
+        "V4_da3_large": 42.623,
+        "V5_router_da3_large": 72.5664,
+        "V4_da3_base_ref": 36.3636,
+        "V5_router_base_ref": 72.5664,
+        "V2_clean_ba_ref": 75.5043,
+        "source": "reused_from_da3_large_5sets"
+      },
+      "imc2024_lizard_pond": {
+        "n_images": 214,
+        "n_clusters": 17,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 16.94,
+        "V4_da3_large": 28.1481,
+        "V5_router_da3_large": 31.477,
+        "V4_da3_base_ref": 22.9008,
+        "V5_router_base_ref": 31.477,
+        "V2_clean_ba_ref": 43.771,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "pt_brandenburg_british_buckingham": {
+        "n_images": 225,
+        "n_clusters": 3,
+        "n_chunked_clusters": 3,
+        "n_cluster_errors": 0,
+        "da3_large_s": 22.53,
+        "V4_da3_large": 43.6199,
+        "V5_router_da3_large": 86.911,
+        "V4_da3_base_ref": 36.5184,
+        "V5_router_base_ref": 86.911,
+        "V2_clean_ba_ref": 86.911,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "pt_piazzasanmarco_grandplace": {
+        "n_images": 168,
+        "n_clusters": 3,
+        "n_chunked_clusters": 2,
+        "n_cluster_errors": 0,
+        "da3_large_s": 17.82,
+        "V4_da3_large": 36.9811,
+        "V5_router_da3_large": 84.1823,
+        "V4_da3_base_ref": 19.4986,
+        "V5_router_base_ref": 84.1823,
+        "V2_clean_ba_ref": 84.1823,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "pt_sacrecoeur_trevi_tajmahal": {
+        "n_images": 225,
+        "n_clusters": 3,
+        "n_chunked_clusters": 3,
+        "n_cluster_errors": 0,
+        "da3_large_s": 19.95,
+        "V4_da3_large": 45.0224,
+        "V5_router_da3_large": 90.9779,
+        "V4_da3_base_ref": 41.6132,
+        "V5_router_base_ref": 90.9779,
+        "V2_clean_ba_ref": 90.9779,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "pt_stpeters_stpauls": {
+        "n_images": 200,
+        "n_clusters": 2,
+        "n_chunked_clusters": 2,
+        "n_cluster_errors": 0,
+        "da3_large_s": 17.65,
+        "V4_da3_large": 41.1464,
+        "V5_router_da3_large": 89.222,
+        "V4_da3_base_ref": 32.9386,
+        "V5_router_base_ref": 89.222,
+        "V2_clean_ba_ref": 89.222,
+        "source": "fresh_chunked_safe_eval"
+      },
+      "stairs": {
+        "n_images": 51,
+        "n_clusters": 1,
+        "n_chunked_clusters": 0,
+        "n_cluster_errors": 0,
+        "da3_large_s": 26.74,
+        "V4_da3_large": 15.8879,
+        "V5_router_da3_large": 15.8879,
+        "V4_da3_base_ref": 10.8911,
+        "V5_router_base_ref": 10.8911,
+        "V2_clean_ba_ref": 1.0989,
+        "source": "reused_from_da3_large_5sets"
+      }
+    }
   }
 }

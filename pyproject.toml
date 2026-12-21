@@ -86,3 +86,6 @@ spatial-imc = "spatial_imc.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["spatial_imc*"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

@@ -108,8 +108,10 @@ def check_claims(root: Path = REPO) -> list[str]:
 
     if e13 is not None:
         o3 = _fmt2(_ptr(e13, "/three_backend_oracle/macro_imc25"))
+        rm = f"{float(_ptr(e13, '/positive_contributions/partition_unlocks_da3_resource_matched/delta_mean')):+.2f}"
         for doc in ("README.md", "README_zh.md", "docs/index.html"):
             required_by_doc[doc].append(("E13 3-backend oracle", o3))
+            required_by_doc[doc].append(("E13 resource-matched V4-da3_chunked", rm))
     if e14 is not None:
         wp = _fmt4(_ptr(e14, "/partition_and_routing/weighted_purity"))
         for doc in ("README.md", "README_zh.md"):
@@ -176,6 +178,37 @@ def check_claims(root: Path = REPO) -> list[str]:
             if needle in txt:
                 errors.append(f"{rel}: contains banned string {needle!r} ({reason})")
 
+    # 3b. Banned stale version / spec-gate / test-count regexes in public docs & report
+    banned_regexes = [
+        (r"\bv3\.9\.[0-5]\b", "stale release version tag (v3.9.0-v3.9.5)"),
+        (r"\b14/14\b", "stale spec-gate count (expected 16/16)"),
+        (r"\b12/12\b", "stale spec-gate count (expected 16/16)"),
+        (r"\b93 test functions\b", "stale test count"),
+        (r"\b83 tests\b", "stale test count"),
+        (r"\b451\.24\b", "excluded dioscuri BA stall speedup anomaly"),
+        (r"\bmethod win\b", "overstated qualitative phrasing for E15"),
+    ]
+    doc_regex_files = [
+        "README.md",
+        "README_zh.md",
+        "REPRODUCIBILITY.md",
+        "docs/index.html",
+        "docs/report/spatial_imc_report.tex",
+        "docs/report/sections/limitations.tex",
+        "docs/report/sections/conclusion.tex",
+        "docs/report/sections/results_discussion.tex",
+    ]
+    for rel in doc_regex_files:
+        p = root / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for pat, reason in banned_regexes:
+            m = re.search(pat, txt, re.IGNORECASE)
+            if m:
+                ln = txt[: m.start()].count("\n") + 1
+                errors.append(f"{rel}:{ln}: contains banned pattern {m.group(0)!r} ({reason})")
+
     # 4. Honesty co-occurrence: Router (58.47) in README/index summary must appear with Clean BA (59.41) & CI
     v5_s = _fmt2(e09["macro_imc25"]["V5_router"])
     v2_s = _fmt2(e09["macro_imc25"]["V2_clean_ba"])
@@ -199,14 +232,29 @@ def check_claims(root: Path = REPO) -> list[str]:
         if ci_s not in txt:
             errors.append(f"{rel}: missing paired 95% CI {ci_s} for Router vs Clean BA")
 
-    # 5. Version parity between README.md badge, README_zh.md badge, and CHANGELOG.md top release
-    ver_en = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", (root / "README.md").read_text(encoding="utf-8"))
-    ver_zh = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", (root / "README_zh.md").read_text(encoding="utf-8"))
-    ver_cl = re.search(r"^##\s+\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    # 5. Version parity across badges, CHANGELOG, pyproject, .zenodo.json, BibTeX CITATION, and report title
+    readme_en = (root / "README.md").read_text(encoding="utf-8")
+    readme_zh = (root / "README_zh.md").read_text(encoding="utf-8")
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+    zenodo = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
+    report_tex = (root / "docs/report/spatial_imc_report.tex").read_text(encoding="utf-8")
+    ver_en = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_en)
+    ver_zh = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_zh)
+    ver_cl = re.search(r"^##\s+\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?", changelog, re.M)
+    ver_py = re.search(r'^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"', pyproject, re.M)
+    ver_cit_en = re.search(r"version\s*=\s*\{([0-9]+\.[0-9]+\.[0-9]+)\}", readme_en)
+    ver_cit_zh = re.search(r"version\s*=\s*\{([0-9]+\.[0-9]+\.[0-9]+)\}", readme_zh)
+    ver_rpt = re.search(r"Technical Report,\s*v([0-9]+\.[0-9]+\.[0-9]+)", report_tex)
     versions = {
-        "README.md": ver_en.group(1) if ver_en else None,
-        "README_zh.md": ver_zh.group(1) if ver_zh else None,
+        "README.md badge": ver_en.group(1) if ver_en else None,
+        "README_zh.md badge": ver_zh.group(1) if ver_zh else None,
         "CHANGELOG.md": ver_cl.group(1) if ver_cl else None,
+        "pyproject.toml": ver_py.group(1) if ver_py else None,
+        ".zenodo.json": str(zenodo.get("version")) if zenodo.get("version") else None,
+        "README.md CITATION": ver_cit_en.group(1) if ver_cit_en else None,
+        "README_zh.md CITATION": ver_cit_zh.group(1) if ver_cit_zh else None,
+        "report title": ver_rpt.group(1) if ver_rpt else None,
     }
     if len(set(versions.values())) != 1 or None in versions.values():
         errors.append(f"Release version mismatch across docs: {versions}")
@@ -219,6 +267,23 @@ def check_claims(root: Path = REPO) -> list[str]:
         if not badge or int(badge.group(1)) != n_specs or int(badge.group(2)) != n_specs:
             got = f"{badge.group(1)}/{badge.group(2)}" if badge else "<missing>"
             errors.append(f"{rel}: spec-gate badge is {got}, expected {n_specs}/{n_specs}")
+
+    # 7. Test-function count parity with actual tests/test_*.py definitions
+    actual_test_fns = sum(
+        len(re.findall(r"^\s+def test_", tp.read_text(encoding="utf-8"), re.M))
+        for tp in (root / "tests").glob("test_*.py")
+    )
+    for rel in ("README.md", "README_zh.md", "REPRODUCIBILITY.md"):
+        p = root / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"\b(\d+)\s+(?:test functions|个测试函数)", txt):
+            if int(m.group(1)) != actual_test_fns:
+                errors.append(f"{rel}: states {m.group(0)!r}, expected {actual_test_fns} test functions")
+        for m in re.finditer(r"Ran\s+(\d+)\s+tests", txt):
+            if int(m.group(1)) > actual_test_fns:
+                errors.append(f"{rel}: states {m.group(0)!r}, exceeds {actual_test_fns} total test functions")
 
     return errors
 

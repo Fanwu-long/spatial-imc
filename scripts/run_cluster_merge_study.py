@@ -264,13 +264,11 @@ def main() -> int:
         return best_pair[0], best_pair[1], round(best_val, 4)
 
     in_tau, in_m, in_macro = _pick_best(dss)
-    in_key = f"{in_tau:.2f},{in_m}"
 
     lodo_per: dict[str, dict[str, Any]] = {}
     lodo_scores: list[float] = []
     v4b_arr = np.asarray([ds_cache[d]["v4b_ref"] for d in dss], dtype=np.float64)
     v2_arr = np.asarray([ds_cache[d]["v2_ref"] for d in dss], dtype=np.float64)
-    in_arr = np.asarray([grid_scores[d][in_key] for d in dss], dtype=np.float64)
     v4b_recomp_arr = np.asarray([ds_cache[d]["v4b_recomputed"] for d in dss], dtype=np.float64)
 
     for hold in dss:

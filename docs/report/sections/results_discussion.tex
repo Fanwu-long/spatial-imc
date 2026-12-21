@@ -77,7 +77,7 @@ chunking eliminates all OOMs for DA3 (15.76 unpartitioned, 21.05 pad-chunked) ye
 \resizebox{\columnwidth}{!}{\input{tables/table_joint.tex}}
 \caption{E12 ex-post routing ceiling $\max(\text{V2},\text{V6})$ and LODO dataset-level gate (paired bootstrap,
 2{,}000 resamples, seed~0). Both the decision stump and logistic gate match Clean BA (59.41); Router wins only on
-\texttt{stairs}. Given this partition, the ex-post ceiling of any per-cluster routing policy is 60.53 (+1.12 over Clean BA).}
+\texttt{stairs}. Given this partition, the 2-backend ceiling is 60.53 (+1.12 over Clean BA).}
 \label{tab:joint}
 \end{table}}{}
 
@@ -85,8 +85,8 @@ chunking eliminates all OOMs for DA3 (15.76 unpartitioned, 21.05 pad-chunked) ye
 \begin{table}[t]
 \centering\scriptsize
 \resizebox{\columnwidth}{!}{\input{tables/table_e13.tex}}
-\caption{E13 cross-paradigm positive contributions (2{,}000-resample paired bootstrap) and deterministic single-thread BA
-threshold ablation ($\tau\in\{0.30,0.35\}$ vs.\ 0.45).}
+\caption{E13 cross-paradigm positive contributions (2{,}000-resample paired bootstrap, resource-matched DA3 lead row)
+and post-hoc (4/13 datasets, in-sample) deterministic single-thread BA threshold ablation ($\tau\in\{0.30,0.35\}$ vs.\ 0.45).}
 \label{tab:e13}
 \end{table}}{}
 

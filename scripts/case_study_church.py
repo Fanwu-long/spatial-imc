@@ -120,7 +120,7 @@ def main() -> int:
     print("  3. Inside metric.py, mAA = (num_church + num_theater) / 280 is strictly additive across")
     print("     the two matched clusters; fuse_score(..., 'harmonic') = 2*mAA/(1+mAA) at C=1 is")
     print("     strictly increasing in mAA and cannot reverse candidate rankings.")
-    print(f"  4. VERDICT: oracle_choice='da3' on cluster 0 is NOT caused by IMC25 non-additivity;")
+    print("  4. VERDICT: oracle_choice='da3' on cluster 0 is NOT caused by IMC25 non-additivity;")
     print(f"     it reflects a genuine +{d_num_church} hit (+{100*d_num_church/den_church:.2f}% scene mAA, "
           f"{d_imc:+.4f} IMC25) pose-accuracy gain for DA3 over Clean BA on 'church',")
     print(f"     while DA3 collapses on 'kyiv-puppet-theater' ({d_num_theater:+d} hits).")

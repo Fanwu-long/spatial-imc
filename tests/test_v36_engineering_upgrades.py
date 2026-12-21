@@ -25,7 +25,6 @@ import numpy as np
 from PIL import Image
 
 from spatial_imc.foundation.da3_reconstructor import (
-    DA3Config,
     DA3ReconstructionResult,
     unproject_depth_to_world_points_with_normals,
 )

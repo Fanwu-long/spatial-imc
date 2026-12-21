@@ -13,11 +13,9 @@ interactive 3D point-cloud previews for the FastAPI 3D Studio.
 from __future__ import annotations
 
 from contextlib import closing
-import json
 from pathlib import Path
 import shutil
 import sqlite3
-import sys
 import time
 from typing import Any
 
@@ -26,15 +24,11 @@ import pandas as pd
 
 from spatial_imc.graph_ml.edge_pruner import (
     EdgeObservation,
-    MatchGraphEdgePruner,
-    build_edge_feature_matrix,
-    evaluate_lodo_cv,
 )
 from spatial_imc.matching.aliked_matcher import (
     extract_neural_features,
     match_neural_feature_pair,
 )
-from spatial_imc.reconstruction.ply_exporter import export_colmap_model_to_ply
 from spatial_imc.retrieval.dinov2_retriever import VisualRetriever, select_topk_pairs
 
 COLMAP_PAIR_ID_STRIDE = 2147483647

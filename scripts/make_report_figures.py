@@ -437,8 +437,7 @@ def table_e13() -> None:
         r"\midrule",
     ]
     rows = [
-        (r"Partition $\to$ DA3 (V4$-$V3)", "partition_unlocks_da3"),
-        (r"Chunking $\to$ DA3 (E10$-$V3)", "chunking_unlocks_da3_unpart"),
+        (r"Partition $\to$ DA3 (V4$-$chunked, res.-matched)", "partition_unlocks_da3_resource_matched"),
         (r"Partition $\to$ GLOMAP 1.2.0", "partition_unlocks_glomap"),
         (r"Pruning $\to$ GLOMAP (0-shot)", "pruning_lifts_glomap"),
         (r"Pruning $\to$ COLMAP BA (V2$-$V1)", "pruning_lifts_colmap_ba"),
@@ -450,13 +449,18 @@ def table_e13() -> None:
         lines.append(
             f"{lbl} & {r['delta_mean']:+.2f} & [{lo:+.2f}, {hi:+.2f}] & {r['n_improved']}/{r['n_hurt']} \\\\"
         )
+    r_v4v3 = pc["partition_unlocks_da3"]
+    r_ckv3 = pc["chunking_unlocks_da3_unpart"]
+    lines.extend([
+        r"\midrule",
+        rf"\multicolumn{{4}}{{l}}{{\scriptsize End-to-end feasibility incl.\ 7 V3 zeros: V4$-$V3 {r_v4v3['delta_mean']:+.2f} [{r_v4v3['delta_ci95'][0]:+.2f}, {r_v4v3['delta_ci95'][1]:+.2f}]; E10$-$V3 {r_ckv3['delta_mean']:+.2f} [{r_ckv3['delta_ci95'][0]:+.2f}, {r_ckv3['delta_ci95'][1]:+.2f}].}} \\",
+    ])
     if ta and "tradeoff_summary" in ta:
         ts = ta["tradeoff_summary"]["0.30"]
         ts35 = ta["tradeoff_summary"]["0.35"]
         lines.extend([
-            r"\midrule",
-            rf"\multicolumn{{4}}{{l}}{{\scriptsize Threshold $\tau=0.30$ vs.\ 0.45: 3 over-pruned sets {ts['overpruned_3set_mean_delta_vs_t045']:+.2f} mean; \texttt{{fbk\_vineyard}} {ts['fbk_vineyard_delta_vs_t045']:+.2f} (54.12).}} \\",
-            rf"\multicolumn{{4}}{{l}}{{\scriptsize Threshold $\tau=0.35$ vs.\ 0.45: 3 over-pruned sets {ts35['overpruned_3set_mean_delta_vs_t045']:+.2f} mean; \texttt{{fbk\_vineyard}} {ts35['fbk_vineyard_delta_vs_t045']:+.2f} (49.44).}} \\",
+            rf"\multicolumn{{4}}{{l}}{{\scriptsize Post-hoc (4/13, in-sample) $\tau=0.30$ vs.\ 0.45: 3 over-pruned sets {ts['overpruned_3set_mean_delta_vs_t045']:+.2f}; \texttt{{fbk}} {ts['fbk_vineyard_delta_vs_t045']:+.2f}.}} \\",
+            rf"\multicolumn{{4}}{{l}}{{\scriptsize Post-hoc (4/13, in-sample) $\tau=0.35$ vs.\ 0.45: 3 over-pruned sets {ts35['overpruned_3set_mean_delta_vs_t045']:+.2f}; \texttt{{fbk}} {ts35['fbk_vineyard_delta_vs_t045']:+.2f}.}} \\",
         ])
     lines.extend([
         rf"\multicolumn{{4}}{{l}}{{\scriptsize 3-backend ceiling $\max(\text{{V2}},\text{{GL\_part}},\text{{V6}})={o3['macro_imc25']:.2f}$ (\texttt{{church}}$\to$GLOMAP 60.70, \texttt{{stairs}}$\to$DA3 10.89).}} \\",

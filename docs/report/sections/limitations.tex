@@ -13,19 +13,21 @@ accuracy relative to aspect-homogeneous batches.
 unpartitioned DA3 exceeds a 12\,GB laptop GPU budget and is marked \texttt{OOM}$^*$ rather than silently fallen back
 to slow CPU execution.
 \item \textbf{Scope of baselines.} E10 benchmarks GLOMAP~1.2.0~\cite{glomap} (28.12 unpruned / 28.88 pruned
-1-comp.\ / 44.18 E09-partitioned) and DA3-LARGE on 5 representative sets (V4: 36.88 vs.\ DA3-BASE 24.13, +12.75;
-\texttt{church} 61.39, \texttt{stairs} 15.89; 0 errors); VGGT~\cite{vggt} and MASt3R-SfM remain unrun locally
+1-comp.\ / 44.18 E09-partitioned), DA3-LARGE on 5 representative sets (V4: 36.88 vs.\ DA3-BASE 24.13, +12.75), and
+full 13-dataset DA3-LARGE on the E09 partition (V4: 34.24 vs.\ DA3-BASE 23.06, +11.18, 12/13 improved, 0 errors; V5
+Router 58.85 vs.\ Clean~BA 59.41, 95\% CI [$-3.41$, $+2.78$]); VGGT~\cite{vggt} and MASt3R-SfM remain unrun locally
 (packages not installed; weights 5.03\,GB / 2.75\,GB not downloaded).
 \end{itemize}
 
-\paragraph{External validity (non-IMC25, E14).}
-To test generalization outside IMC25, we built an anonymized, EXIF-stripped ($\le$1600\,px) 79-image ETH3D DSLR JPG
+\paragraph{External sanity check (non-IMC25, n=79, E14).}
+To sanity-check pipeline execution outside IMC25, we built an anonymized, EXIF-stripped ($\le$1600\,px) 79-image ETH3D DSLR JPG
 dump (CC BY-NC-SA~4.0; no photos redistributed): \texttt{pipes} (14), \texttt{office} (26), \texttt{meadow} (15), plus
-24 synthetic outliers (14 portrait, 65 landscape; numbered E14 because E13 holds the three-backend study). Running
-unmodified \texttt{routed\_hybrid} (100.05\,s, no crash, zero GT) recovered exactly \textbf{3/3 clusters} (weighted
-purity \textbf{0.8947}, fragmented GT \textbf{0.0\%}, 0 merges, 18/24 outliers rejected; all 3 routed to Path~A BA
+24 synthetic distractors (14 portrait, 65 landscape; 6 of the 24 distractors are same-scene degraded variants, non-OOD;
+numbered E14 because E13 holds the three-backend study). Running
+unmodified \texttt{routed\_hybrid} (100.05\,s, no crash, zero GT) recovered \textbf{3/3 clusters} (weighted
+purity \textbf{0.8947}, fragmented GT \textbf{0.0\%}, 0 merges, 18/24 distractors rejected; all 3 routed to Path~A BA
 + pose-conditioned DA3, peak VRAM $\le$2.14\,GB). Honest imperfections: 4/26 \texttt{office} frames were dropped as
-isolated outliers, 6 same-scene-derived synthetic distractors leaked into \texttt{office}/\texttt{meadow}, and DA3
+isolated outliers, 6 same-scene degraded variants leaked into \texttt{office}/\texttt{meadow}, and DA3
 logged mixed-aspect center-crop warnings on all 3 clusters.
 
 \begin{table}[ht]
@@ -39,6 +41,6 @@ Cluster (ETH3D scene) & Size (GT/out) & Purity & Route (reg/pts) & VRAM \\
 2 (\texttt{pipes}) & 14 (14/0) & 1.000 & BA+DA3 (14/1{,}596) & 1.77\,GB \\
 \bottomrule
 \end{tabular}
-\caption{E14 non-IMC25 ETH3D external validity (no GT poses required).}
+\caption{E14 non-IMC25 ETH3D external sanity check (n=79; no GT poses required).}
 \label{tab:e14}
 \end{table}

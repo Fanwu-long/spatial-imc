@@ -174,6 +174,29 @@
     }
   },
   "positive_contributions": {
+    "partition_unlocks_da3_resource_matched": {
+      "label": "Partition + DA3 (V4) vs Resource-matched Chunked DA3 (E10)",
+      "a_macro": 23.0609,
+      "b_macro": 15.7552,
+      "delta_mean": 7.3057,
+      "delta_ci95": [
+        2.0009,
+        13.349
+      ],
+      "ratio": 1.46,
+      "note": "Resource-matched comparison (13/13 ok, 0 OOM zeros on either side): isolates partitioning gain from VRAM failures.",
+      "n_improved": 9,
+      "n_tied": 1,
+      "n_hurt": 3,
+      "max_gain": {
+        "dataset": "imc2023_theather_imc2024_church",
+        "delta": 29.377
+      },
+      "max_loss": {
+        "dataset": "imc2023_heritage",
+        "delta": -6.9546
+      }
+    },
     "partition_unlocks_da3": {
       "label": "Partition + DA3 (V4) vs Naive DA3 (V3)",
       "a_macro": 23.0609,
@@ -184,7 +207,7 @@
         25.2024
       ],
       "ratio": 4.83,
-      "note": "Multi-scene match-graph partitioning eliminates single-batch collapse and OOMs.",
+      "note": "End-to-end feasibility incl. 7 resource-failure zeros (5 OOM-skipped + 2 host MemoryError in V3).",
       "n_improved": 13,
       "n_tied": 0,
       "n_hurt": 0,
@@ -207,7 +230,7 @@
         15.8897
       ],
       "ratio": 3.3,
-      "note": "Sliding-window (<=64w, >=8 overlap) + Umeyama Sim(3) runs 13/13 with 0 OOMs.",
+      "note": "End-to-end feasibility incl. 7 resource-failure zeros: sliding-window (<=64w, >=8 overlap) + Umeyama Sim(3) runs 13/13 with 0 OOMs.",
       "n_improved": 10,
       "n_tied": 2,
       "n_hurt": 1,
@@ -442,12 +465,6 @@
       "speedup_x": 0.86,
       "saved_s": -24.42
     },
-    "imc2024_dioscuri_baalshamin": {
-      "unpruned_ba_s": 27940.58,
-      "clean_ba_s": 61.92,
-      "speedup_x": 451.24,
-      "saved_s": 27878.66
-    },
     "pt_piazzasanmarco_grandplace": {
       "unpruned_ba_s": 497.72,
       "clean_ba_s": 333.76,
@@ -459,6 +476,15 @@
       "clean_ba_s": 5.68,
       "speedup_x": 1.1,
       "saved_s": 0.55
+    }
+  },
+  "excluded_anomaly": {
+    "imc2024_dioscuri_baalshamin": {
+      "unpruned_ba_s": 27940.58,
+      "clean_ba_s": 61.92,
+      "speedup_x": 451.24,
+      "saved_s": 27878.66,
+      "reason": "Extreme unpruned BA solver stall anomaly (excluded from typical runtime speedups; do not cite in README)."
     }
   },
   "downstream_3dgs_v2": {

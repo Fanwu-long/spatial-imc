@@ -411,7 +411,7 @@ def merge_overlapping_submap_poses(
                     min_scale=min_scale,
                     max_scale=max_scale,
                 )
-            except ValueError as exc:
+            except ValueError:
                 next_remaining.append((idx, sub_poses))
                 continue
 

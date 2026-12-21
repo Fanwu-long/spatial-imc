@@ -41,11 +41,11 @@ IMC25 metric. Across \NumClusters{} clusters, the router agrees with the oracle 
 improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta{} entirely from \texttt{stairs}.
 E09 V3 naive DA3 scores \MacroNaive{} (13 sets, 7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError;
 \NumNaiveRan{}/13 ok mean \MacroNaiveRan{}), configuration-aligned chunked DA3 (E10) scores \MacroChunkedDA{}, and
-partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. Given this partition, the ex-post ceiling of any per-cluster routing policy is 60.53 (+1.12 over Clean BA):
+partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. Given this partition, the 2-backend ceiling is 60.53 (+1.12 over Clean BA):
 the bottleneck is partition quality, not routing. Adding verified 3D--3D RANSAC Sim(3) cluster re-merging (\textbf{E15},
 LODO-selected $\tau=0.65$, $m=80$ across all 13 folds) recovers +1.12 macro IMC25 over partitioned Clean~BA
 (57.71$\to$\textbf{58.83}, 9/9 true merges, 0 false merges, all same-BA-model fragments) and lifts rescued Clean~BA by
-+0.81 mean across the five most-fragmented collections (\texttt{amy\_gardens} +4.21). We report negative results openly, audit BA non-determinism, and ship
++0.81 mean across the five most-fragmented collections (driven by \texttt{amy\_gardens} +4.21; \texttt{lizard\_pond} $-0.18$; 3/5 unchanged at 0.00). We report negative results openly, audit BA non-determinism, and ship
 a content-verifying experiment gate so every number is regenerable from the repository.
 \end{abstract}
 

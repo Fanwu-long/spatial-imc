@@ -45,7 +45,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e10_external_baselines.json": "ae3d18231c1b024d"
+    "benchmarks/routing_study/e10_external_baselines.json": "d32806b3693637d3"
   },
   "metric_sources": {
     "n_datasets": "benchmarks/routing_study/e10_external_baselines.json#/n_datasets",
@@ -66,7 +66,11 @@
     "da3_large_v4_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V4_da3_large",
     "da3_large_v5_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V5_router_da3_large",
     "da3_large_v6_macro_5sets": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/V6_oracle_da3_large",
-    "da3_large_delta_v4_vs_base": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/delta_v4_large_vs_base"
+    "da3_large_delta_v4_vs_base": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_dual_candidate_5sets/macros/delta_v4_large_vs_base",
+    "da3_large_all13_v4_macro": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned/macros/V4_da3_large",
+    "da3_large_all13_v5_macro": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned/macros/V5_router_da3_large",
+    "da3_large_all13_delta_v4_vs_base": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned/v4_large_vs_base_delta_mean",
+    "da3_large_all13_errors": "benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned/total_cluster_errors"
   },
   "metrics": {
     "n_datasets": 13,
@@ -87,11 +91,16 @@
     "da3_large_v4_macro_5sets": 36.8834,
     "da3_large_v5_macro_5sets": 52.4738,
     "da3_large_v6_macro_5sets": 56.9174,
-    "da3_large_delta_v4_vs_base": 12.7488
+    "da3_large_delta_v4_vs_base": 12.7488,
+    "da3_large_all13_v4_macro": 34.2364,
+    "da3_large_all13_v5_macro": 58.8518,
+    "da3_large_all13_delta_v4_vs_base": 11.1755,
+    "da3_large_all13_errors": 0
   },
   "artifacts": [
     "scripts/run_external_baselines.py",
     "scripts/run_da3_large_dual.py",
+    "scripts/run_da3_large_all13.py",
     "benchmarks/routing_study/e10_external_baselines.json",
     "docs/report/tables/table_e10.tex",
     "docs/report/spatial_imc_report.pdf"

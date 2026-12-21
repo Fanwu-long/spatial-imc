@@ -103,7 +103,6 @@ def _fit_decision_stump(X: np.ndarray, y: np.ndarray) -> tuple[int, float, int, 
         mids = 0.5 * (uniq[:-1] + uniq[1:])
         for th in mids:
             left = col <= th
-            right = ~left
             for pl in (0, 1):
                 for pr in (0, 1):
                     pred = np.where(left, pl, pr)

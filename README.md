@@ -25,20 +25,21 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v3.9.4)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the ex-post 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+18.29`**) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`14/14` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
+**Main Finding (v4.0.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`16/16` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
 | Positive Contribution / Mechanism | Score Shift | Δ Mean | 95% CI / SSIM | Win / Loss |
 |---|---:|---:|---:|---:|
-| **Partition unlocks DA3** (`V4 − V3`) | `4.78 → 23.06` | **`+18.29`** | **`[+11.11, +25.20]`** | **`13/0`** |
-| **Chunking + Sim(3) eliminates DA3 OOMs** (`E10 − V3`) | `4.78 → 15.76` | **`+10.98`** | **`[+6.02, +15.89]`** | **`10/1`** |
+| **Partition unlocks DA3, resource-matched** (`V4 − E10 chunked DA3`) | `15.76 → 23.06` | **`+7.31`** | **`[+2.00, +13.35]`** | **`9/3` (1 tie)** |
 | **Same partition unlocks GLOMAP 1.2.0** (`E10`) | `28.88 → 44.18` | **`+15.30`** | **`[+4.59, +26.16]`** | **`7/5`** (`church`: `60.70`) |
 | **Monotone 5-D pruner transfers zero-shot to GLOMAP** | `28.12 → 28.88` | `+0.76` | `[-1.60, +2.89]` | `9/2` |
 | **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32` & `5.83×` faster) |
-| **Edge-threshold ablation (`τ=0.30` vs. `0.45`, `E13`)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
+| **Edge-threshold ablation (`τ=0.30` vs. `0.45`, post-hoc, 4/13, in-sample)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
 | **3-backend oracle** `max(V2, GL_part, V6)` (`E13`) | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
 | **Downstream 3DGS (`E08b v2`, `20,000` iters, equal init, `10` views)** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1` (qualitative pilot) |
+
+> <sup>†</sup> End-to-end feasibility incl. 7 resource-failure zeros in `V3` (5 `OOM*` skipped + 2 host `MemoryError`): `V4 − V3` = **`+18.29`** (`[+11.11, +25.20]`, `13/0`); `E10 chunked − V3` = **`+10.98`** (`[+6.02, +15.89]`, `10/1`).
 
 ---
 
@@ -114,11 +115,11 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 - **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router (`58.47`) paired 95% CI vs. Clean BA (`59.41`) to span zero (`[-3.50, +1.48]`).
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
 - **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
-- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), DA3 pad-chunked (`21.05`), and **`DA3-LARGE` on 5 representative sets** (`V4` mean **`36.88` vs. `DA3-BASE` `24.13`, `+12.75`**, 0 errors; `church`: **`61.39`**, `stairs`: **`15.89`**, `V5` Router **`52.47` vs. `51.47`**, `V6` Oracle **`56.92` vs. `52.44`**). `VGGT` (`find_spec('vggt') is None`, `5.03 GB` ungated weight not downloaded) and `MASt3R-SfM` (`find_spec('mast3r'/'dust3r') is None`, `2.75 GB` ungated weight not downloaded) remain `skipped` due to local absence.
+- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), DA3 pad-chunked (`21.05`), **`DA3-LARGE` on 5 representative sets** (`V4` mean **`36.88` vs. `DA3-BASE` `24.13`, `+12.75`**, 0 errors; `church`: **`61.39`**, `stairs`: **`15.89`**, `V5` Router **`52.47` vs. `51.47`**, `V6` Oracle **`56.92` vs. `52.44`**), and **full 13-dataset `DA3-LARGE` on the E09 partition** (`V4` **`34.24` vs. `DA3-BASE` `23.06`, `+11.18 [+6.88, +15.86]`**, `12/13` improved, `0` errors; `V5` Router **`58.85` vs. Clean BA `59.41`**, CI `[-3.41, +2.78]`). `VGGT` (`find_spec('vggt') is None`, `5.03 GB` ungated weight not downloaded) and `MASt3R-SfM` (`find_spec('mast3r'/'dust3r') is None`, `2.75 GB` ungated weight not downloaded) remain `skipped` due to local absence.
 
-### E. External Validity — Non-IMC25 ETH3D Mixed Dump (`E14` · 79 Images · Metadata Only)
+### E. External sanity check (non-IMC25, n=79, `E14` · Metadata Only)
 
-*(Numbered **`E14`** because `E13` is already occupied by `E13_three_backend_and_wins.json`.)* To test generalization outside IMC25 without redistributing images, we assembled an EXIF-stripped (`0` bytes remaining), `≤1600px`, anonymized shuffled dump from **ETH3D Multi-View Training DSLR JPG** (Schöps et al., CVPR 2017; `CC BY-NC-SA 4.0`): `pipes` (`14`), `office` (`26`), `meadow` (`15`), plus `24` synthetic outliers (`8` blur, `6` low-texture strips, `5` dark, `5` overexposed; `14` portrait / `65` landscape). Unmodified `routed_hybrid` (`100.05s`, **0 crashes**, zero GT) recovered **`3/3` clusters**, weighted purity **`0.8947`**, fragmented GT **`0.0%`**, `0` cross-scene merges, and rejected **`18/24` (`75.0%`)** outliers (all `3` clusters routed to Path A BA + pose-conditioned DA3, peak VRAM ≤`2.14 GB`):
+*(Numbered **`E14`** because `E13` is already occupied by `E13_three_backend_and_wins.json`.)* To sanity-check pipeline execution outside IMC25 without redistributing images, we assembled an EXIF-stripped (`0` bytes remaining), `≤1600px`, anonymized shuffled dump from **ETH3D Multi-View Training DSLR JPG** (Schöps et al., CVPR 2017; `CC BY-NC-SA 4.0`): `pipes` (`14`), `office` (`26`), `meadow` (`15`), plus `24` synthetic distractors (`8` blur, `6` low-texture strips, `5` dark, `5` overexposed; `14` portrait / `65` landscape; **6 of the 24 distractors are same-scene degraded variants, non-OOD**). Unmodified `routed_hybrid` (`100.05s`, **0 crashes**, zero GT) recovered **`3/3` clusters**, weighted purity **`0.8947`**, fragmented GT **`0.0%`**, `0` cross-scene merges, and rejected **`18/24` (`75.0%`)** distractors (all `3` clusters routed to Path A BA + pose-conditioned DA3, peak VRAM ≤`2.14 GB`):
 
 | Cluster (ETH3D Scene) | Size (`GT/out`) | Purity | Route (`reg` / sparse pts) | Peak VRAM |
 |---|---:|---:|---:|---:|
@@ -126,11 +127,11 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 | `1` (`meadow`) | `16` (`15/1`) | `0.9375` | `ba_pose_conditioned_da3` (`16 / 1,016`) | `1.88 GB` |
 | `2` (`pipes`) | `14` (`14/0`) | `1.0000` | `ba_pose_conditioned_da3` (`14 / 1,596`) | `1.77 GB` |
 
-**Honest limitations / minor failure notes**: `4/26` real `office` views were dropped as isolated outliers; `6/24` synthetic distractors leaked into `office`/`meadow` because they were derived from unused real frames of those same scenes (sharing ALIKED+LG matches); DA3 logged mixed-aspect center-crop warnings (`336×504 + 504×364 → 336×364`) on all 3 clusters. See [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json).
+**Honest limitations / minor failure notes**: `4/26` real `office` views were dropped as isolated outliers; `6/24` distractors leaked into `office`/`meadow` because they are same-scene degraded variants (non-OOD, sharing ALIKED+LG matches); DA3 logged mixed-aspect center-crop warnings (`336×504 + 504×364 → 336×364`) on all 3 clusters. See [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json).
 
-### F. Verified 3D-3D RANSAC Sim(3) Cluster Re-Merging (`E15` · v3.12.0 Main Result · 13-Fold LODO)
+### F. Verified 3D-3D RANSAC Sim(3) Cluster Re-Merging (`E15` · 13-Fold LODO)
 
-[`spatial_imc/graph_ml/cluster_merge.py`](spatial_imc/graph_ml/cluster_merge.py) tests every cross-cluster verified edge pair with 3D-3D RANSAC Umeyama Sim(3) (`rel_tol=0.08`). All `13/13` LODO folds select the exact same threshold (`τ=0.65, m=80`), lifting partitioned Clean BA (`V4b`) from **`57.71`** to **`58.83`** (**`+1.12`**, 95% CI `[0.00, +2.46]`; **`9/9` true same-GT merges, `0` false merges**, all `9` already inside the same COLMAP BA sub-model), and raising real rescued Clean BA by **`+0.81`** mean on the 5 most-fragmented collections (`+2.90` vs `V4b`):
+[`spatial_imc/graph_ml/cluster_merge.py`](spatial_imc/graph_ml/cluster_merge.py) tests every cross-cluster verified edge pair with 3D-3D RANSAC Umeyama Sim(3) (`rel_tol=0.08`). All `13/13` LODO folds select the exact same threshold (`τ=0.65, m=80`), lifting partitioned Clean BA (`V4b`) from **`57.71`** to **`58.83`** (**`+1.12`**, 95% CI `[0.00, +2.46]`; **`9/9` true same-GT merges, `0` false merges**, all `9` already inside the same COLMAP BA sub-model), and raising real rescued Clean BA by **`+0.81`** mean on the 5 most-fragmented collections (driven by `amy_gardens` `+4.21`; `lizard_pond` `-0.18`; `3/5` unchanged (`0.00`)).
 
 | Collection (5 Most Fragmented) | `k` Before→After | `V4b` | `Merge_LODO` (`ΔV4b`) | `V2` Clean BA | Rescued BA (`ΔV2`) |
 |---|---:|---:|---:|---:|---:|
@@ -149,7 +150,7 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93 + 14/14 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 101 test functions; [web,distributed] collects 98, 13 skipped; [all] 101/101 + 16/16 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -215,9 +216,9 @@ spatial-imc/
 ├── experiments/            # 16 content-verified Spec Gate JSON ledgers (E01–E15)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E15)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 97 test functions; [web,distributed] collects 94, 13 skipped; [all] 97/97
-├── CHANGELOG.md            # Release history (v3.9.0 – v4.0.0)
-├── .zenodo.json            # Zenodo archive metadata draft (v4.0.0)
+├── tests/                  # 101 test functions; [web,distributed] collects 98, 13 skipped; [all] 101/101
+├── CHANGELOG.md            # Release history (through v4.0.0)
+├── .zenodo.json            # Zenodo metadata (v4.0.0; not auto-minted until Zenodo webhook is connected)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

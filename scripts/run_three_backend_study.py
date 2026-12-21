@@ -162,15 +162,20 @@ def compute_three_backend_and_wins(
         }
 
     contrasts = {
+        "partition_unlocks_da3_resource_matched": _contrast_entry(
+            "Partition + DA3 (V4) vs Resource-matched Chunked DA3 (E10)",
+            v4, da3_ck, dss, n_resamples=n_resamples, seed=seed,
+            note="Resource-matched comparison (13/13 ok, 0 OOM zeros on either side): isolates partitioning gain from VRAM failures.",
+        ),
         "partition_unlocks_da3": _contrast_entry(
             "Partition + DA3 (V4) vs Naive DA3 (V3)",
             v4, v3, dss, n_resamples=n_resamples, seed=seed,
-            note="Multi-scene match-graph partitioning eliminates single-batch collapse and OOMs.",
+            note="End-to-end feasibility incl. 7 resource-failure zeros (5 OOM-skipped + 2 host MemoryError in V3).",
         ),
         "chunking_unlocks_da3_unpart": _contrast_entry(
             "Chunked DA3 (E10) vs Naive DA3 (V3)",
             da3_ck, v3, dss, n_resamples=n_resamples, seed=seed,
-            note="Sliding-window (<=64w, >=8 overlap) + Umeyama Sim(3) runs 13/13 with 0 OOMs.",
+            note="End-to-end feasibility incl. 7 resource-failure zeros: sliding-window (<=64w, >=8 overlap) + Umeyama Sim(3) runs 13/13 with 0 OOMs.",
         ),
         "partition_unlocks_glomap": _contrast_entry(
             "Partitioned GLOMAP 1.2.0 vs 1-comp Clean GLOMAP",
@@ -214,19 +219,27 @@ def compute_three_backend_and_wins(
         ),
     }
 
-    # Runtime speedups on collections where both unpruned and clean BA timings were freshly measured (> 0)
+    # Runtime speedups on collections where both unpruned and clean BA timings were freshly measured (> 0).
+    # Extreme solver-stall anomalies (>100x) are moved into excluded_anomaly so they are not cited as typical speedups.
     ba_speedups: dict[str, dict[str, Any]] = {}
+    ba_speedup_anomalies: dict[str, dict[str, Any]] = {}
     for d in dss:
         t = per9[d].get("timings", {})
         tu = float(t.get("unpruned_ba_s", 0.0) or 0.0)
         tc = float(t.get("clean_ba_s", 0.0) or 0.0)
         if tu > 0.0 and tc > 0.0:
-            ba_speedups[d] = {
+            ratio = round(tu / tc, 2)
+            row = {
                 "unpruned_ba_s": round(tu, 2),
                 "clean_ba_s": round(tc, 2),
-                "speedup_x": round(tu / tc, 2),
+                "speedup_x": ratio,
                 "saved_s": round(tu - tc, 2),
             }
+            if d == "imc2024_dioscuri_baalshamin" or ratio > 100.0:
+                row["reason"] = "Extreme unpruned BA solver stall anomaly (excluded from typical runtime speedups; do not cite in README)."
+                ba_speedup_anomalies[d] = row
+            else:
+                ba_speedups[d] = row
 
     e08b_v2_summary: dict[str, Any] | None = None
     if e08b and isinstance(e08b.get("v2_protocol"), dict):
@@ -287,6 +300,7 @@ def compute_three_backend_and_wins(
         },
         "positive_contributions": contrasts,
         "runtime_speedups_measured": ba_speedups,
+        "excluded_anomaly": ba_speedup_anomalies,
         "downstream_3dgs_v2": e08b_v2_summary,
     }
 

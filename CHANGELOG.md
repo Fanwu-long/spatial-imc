@@ -3,6 +3,14 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] (post-`v4.0.0` hygiene & full 13-set `DA3-LARGE`)
+
+### Added
+- **Full 13-dataset `DA3-LARGE` evaluation (`E10` extension)** (`scripts/run_da3_large_all13.py`, `benchmarks/routing_study/e10_external_baselines.json#/da3_large_all13_partitioned`): `V4` `23.06 → 34.24` (`+11.18 [+6.88, +15.86]`, `12/13` improved, `0` errors), `V5` Router `58.47 → 58.85` (`+0.38 [0.00, +1.15]`; vs. `V2` `-0.56 [-3.41, +2.78]`).
+- **Resource-matched DA3 contrast (`E13`)**: added `partition_unlocks_da3_resource_matched` (`V4 − da3_chunked_unpartitioned` = **`+7.31 [+2.00, +13.35]`**, `9/3`, `1` tie); demoted `V4 − V3` (`+18.29`) and `E10 − V3` (`+10.98`) to end-to-end feasibility footnotes; moved `dioscuri` `451.24×` solver-stall anomaly into `excluded_anomaly`.
+- **Docker static contract tests & Ruff `E9,F` cleanup**: added `tests/test_docker_config.py`, `[tool.ruff.lint]` (`select = ["E9", "F"]`), cleared all `45` Ruff `E9,F` issues (`0` remaining).
+- **Strengthened `scripts/audit_claims.py` & regression tests**: banned stale version/count/phrasing regexes (`v3.9.0`–`v3.9.5`, `14/14`, `12/12`, `93 test functions`, `83 tests`, `451.24`, `method win`), added 8-way version parity (`README`/`README_zh`/`CHANGELOG`/`pyproject`/`.zenodo.json`/BibTeX `CITATION`/report title), spec-gate badge parity, and test-count parity; verified with regression injection tests in `tests/test_claim_evidence_matrix.py`.
+
 ## [4.0.0] — 2026-12-21
 
 ### Summary
