@@ -6,10 +6,10 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.5-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.12.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-15%2F15%20valid%20%7C%20E07%E2%80%93E14%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -63,7 +63,7 @@ flowchart LR
 
 ---
 
-## 三、`v3.9.5` 实测结果（全部由 JSON 自动生成）
+## 三、`v3.12.0` 实测结果（全部由 JSON 自动生成）
 
 [6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，并由 `scripts/audit_claims.py` 在 CI 中强制核对。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
@@ -125,6 +125,19 @@ flowchart LR
 | `2`（`pipes`） | `14` (`14/0`) | `1.0000` | `ba_pose_conditioned_da3` (`14 / 1,596`) | `1.77 GB` |
 
 **坦诚边界**：`4/26` 张真实 `office` 视图被当成孤立废片剔除；`6/24` 张由同场景未用原图衍生的合成废片漏入 `office`/`meadow` 簇（仍共享局部特征匹配）；3 簇均触发 DA3 横竖混排中心裁切警告（`336×504 + 504×364 → 336×364`）。完整元数据见 [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json)。
+
+### F. 3D-3D RANSAC Sim(3) 验证重合并（`E15` · v3.12.0 主结果 · 13 折 LODO）
+
+[`spatial_imc/graph_ml/cluster_merge.py`](spatial_imc/graph_ml/cluster_merge.py) 对存在跨簇验证匹配边的簇对做 3D-3D RANSAC Umeyama Sim(3) 校验（`rel_tol=0.08`）。全部 `13/13` 个 LODO 折一致选中 `(τ=0.65, m=80)`，将切分后 Clean BA（`V4b`）从 **`57.71`** 提升至 **`58.83`**（**`+1.12`**，95% CI `[0.00, +2.46]`；**`9/9` 真同场景合并、`0` 误合并**，且 9 对均原本属同一 COLMAP BA 子模型），并在 5 个最碎片化集合的真实救回重跑 Clean BA 上相对 `V2` 平均提升 **`+0.81`**（相对 `V4b` **`+2.90`**）：
+
+| 数据集（5 个最碎片化） | `k` 前→后 | `V4b` | `Merge_LODO`（`ΔV4b`） | `V2` Clean BA | 救回边重跑 BA（`ΔV2`） |
+|---|---:|---:|---:|---:|---:|
+| `imc2024_lizard_pond` | `17→14` | `31.48` | **`38.89`（`+7.41`）** | `43.77` | `43.60`（`-0.18`） |
+| `amy_gardens` | `20→16` | `10.35` | **`15.24`（`+4.89`）** | `15.67` | **`19.89`（`+4.21`）** |
+| `imc2024_dioscuri_baalshamin` | `8→7` | `72.57` | **`74.78`（`+2.22`）** | `75.50` | `75.50`（`+0.00`） |
+| `imc2023_heritage` | `11→10` | `55.02` | `55.02`（`+0.00`） | `56.14` | `56.14`（`+0.00`） |
+| `fbk_vineyard` | `2→2` | `54.57` | `54.57`（`+0.00`） | `54.91` | `54.91`（`+0.00`） |
+| **5 集均值 `Δ` / 13 集宏平均** | — | `57.71` | **`58.83`（`+1.12`）** | `59.41` | **`+0.81` vs V2** |
 
 ---
 
@@ -195,11 +208,11 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 15 个内容校验 Spec Gate JSON 台账 (E01–E14)
-├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11, E12, E13, E14)
+├── experiments/            # 16 个内容校验 Spec Gate JSON 台账 (E01–E15)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E15)
 ├── scripts/                # 评测、训练、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
-├── tests/                  # 93 个测试函数；[web,distributed] 收集 90 个、跳过 13 个；[all] 93/93
-├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.9.5)
+├── tests/                  # 96 个测试函数；[web,distributed] 收集 93 个、跳过 13 个；[all] 96/96
+├── CHANGELOG.md            # 版本变更日志 (v3.9.0 – v3.12.0)
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总

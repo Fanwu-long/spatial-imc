@@ -467,6 +467,43 @@ def table_e13() -> None:
     print("saved table_e13.tex")
 
 
+def table_e15() -> None:
+    """Compact E15 table: LODO Sim(3) cluster re-merging + 5-set rescued Clean BA re-runs."""
+    p = REPO / "benchmarks" / "routing_study" / "e15_cluster_merge.json"
+    if not p.is_file():
+        return
+    e15 = json.loads(p.read_text(encoding="utf-8"))
+    lines = [
+        r"\begin{tabular}{lrrrrr}",
+        r"\toprule",
+        r"Dataset (5 most fragmented) & $k$ & V4b & Merge$_\text{LODO}$ ($\Delta$) & V2 & Rescued BA ($\Delta$V2) \\",
+        r"\midrule",
+    ]
+    for ds in e15["fragmented_5_datasets"]:
+        lp = e15["per_dataset_lodo"][ds]
+        ba = e15["fragmented_5_ba_rerun"][ds]
+        lbl = SHORT.get(ds, ds).replace("_", r"\_")
+        lines.append(
+            f"{lbl} & {lp['n_clusters_before']}$\\to${lp['n_clusters_after']} & "
+            f"{lp['v4b_e09_ref']:.2f} & {lp['holdout_merge_imc25']:.2f} ({lp['delta_vs_v4b']:+.2f}) & "
+            f"{lp['v2_clean_ba']:.2f} & {ba['merged_clean_ba_imc25']:.2f} ({ba['delta_vs_v2_clean_ba']:+.2f}) \\\\"
+        )
+    lo4, hi4 = e15["lodo_vs_v4b_delta_ci95"]
+    lo2, hi2 = e15["lodo_vs_v2_delta_ci95"]
+    ma = e15["merge_audit"]
+    lines.extend([
+        r"\midrule",
+        rf"5-set mean $\Delta$ & -- & -- & {e15['fragmented_5_mean_delta_vs_v4b']:+.2f} & -- & \textbf{{{e15['fragmented_5_mean_delta_vs_v2_clean_ba']:+.2f}}} \\",
+        rf"13-set macro ($\tau$=0.65, $m$=80) & -- & {e15['macros']['V4b_recomputed']:.2f} & \textbf{{{e15['macros']['V_merge_lodo']:.2f}}} ({e15['lodo_vs_v4b_delta_mean']:+.2f}) & {e15['macros']['V2_clean_ba']:.2f} & -- \\",
+        r"\midrule",
+        rf"\multicolumn{{6}}{{l}}{{\scriptsize LODO vs.\ V4b 95\% CI [{lo4:+.2f}, {hi4:+.2f}]; vs.\ V2 [{lo2:+.2f}, {hi2:+.2f}]. Merges: {ma['true_same_gt_merged']}/{ma['total_merged_pairs_lodo']} true GT, {ma['false_diff_gt_merged']} false ({ma['already_same_ba_model_merged']} same-BA-model).}} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ])
+    (TAB / "table_e15.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e15.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
     mac = e09["macro_imc25"]
@@ -646,6 +683,7 @@ def main() -> None:
     table_e10()
     table_joint()
     table_e13()
+    table_e15()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

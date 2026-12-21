@@ -90,6 +90,15 @@ threshold ablation ($\tau\in\{0.30,0.35\}$ vs.\ 0.45).}
 \label{tab:e13}
 \end{table}}{}
 
+\IfFileExists{tables/table_e15.tex}{%
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_e15.tex}}
+\caption{E15 verified 3D--3D RANSAC Sim(3) cluster re-merging (13-fold LODO selects $\tau=0.65$, $m=80$ on every fold;
+0 false merges) and deterministic single-thread rescued Clean~BA on the 5 most-fragmented collections.}
+\label{tab:e15}
+\end{table}}{}
+
 \subsection{Partition quality and runtime}
 \begin{figure*}[t]
 \centering
@@ -123,7 +132,7 @@ held-out views, and \texttt{lpips\_alex}, Figure~\ref{fig:3dgs} illustrates that
 Appendix~\ref{app:variance}).
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{fig_3dgs_v2}
+\includegraphics[width=0.92\linewidth]{fig_3dgs_v2}
 \caption{Equal-budget \texttt{gsplat} 1.5.3 qualitative pilot (\GsplatIters{} iters, 10 shared views, \texttt{lpips\_alex};
 absolute PSNR $\le 13.91$\,dB — unusable for photorealistic rendering). Left: naive mixed; middle: clean routed;
 right: held-out ground truth. See \texttt{docs/NOTE\_3dgs\_v2\_debug.md}.}

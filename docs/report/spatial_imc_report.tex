@@ -1,5 +1,7 @@
 \documentclass[10pt,twocolumn]{article}
-\usepackage[a4paper,margin=0.72in,columnsep=0.28in]{geometry}
+\usepackage[a4paper,margin=0.68in,columnsep=0.26in]{geometry}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
@@ -19,7 +21,7 @@
 
 \title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
 \large Topology-Aware Routing Between Incremental SfM and Feed-Forward 3D Foundation Models\\for Unordered Multi-Scene Photo Collections}
-\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v3.9.5}
+\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v3.12.0}
 \date{December 2026}
 
 \begin{document}
@@ -40,7 +42,10 @@ improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta
 E09 V3 naive DA3 scores \MacroNaive{} (13 sets, 7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError;
 \NumNaiveRan{}/13 ok mean \MacroNaiveRan{}), configuration-aligned chunked DA3 (E10) scores \MacroChunkedDA{}, and
 partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. Given this partition, the ex-post ceiling of any per-cluster routing policy is 60.53 (+1.12 over Clean BA):
-the bottleneck is partition quality, not routing. We report negative results openly, audit BA non-determinism, and ship
+the bottleneck is partition quality, not routing. Adding verified 3D--3D RANSAC Sim(3) cluster re-merging (\textbf{E15},
+LODO-selected $\tau=0.65$, $m=80$ across all 13 folds) recovers +1.12 macro IMC25 over partitioned Clean~BA
+(57.71$\to$\textbf{58.83}, 9/9 true merges, 0 false merges, all same-BA-model fragments) and lifts rescued Clean~BA by
++0.81 mean across the five most-fragmented collections (\texttt{amy\_gardens} +4.21). We report negative results openly, audit BA non-determinism, and ship
 a content-verifying experiment gate so every number is regenerable from the repository.
 \end{abstract}
 

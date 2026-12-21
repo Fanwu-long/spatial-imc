@@ -3,6 +3,16 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.12.0] — 2026-12-21
+
+### Added
+- **Verified 3D-3D RANSAC Sim(3) cluster re-merging (`E15` — upgraded to main result)** (`spatial_imc/graph_ml/cluster_merge.py`, `scripts/run_cluster_merge_study.py`, `tests/test_cluster_merge.py`, `benchmarks/routing_study/e15_cluster_merge.json`, `experiments/E15_cluster_merge.json`, `docs/report/tables/table_e15.tex`):
+  - Exact 13-fold LODO selects identical `(tau=0.65, min_inliers=80)` on every fold (`0.0000` in-sample vs. out-of-sample gap).
+  - Lifts partitioned Clean BA (`V4b`) from `57.7142` to **`58.8311`** (**`+1.1169 [0.0000, +2.4629]`**), closing 66% of the `V2 − V4b` gap with **`9/9` true same-GT merges and `0` false merges** (honestly audited: all `9/9` pairs were already inside the same COLMAP BA sub-model).
+  - Real deterministic single-thread Clean BA re-run rescuing Sim(3)-verified dropped edges on the 5 most-fragmented collections averages **`+0.8075` vs. `V2_clean_ba`** (`+2.9039` vs. `V4b`; `amy_gardens`: `15.67 → 19.89`, **`+4.21`**).
+  - Passed both pre-registered go/no-go criteria (`f5_mean_delta_v2 > 0` and `lodo_vs_v4b >= +0.5`); promoted into report Abstract, Conclusion, `table_e15.tex`, README EN/ZH, and `docs/index.html`.
+  - Spec Gate upgraded to **16/16 PASS** (`E01`–`E15`; `E08` + `E08b` share slot 8).
+
 ## [3.9.5] — 2026-12-21
 
 ### Added

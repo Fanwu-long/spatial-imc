@@ -251,6 +251,34 @@ def _e10_e12_e13_tables(e09: dict, e10: dict | None, e12: dict | None, e13: dict
             '<th>&tau;=0.30 (&Delta; vs 0.45)</th><th>&tau;=0.35 (&Delta; vs 0.45)</th></tr></thead>'
             f'<tbody>{"".join(t_rows)}</tbody></table></div>'
         )
+    e15_p = REPO / "benchmarks" / "routing_study" / "e15_cluster_merge.json"
+    if e15_p.is_file():
+        e15 = json.loads(e15_p.read_text(encoding="utf-8"))
+        m_rows = []
+        for ds in e15["fragmented_5_datasets"]:
+            lp = e15["per_dataset_lodo"][ds]
+            ba = e15["fragmented_5_ba_rerun"][ds]
+            m_rows.append(
+                f"<tr><td><code>{html.escape(SHORT.get(ds, ds))}</code></td>"
+                f"<td>{lp['n_clusters_before']}&rarr;{lp['n_clusters_after']}</td>"
+                f"<td>{lp['v4b_e09_ref']:.2f}</td>"
+                f'<td class="best">{lp["holdout_merge_imc25"]:.2f} ({lp["delta_vs_v4b"]:+.2f})</td>'
+                f"<td>{lp['v2_clean_ba']:.2f}</td>"
+                f'<td class="best">{ba["merged_clean_ba_imc25"]:.2f} ({ba["delta_vs_v2_clean_ba"]:+.2f})</td></tr>'
+            )
+        ma = e15["merge_audit"]
+        parts.append(
+            '<div class="col" style="margin-top:36px"><h3>Verified Sim(3) cluster re-merging (E15, v3.12.0)</h3>'
+            f'<p>All 13 LODO folds select identical thresholds (<code>&tau;=0.65, m=80</code>), lifting V4b from '
+            f'{e15["macros"]["V4b_recomputed"]:.2f} to <b>{e15["macros"]["V_merge_lodo"]:.2f}</b> '
+            f'(<b>{e15["lodo_vs_v4b_delta_mean"]:+.2f}</b>, {ma["true_same_gt_merged"]}/{ma["total_merged_pairs_lodo"]} true merges, '
+            f'{ma["false_diff_gt_merged"]} false, all same-BA-model fragments). On the 5 most-fragmented collections, '
+            f'rescued Clean BA averages <b>{e15["fragmented_5_mean_delta_vs_v2_clean_ba"]:+.2f}</b> vs. V2 '
+            f'(<code>amy_gardens</code>: 15.67&rarr;19.89).</p></div>'
+            '<div class="tbl-wrap"><table><thead><tr><th>Collection</th><th>k</th><th>V4b</th>'
+            '<th>Merge<sub>LODO</sub> (&Delta;)</th><th>V2</th><th>Rescued BA (&Delta;V2)</th></tr></thead>'
+            f'<tbody>{"".join(m_rows)}</tbody></table></div>'
+        )
     return "".join(parts)
 
 
@@ -391,7 +419,7 @@ def build(
 {_gsplat_v2_block(e08b)}
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>15/15</code> ledgers, <code>E01&ndash;E14</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
+<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>16/16</code> ledgers, <code>E01&ndash;E15</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[all]"

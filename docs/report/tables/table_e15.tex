@@ -1,0 +1,16 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Dataset (5 most fragmented) & $k$ & V4b & Merge$_\text{LODO}$ ($\Delta$) & V2 & Rescued BA ($\Delta$V2) \\
+\midrule
+lizard\_pond & 17$\to$14 & 31.48 & 38.89 (+7.41) & 43.77 & 43.60 (-0.18) \\
+heritage & 11$\to$10 & 55.02 & 55.02 (+0.00) & 56.14 & 56.14 (+0.00) \\
+amy\_gardens & 20$\to$16 & 10.35 & 15.24 (+4.89) & 15.67 & 19.89 (+4.21) \\
+dioscuri & 8$\to$7 & 72.57 & 74.78 (+2.22) & 75.50 & 75.50 (+0.00) \\
+fbk\_vineyard & 2$\to$2 & 54.57 & 54.57 (+0.00) & 54.91 & 54.91 (+0.00) \\
+\midrule
+5-set mean $\Delta$ & -- & -- & +2.90 & -- & \textbf{+0.81} \\
+13-set macro ($\tau$=0.65, $m$=80) & -- & 57.71 & \textbf{58.83} (+1.12) & 59.41 & -- \\
+\midrule
+\multicolumn{6}{l}{\scriptsize LODO vs.\ V4b 95\% CI [+0.00, +2.46]; vs.\ V2 [-1.38, -0.09]. Merges: 9/9 true GT, 0 false (9 same-BA-model).} \\
+\bottomrule
+\end{tabular}

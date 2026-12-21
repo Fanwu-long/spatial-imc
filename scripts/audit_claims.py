@@ -58,6 +58,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     e13 = json.loads(e13_path.read_text(encoding="utf-8")) if e13_path.is_file() else None
     e14_path = root / "benchmarks/routing_study/e14_external_validity.json"
     e14 = json.loads(e14_path.read_text(encoding="utf-8")) if e14_path.is_file() else None
+    e15_path = root / "benchmarks/routing_study/e15_cluster_merge.json"
+    e15 = json.loads(e15_path.read_text(encoding="utf-8")) if e15_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     required_by_doc: dict[str, list[tuple[str, str]]] = {
@@ -112,6 +114,10 @@ def check_claims(root: Path = REPO) -> list[str]:
         wp = _fmt4(_ptr(e14, "/partition_and_routing/weighted_purity"))
         for doc in ("README.md", "README_zh.md"):
             required_by_doc[doc].append(("E14 ETH3D weighted purity", wp))
+    if e15 is not None:
+        ml = _fmt2(_ptr(e15, "/macros/V_merge_lodo"))
+        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+            required_by_doc[doc].append(("E15 LODO merge macro", ml))
 
     for rel, checks in required_by_doc.items():
         p = root / rel

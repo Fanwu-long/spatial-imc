@@ -1,0 +1,82 @@
+{
+  "id": "E15_cluster_merge",
+  "date": "2026-12-21",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Verified 3D-3D RANSAC Umeyama Sim(3) re-merging with LODO-selected (tau, m) thresholds reduces spectral/bridge over-fragmentation without false cross-scene merges, lifting V4b macro IMC25 by >= +0.5 and improving Clean BA on the 5 most-fragmented collections.",
+  "single_change": "Add spatial_imc/graph_ml/cluster_merge.py and scripts/run_cluster_merge_study.py evaluating 13-fold LODO Sim(3) merge thresholds plus deterministic single-thread Clean BA re-runs with rescued edges on the 5 most-fragmented collections.",
+  "invariants": [
+    "E09, E10, and E12 JSON artifacts are read-only and untouched",
+    "V4b_recomputed matches E09 V4b_e09_ref to 4 decimals (57.7142 == 57.7142)",
+    "All 13 LODO folds select identical thresholds (tau=0.65, min_inliers=80)",
+    "Exact honesty audit: all 9/9 merged pairs are true same-GT (0 false merges) and already resided inside the same COLMAP BA sub-model"
+  ],
+  "split": "All 13 IMC25 collections (13-fold LODO for tau, m); 5 most-fragmented sets for real Clean BA edge-rescue re-run",
+  "acceptance_gate": [
+    {
+      "metric": "n_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "lodo_vs_v4b_delta_mean",
+      "op": ">=",
+      "value": 0.5
+    },
+    {
+      "metric": "fragmented_5_mean_delta_vs_v2_clean_ba",
+      "op": ">",
+      "value": 0.0
+    },
+    {
+      "metric": "false_diff_gt_merged",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "pass_upgrade_v312",
+      "op": "==",
+      "value": true
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e15_cluster_merge.json": "5b9bc24772d463c8"
+  },
+  "metric_sources": {
+    "n_datasets": "benchmarks/routing_study/e15_cluster_merge.json#/n_datasets",
+    "v4b_recomputed": "benchmarks/routing_study/e15_cluster_merge.json#/macros/V4b_recomputed",
+    "v_merge_in_sample": "benchmarks/routing_study/e15_cluster_merge.json#/macros/V_merge_in_sample",
+    "v_merge_lodo": "benchmarks/routing_study/e15_cluster_merge.json#/macros/V_merge_lodo",
+    "lodo_vs_v4b_delta_mean": "benchmarks/routing_study/e15_cluster_merge.json#/lodo_vs_v4b_delta_mean",
+    "lodo_vs_v2_delta_mean": "benchmarks/routing_study/e15_cluster_merge.json#/lodo_vs_v2_delta_mean",
+    "total_merged_pairs_lodo": "benchmarks/routing_study/e15_cluster_merge.json#/merge_audit/total_merged_pairs_lodo",
+    "true_same_gt_merged": "benchmarks/routing_study/e15_cluster_merge.json#/merge_audit/true_same_gt_merged",
+    "false_diff_gt_merged": "benchmarks/routing_study/e15_cluster_merge.json#/merge_audit/false_diff_gt_merged",
+    "already_same_ba_model_merged": "benchmarks/routing_study/e15_cluster_merge.json#/merge_audit/already_same_ba_model_merged",
+    "fragmented_5_mean_delta_vs_v2_clean_ba": "benchmarks/routing_study/e15_cluster_merge.json#/fragmented_5_mean_delta_vs_v2_clean_ba",
+    "fragmented_5_mean_delta_vs_v4b": "benchmarks/routing_study/e15_cluster_merge.json#/fragmented_5_mean_delta_vs_v4b",
+    "pass_upgrade_v312": "benchmarks/routing_study/e15_cluster_merge.json#/go_no_go/pass_upgrade_v312"
+  },
+  "metrics": {
+    "n_datasets": 13,
+    "v4b_recomputed": 57.7142,
+    "v_merge_in_sample": 58.8311,
+    "v_merge_lodo": 58.8311,
+    "lodo_vs_v4b_delta_mean": 1.1169,
+    "lodo_vs_v2_delta_mean": -0.5771,
+    "total_merged_pairs_lodo": 9,
+    "true_same_gt_merged": 9,
+    "false_diff_gt_merged": 0,
+    "already_same_ba_model_merged": 9,
+    "fragmented_5_mean_delta_vs_v2_clean_ba": 0.8075,
+    "fragmented_5_mean_delta_vs_v4b": 2.9039,
+    "pass_upgrade_v312": true
+  },
+  "artifacts": [
+    "spatial_imc/graph_ml/cluster_merge.py",
+    "scripts/run_cluster_merge_study.py",
+    "tests/test_cluster_merge.py",
+    "benchmarks/routing_study/e15_cluster_merge.json",
+    "docs/report/tables/table_e15.tex"
+  ]
+}

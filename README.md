@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v3.9.5-0ea5e9)
+![Release](https://img.shields.io/badge/release-v3.12.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-15%2F15%20valid%20%7C%20E07%E2%80%93E14%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-16%2F16%20valid%20%7C%20E07%E2%80%93E15%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -63,7 +63,7 @@ flowchart LR
 
 ---
 
-## 3. Verified `v3.9.5` Results (Auto-Generated From JSON)
+## 3. Verified `v3.12.0` Results (Auto-Generated From JSON)
 
 All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
@@ -125,6 +125,19 @@ Both clean routed clusters and unpartitioned mixed collections use **strictly eq
 | `2` (`pipes`) | `14` (`14/0`) | `1.0000` | `ba_pose_conditioned_da3` (`14 / 1,596`) | `1.77 GB` |
 
 **Honest limitations / minor failure notes**: `4/26` real `office` views were dropped as isolated outliers; `6/24` synthetic distractors leaked into `office`/`meadow` because they were derived from unused real frames of those same scenes (sharing ALIKED+LG matches); DA3 logged mixed-aspect center-crop warnings (`336×504 + 504×364 → 336×364`) on all 3 clusters. See [`e14_external_validity.json`](benchmarks/routing_study/e14_external_validity.json).
+
+### F. Verified 3D-3D RANSAC Sim(3) Cluster Re-Merging (`E15` · v3.12.0 Main Result · 13-Fold LODO)
+
+[`spatial_imc/graph_ml/cluster_merge.py`](spatial_imc/graph_ml/cluster_merge.py) tests every cross-cluster verified edge pair with 3D-3D RANSAC Umeyama Sim(3) (`rel_tol=0.08`). All `13/13` LODO folds select the exact same threshold (`τ=0.65, m=80`), lifting partitioned Clean BA (`V4b`) from **`57.71`** to **`58.83`** (**`+1.12`**, 95% CI `[0.00, +2.46]`; **`9/9` true same-GT merges, `0` false merges**, all `9` already inside the same COLMAP BA sub-model), and raising real rescued Clean BA by **`+0.81`** mean on the 5 most-fragmented collections (`+2.90` vs `V4b`):
+
+| Collection (5 Most Fragmented) | `k` Before→After | `V4b` | `Merge_LODO` (`ΔV4b`) | `V2` Clean BA | Rescued BA (`ΔV2`) |
+|---|---:|---:|---:|---:|---:|
+| `imc2024_lizard_pond` | `17→14` | `31.48` | **`38.89` (`+7.41`)** | `43.77` | `43.60` (`-0.18`) |
+| `amy_gardens` | `20→16` | `10.35` | **`15.24` (`+4.89`)** | `15.67` | **`19.89` (`+4.21`)** |
+| `imc2024_dioscuri_baalshamin` | `8→7` | `72.57` | **`74.78` (`+2.22`)** | `75.50` | `75.50` (`+0.00`) |
+| `imc2023_heritage` | `11→10` | `55.02` | `55.02` (`+0.00`) | `56.14` | `56.14` (`+0.00`) |
+| `fbk_vineyard` | `2→2` | `54.57` | `54.57` (`+0.00`) | `54.91` | `54.91` (`+0.00`) |
+| **5-Set Mean `Δ` / 13-Set Macro** | — | `57.71` | **`58.83` (`+1.12`)** | `59.41` | **`+0.81` vs V2** |
 
 ---
 
@@ -197,11 +210,11 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 15 content-verified Spec Gate JSON ledgers (E01–E14)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11, E12, E13, E14)
-├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 93 test functions; [web,distributed] collects 90, 13 skipped; [all] 93/93
-├── CHANGELOG.md            # Release history (v3.9.0 – v3.9.5)
+├── experiments/            # 16 content-verified Spec Gate JSON ledgers (E01–E15)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E15)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, audit_claims, make_report_figures, run_ci, run_smoke)
+├── tests/                  # 96 test functions; [web,distributed] collects 93, 13 skipped; [all] 96/96
+├── CHANGELOG.md            # Release history (v3.9.0 – v3.12.0)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary

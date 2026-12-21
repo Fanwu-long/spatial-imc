@@ -13,6 +13,10 @@ single-thread determinism auditing ($t=1$), paired bootstrap CIs, and a content-
 reconstruction benchmarks into reproducible, falsifiable engineering artifacts. Given this partition, the ex-post ceiling
 of any per-cluster routing policy is 60.53 (+1.12 over Clean BA): the bottleneck is partition quality, not routing.
 
-Future work should address over-fragmentation in spectral bisection via verified Sim(3) re-merging and build a joint
-three-backend gate combining incremental BA, global SfM (E10 shows E09-partitioned GLOMAP~1.2.0 reaches 44.18 macro and
-beats Clean BA on \texttt{church}: 60.70 vs.\ 53.02), and feed-forward DA3 under the same protocol.
+Verified 3D--3D RANSAC Sim(3) cluster re-merging (\textbf{E15}, Table~\ref{tab:e15}) directly addresses
+over-fragmentation: with LODO-selected $(\tau=0.65, m=80)$ identical across all 13 folds, it lifts partitioned
+Clean~BA from 57.71 to \textbf{58.83} (+1.12, 9/9 true merges, 0 false merges, all same-BA-model fragments) and raises
+rescued Clean~BA by +0.81 mean on the five most-fragmented collections (\texttt{amy\_gardens}: $15.67\to19.89$).
+Remaining work should extend Sim(3) re-merging to cross-model alignments and build a joint three-backend gate
+combining incremental BA, global SfM (E10: E09-partitioned GLOMAP~1.2.0 reaches 44.18 macro and beats Clean~BA on
+\texttt{church}: 60.70 vs.\ 53.02), and feed-forward DA3 under the same protocol.
