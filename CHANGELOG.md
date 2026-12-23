@@ -3,10 +3,21 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] (E17: k1 export, GT pose audit, `da3_unposed` rename)
-- Fixed `SIMPLE_RADIAL`/`RADIAL`/`OPENCV` `k1` truncation and added `--undistort` (`cv2.initUndistortRectifyMap` + `remap`, `newK=K`) in `scripts/export_colmap_to_3dgs.py` + `tests/test_export_colmap_3dgs.py` (`k1=0.30` reprojection median `< 0.5 px`).
-- Added `scripts/audit_pose_vs_gt.py` → `benchmarks/routing_study/pose_audit.json` & `church_pose_excluded.json` (diagnostic only; `church` BA `model0`: 20/47 folded ~178°, `fountain`: 0.20°, `baalshamin`: 0.25°).
-- Renamed E08b 3DGS `clean` arm → `da3_unposed` (retaining `clean` as deprecated alias in JSON), rewrote report 3DGS text to state both E08b v2 arms use `pose_conditioned=false` DA3 poses, and banned `clean routed` / `clean arm` in `scripts/audit_claims.py`.
+## [4.2.0] — 2026-12-23
+
+### Added & Fixed
+- **E17 — 3DGS audit, `k1` undistortion fix & `da3_unposed` rename** (`4aa75ca`):
+  - Fixed `SIMPLE_RADIAL`/`RADIAL`/`OPENCV` `k1/k2/p1/p2` truncation and added `--undistort` (`cv2.initUndistortRectifyMap` + `remap`, `newK=K`) in `scripts/export_colmap_to_3dgs.py` + `tests/test_export_colmap_3dgs.py` (`k1=0.30` reprojection median `< 0.5 px`).
+  - Added `scripts/audit_pose_vs_gt.py` → `benchmarks/routing_study/pose_audit.json` & `church_pose_excluded.json` (diagnostic only; `church` BA `model0`: `20/47` folded ~178°; 13-set median `min=0.078°, Q25=0.198°, med=0.260°, Q75=4.295°, max=178.228°`).
+  - Renamed E08b 3DGS `clean` arm → `da3_unposed` (retaining `clean` as deprecated alias in JSON), banned `clean routed` / `clean arm` in `scripts/audit_claims.py`.
+- **E18 — Controlled 3DGS quantitative ablation (non-SOTA, `rejected`)** (`8ba9bb2`):
+  - `scripts/prepare_e18_workspaces.py` + `scripts/run_e17_gsplat_ablation.py` → `benchmarks/routing_study/e17_gsplat_ablation.json` & `experiments/E18_gsplat_ablation.json` (`18/18` Spec Gate).
+  - `30,000` iters, `SH-3`, `560 px`, `lpips_alex`, `seeds {42,43,44}`, `fused=True` Adam (`packed=False`, benchmarked `1.56×` faster than `packed=True` on RTX 5070 Ti).
+  - `church` excluded per pre-registered rule (`20/47` folded → `17 train < 20` + `10 test`, `church_test_views_v2` recorded).
+  - 2-scene mean (`fountain` + `baalshamin`, 36 runs): `A0=11.94 dB`, `A3=13.69 dB` (`+1.76 dB [+0.32, +3.40]`), `A4=13.37 dB` / `LPIPS=0.5341` (`A4−A0 = +1.43 dB [+0.43, +2.64]`), `A4−no_depth = +0.17 dB [-0.39, +0.69]`. All 3 E18 gates failed (`still <15 dB / not usable`).
+- **E19 — GPU smoke test & reproducibility delivery**:
+  - Added `tests/test_3dgs_smoke.py` (12 frames / 200 iters, verified `8.61 s` on RTX 5070 Ti; skips cleanly on CPU CI).
+  - Added `REPRODUCIBILITY.md` section `"3DGS ablation (v4.2)"`; updated report, `README.md`, `README_zh.md`, and `docs/index.html` to `v4.2.0` (`18/18` Spec Gate, `105` test functions).
 
 ## [4.1.0] — 2026-12-21
 

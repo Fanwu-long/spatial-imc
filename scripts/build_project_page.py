@@ -426,7 +426,7 @@ def build(
 {_gsplat_v2_block(e08b)}
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>17/17</code> ledgers, <code>E01&ndash;E16</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
+<p>Every figure and table on this page is generated from JSON written by the benchmark scripts. An experiment gate (<code>18/18</code> ledgers, <code>E01&ndash;E18</code>) checks artifact SHA-256 hashes, resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on violations. A pure-stdlib claims gate (<code>scripts/audit_claims.py</code>) additionally checks README, project page, LaTeX macros, release tags, and honesty co-occurrences against live JSON on every CI run.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[all]"
@@ -444,7 +444,7 @@ python scripts/make_report_figures.py       # regenerate every figure and table<
               Multi-Scene Photo Collections}},
   author  = {{Long, Fanwu}},
   year    = {{2026}},
-  version = {{4.1.0}},
+  version = {{4.2.0}},
   url     = {{https://github.com/Fanwu-long/spatial-imc}}
 }}</code></pre></section>
 </main>

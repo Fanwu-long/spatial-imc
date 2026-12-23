@@ -6,7 +6,7 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.1.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.2.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-18%2F18%20valid%20%7C%20E07%E2%80%93E18%20sha256-10b981)
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v4.1.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`18/18` Spec Gate + `audit_claims.py` CI gate), and (3) **equal-budget qualitative 3DGS pilot signals** (`E08b v2`, `20,000` iters, `10` shared views, `lpips_alex`: **`+1.85 dB` PSNR**, `2/3` positive; absolute PSNR ≤`13.91 dB` — unusable for photorealistic rendering).
+**Main Finding (v4.2.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), and (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`18/18` Spec Gate + `audit_claims.py` CI gate). Downstream 3DGS (`E18`, `30,000` iters, `SH-3`, `3` seeds) is reported strictly as a **quantitative ablation (non-SOTA / not a contribution; all 3 gates failed, `still <15 dB / not usable`)**.
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
@@ -93,11 +93,11 @@ All figures and tables in the [6-page PDF technical report](docs/report/spatial_
 - **Key routing statistics**: Router (`58.47`) vs. Clean BA (`59.41`, paired 95% CI **`[-3.50, +1.48]`**); Router vs. Oracle (`58.84`) agreement **`74/75` (`98.7%`)**, mean regret **`0.37`**. The single disagreement is the `church` cluster (`size=50`, `ratio=0.94`, `7,412` pts, `oracle=DA3`, regret `4.85`). Among the 75 clusters, `56` have `ba_reg_ratio=1.0`, `9` have `0.0`, and `10` are partial; threshold sweep `(0.4, 0)` and `(0.4, 200)` both score `58.4675` (`min_pts` is inactive).
 - **Paired bootstrap 95% CIs**: Router (`58.47`) vs. Clean BA (`59.41`) **`-0.94 [-3.50, +1.48]`**; Router (`58.47`) vs. Unpruned BA (`57.94`) **`+0.53 [-6.67, +8.18]`**; Router (`58.47`) vs. same-partition always-BA (`V4b`, `57.71`) is **`+0.75`**, 100% from `stairs` (`1.10 → 10.89`).
 
-### B. 3-Scene Equal-Budget `gsplat 1.5.3` Qualitative Pilot (`E08b v2` · `20,000` iters · `10` Shared Views · `lpips_alex`)
+### B. Downstream 3DGS Quantitative Ablation (`E18`, non-SOTA / `rejected`) & Legacy `E08b v2`
 
-> **3DGS 仅 qualitative pilot，IMC25 稀疏游客视角下 gsplat 绝对质量不可用（PSNR ≤ 13.91 dB）。**
+> **Quantitative ablation (non-SOTA / not a contribution): all 3 E18 gates failed (`still <15 dB / not usable`).**
 
-Both `da3_unposed` (deprecated alias: `clean`) and unpartitioned `naive` arms use **strictly equal** `init_gaussians` (`fountain`: `100k/100k`; `church`: `80k/80k`, restored `40+10=50` views; `baalshamin`: `80k/80k`), `20,000` iterations, sparse-view-safe densification (`refine_stop=7000`, `reset_every=3000`, `grow_grad2d=0.0004`), `10` equispaced shared held-out views, and `lpips_alex` (full debug root-cause note: [`docs/NOTE_3dgs_v2_debug.md`](docs/NOTE_3dgs_v2_debug.md)). Mean PSNR shifts `10.63 → 12.48 dB` (**`+1.85 dB`**), SSIM `0.301 → 0.351`, LPIPS `0.739 → 0.628` (`2/3` positive; mixed-aspect `baalshamin` reverts to `-0.50 dB` once equalized). **E17 audit correction**: both E08b v2 arms use DA3 self-predicted poses (`pose_conditioned=false`), *not* BA poses; `12.48 dB` is smoke-level evidence only.
+Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), both `E08b v2` arms (`da3_unposed`, deprecated alias `clean`, and `naive`; mean `12.48` vs. `10.63 dB`, `+1.85 dB`, `20,000` iters, `SH-2`) used `pose_conditioned=false` DA3 self-predicted poses without BA poses. Controlled `E18` ablation ([`e17_gsplat_ablation.json`](benchmarks/routing_study/e17_gsplat_ablation.json): `30,000` iters, `SH-3`, `560 px`, `seeds {42,43,44}`, `lpips_alex`) evaluates `fountain` (`13+10`) and `baalshamin` (`39+10`); `church` (`20/47` folded ~178° excluded → `17 train < 20` + `10 test`) is excluded per pre-registered rule: **`A0` `11.94 dB` → `A3` (`BA+undist+DA3 pc 100k`) `13.69 dB` (`+1.76 dB [+0.32, +3.40]`) → `A4` (`+full sparse stack`) `13.37 dB` / LPIPS `0.5341` (`A4−A0 = +1.43 dB [+0.43, +2.64]`, `A4−no_depth = +0.17 dB [-0.39, +0.69]`)**.
 
 ![Equal-budget 3DGS v2 qualitative pilot](docs/report/figures/fig_3dgs_v2.png)
 
@@ -244,7 +244,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.1.0},
+  version = {4.2.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```
