@@ -129,21 +129,18 @@ scales steeply with $N$; batched DA3 inference over all clusters stays within se
 \label{tab:pose_audit}
 \end{table}}{}
 
-\IfFileExists{tables/macros_3dgs.tex}{%
-\subsection{Downstream 3D Gaussian Splatting (qualitative pilot; E17 audit)}
-Both E08b~v2 arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) use DA3 self-predicted
-poses (\texttt{pose\_conditioned=false}) without BA poses. Diagnostic pose audit against GT (Table~\ref{tab:pose_audit})
-shows \texttt{church} Clean~BA \texttt{model0} has 20/47 images folded near $178^\circ$ (median $18.47^\circ$), whereas
-\texttt{fountain} ($0.20^\circ$) and \texttt{baalshamin} ($0.25^\circ$) are accurately aligned. The E08b~v2 mean
-(\GsplatMeanCleanPSNR{}\,dB vs.\ \GsplatMeanNaivePSNR{}\,dB, \GsplatMeanDeltaPSNR{}\,dB; SSIM
-\GsplatMeanNaiveSSIM{}$\to$\GsplatMeanCleanSSIM{}; LPIPS \GsplatMeanNaiveLPIPS{}$\to$\GsplatMeanCleanLPIPS{}) is
-smoke-level evidence only, not a quality conclusion.
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.76\linewidth]{fig_3dgs_v2}
-\caption{Equal-budget \texttt{gsplat} 1.5.3 smoke-level pilot (\GsplatIters{} iters, 10 shared views, \texttt{lpips\_alex};
-both arms use \texttt{pose\_conditioned=false} DA3 poses). Left: naive mixed; middle: \texttt{da3\_unposed};
-right: held-out ground truth. See \texttt{docs/NOTE\_3dgs\_v2\_debug.md}.}
-\label{fig:3dgs}
-\end{figure}
-}{}
+\IfFileExists{tables/table_e18.tex}{%
+\subsection{Downstream 3DGS quantitative ablation (E18, non-SOTA)}
+Both E08b~v2 arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) used DA3 self-predicted
+poses (\texttt{pose\_conditioned=false}), and \texttt{church} Clean~BA \texttt{model0} has 20/47 folded poses
+($\approx178^\circ$, Table~\ref{tab:pose_audit}), leaving 17 train ($<$20) + 10 test—excluded per the pre-registered
+E18 rule (\texttt{church\_test\_views\_v2} recorded in JSON). Table~\ref{tab:e18} reports the controlled 30k-iter,
+SH-3, 3-seed ($\{42,43,44\}$) ablation on \texttt{fountain} and \texttt{baalshamin} (quantitative ablation,
+non-SOTA / not a contribution; \textbf{all 3 E18 gates failed, still $<$15\,dB / not usable}:
+A4$-$A0 = $+1.43$\,dB $[+0.43, +2.64]$; A4 mean $13.37$\,dB / LPIPS $0.5341$; A4$-$depth = $+0.17$\,dB $[-0.39, +0.69]$).
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_e18.tex}}
+\caption{E18 3DGS quantitative ablation (non-SOTA, 3 seeds, \texttt{lpips\_alex}). E08b~v2 (20k, SH-2) kept as legacy only.}
+\label{tab:e18}
+\end{table}}{}

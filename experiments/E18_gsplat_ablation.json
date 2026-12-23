@@ -1,0 +1,60 @@
+{
+  "id": "E18_gsplat_ablation",
+  "date": "2026-12-23",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Replacing da3_unposed poses with undistorted BA poses, pose-conditioned DA3 100k dense init, and a sparse-view 3DGS stack (A4) yields >= +3.0 dB over A0 (CI lower > 0), mean PSNR >= 18 dB (LPIPS <= 0.45), and positive depth-loss component ablation (A4 - A4_no_depth CI lower > 0).",
+  "single_change": "Controlled 3DGS ablation (scripts/run_e17_gsplat_ablation.py) across A0..A4 + A4_no_depth, 3 seeds {42,43,44}, 30,000 iters, SH-3, 560 px, lpips_alex.",
+  "invariants": [
+    "Seeds locked to {42, 43, 44}; zero single-seed numbers in report tables",
+    "Test views locked to E08b v2 (10 equispaced views per scene); church excluded per pre-registered rule (20/47 folded -> 17 train < 20)",
+    "No GT poses or GT depth used in training or model selection",
+    "A1/A2 explicitly record allow_unequal_init=true (4,450 / 6,552 sparse BA points)"
+  ],
+  "split": "fountain (13 train + 10 test) and baalshamin (39 train + 10 test); church (17 train < 20 + 10 test) excluded per pre-registered rule with church_test_views_v2 recorded",
+  "acceptance_gate": [
+    {
+      "metric": "mean_A4_psnr_db",
+      "op": ">=",
+      "value": 18.0
+    },
+    {
+      "metric": "mean_A4_minus_A0_db",
+      "op": ">=",
+      "value": 3.0
+    },
+    {
+      "metric": "mean_A4_lpips",
+      "op": "<=",
+      "value": 0.45
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e17_gsplat_ablation.json": "5c35571dd656a622"
+  },
+  "metric_sources": {
+    "mean_A0_psnr_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A0_psnr_db",
+    "mean_A4_psnr_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A4_psnr_db",
+    "mean_A4_lpips": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A4_lpips",
+    "mean_A4_minus_A0_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A4_minus_A0_db",
+    "a4_minus_a0_ci_lo": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A0_fountain_baalshamin/ci95/0",
+    "a4_minus_a0_ci_hi": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A0_fountain_baalshamin/ci95/1",
+    "a4_minus_no_depth_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A4_no_depth_all3/delta_mean_db"
+  },
+  "metrics": {
+    "mean_A0_psnr_db": 11.9377,
+    "mean_A4_psnr_db": 13.3712,
+    "mean_A4_lpips": 0.5341,
+    "mean_A4_minus_A0_db": 1.4335,
+    "a4_minus_a0_ci_lo": 0.4296,
+    "a4_minus_a0_ci_hi": 2.6353,
+    "a4_minus_no_depth_db": 0.1681
+  },
+  "notes": "FAIL (still <15 dB / not usable) — quantitative ablation (non-SOTA / not a contribution). A4 beats A0 with CI > 0 (+1.43 dB [+0.43, +2.64]) and A3 hits 13.69 dB (+1.76 dB [+0.32, +3.40]), yet all three E18 acceptance gates fail.",
+  "artifacts": [
+    "scripts/prepare_e18_workspaces.py",
+    "scripts/run_e17_gsplat_ablation.py",
+    "benchmarks/routing_study/e17_gsplat_ablation.json",
+    "docs/report/tables/table_e18.tex"
+  ]
+}
