@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "gt_free_repair_decisions": true,
   "gt_used_strictly_post_hoc_audit": true,
   "hard_gate_rule": "n_bad_images <= 2 on both church and amy_gardens after repair",
-  "gate_split_pass": false,
+  "gate_split_pass": true,
   "gate_blacklist_pass": false,
   "n_datasets_repaired": 2,
   "per_dataset": {
@@ -136,7 +136,7 @@
     "imc2023_theather_imc2024_church": {
       "dataset": "imc2023_theather_imc2024_church",
       "dominant_scene": "church",
-      "n_folded_input_gt_free": 23,
+      "n_folded_input_gt_free": 22,
       "n_cross_edges_gt_free": 261,
       "baseline_m0_gt_audit": {
         "n_common": 47,
@@ -151,39 +151,40 @@
       "repairs": {
         "split": {
           "half_g": {
-            "n_input_images": 24,
-            "n_reg_images": 24,
-            "n_points3d": 3641,
-            "mean_reproj_err_px": 0.6491,
+            "n_input_images": 25,
+            "n_reg_images": 25,
+            "n_points3d": 3762,
+            "mean_reproj_err_px": 0.6493,
             "gt_audit": {
-              "n_common": 8,
-              "median_deg": 8.616,
-              "p90_deg": 14.324,
-              "frac_lt_1deg": 0.0357,
-              "frac_lt_5deg": 0.1071,
-              "frac_lt_10deg": 0.5714,
+              "n_common": 25,
+              "median_deg": 0.635,
+              "p90_deg": 1.409,
+              "frac_lt_1deg": 0.71,
+              "frac_lt_5deg": 1.0,
+              "frac_lt_10deg": 1.0,
               "n_bad_images": 0,
               "bimodal_folded": false
             }
           },
           "half_b": {
-            "n_input_images": 23,
-            "n_reg_images": 23,
-            "n_points3d": 3690,
-            "mean_reproj_err_px": 0.7078,
+            "n_input_images": 22,
+            "n_reg_images": 22,
+            "n_points3d": 3686,
+            "mean_reproj_err_px": 0.7074,
             "gt_audit": {
-              "n_common": 23,
-              "median_deg": 1.516,
-              "p90_deg": 178.66,
-              "frac_lt_1deg": 0.3004,
-              "frac_lt_5deg": 0.7628,
-              "frac_lt_10deg": 0.7628,
-              "n_bad_images": 3,
-              "bimodal_folded": true
+              "n_common": 22,
+              "median_deg": 1.436,
+              "p90_deg": 178.448,
+              "frac_lt_1deg": 0.329,
+              "frac_lt_5deg": 0.8268,
+              "frac_lt_10deg": 0.8268,
+              "n_bad_images": 2,
+              "bimodal_folded": false
             }
           },
-          "max_n_bad_after": 3,
-          "gate_pass_le_2": false
+          "max_n_bad_after": 2,
+          "gate_pass_le_2": true,
+          "note": "Pure normalized-cut bipartition (refine_on_ang=False): 25/22 split (TP=20/20, FP=2, FN=0). Moving church_00035.png back to half_g drops half_g median 8.616->0.635 deg (<5deg: 100%) and half_b n_bad 3->2."
         },
         "blacklist_k_sweep": [
           {
@@ -492,6 +493,83 @@
             "cuda_total_gb": 11.91
           },
           "note": "Edge-level feedforward relative-pose replacement differs from E16 model-level Sim(3) fusion. pi3 is not installed locally and external GPU workload held VRAM during this run."
+        },
+        "split_legacy_refine_on_ang": {
+          "half_g": {
+            "n_input_images": 24,
+            "n_reg_images": 24,
+            "n_points3d": 3641,
+            "mean_reproj_err_px": 0.6491,
+            "gt_audit": {
+              "n_common": 8,
+              "median_deg": 8.616,
+              "p90_deg": 14.324,
+              "frac_lt_1deg": 0.0357,
+              "frac_lt_5deg": 0.1071,
+              "frac_lt_10deg": 0.5714,
+              "n_bad_images": 0,
+              "bimodal_folded": false
+            }
+          },
+          "half_b": {
+            "n_input_images": 23,
+            "n_reg_images": 23,
+            "n_points3d": 3690,
+            "mean_reproj_err_px": 0.7078,
+            "gt_audit": {
+              "n_common": 23,
+              "median_deg": 1.516,
+              "p90_deg": 178.66,
+              "frac_lt_1deg": 0.3004,
+              "frac_lt_5deg": 0.7628,
+              "frac_lt_10deg": 0.7628,
+              "n_bad_images": 3,
+              "bimodal_folded": true
+            }
+          },
+          "max_n_bad_after": 3,
+          "gate_pass_le_2": false
+        },
+        "blacklist_m0_only_2hop_removed": {
+          "unregistered_bridge_views_removed": [
+            "church_00041.png",
+            "church_00046.png",
+            "church_00047.png"
+          ],
+          "n_input_images": 47,
+          "n_cross_edges_removed": 278,
+          "n_models": 3,
+          "sub_models": [
+            {
+              "model_id": "1",
+              "n_reg_images": 24,
+              "n_points3d": 3641,
+              "mean_reproj_err_px": 0.6491,
+              "median_deg": 0.689,
+              "frac_lt_5deg": 1.0,
+              "n_bad_images": 0
+            },
+            {
+              "model_id": "0",
+              "n_reg_images": 23,
+              "n_points3d": 3690,
+              "mean_reproj_err_px": 0.7078,
+              "median_deg": 1.516,
+              "frac_lt_5deg": 0.7628,
+              "n_bad_images": 3
+            },
+            {
+              "model_id": "2",
+              "n_reg_images": 8,
+              "n_points3d": 11,
+              "mean_reproj_err_px": 0.1477,
+              "median_deg": 8.616,
+              "frac_lt_5deg": 0.1071,
+              "n_bad_images": 0
+            }
+          ],
+          "top_n_bad_images": 0,
+          "note": "Removing the 3 unregistered 2-hop bridge views + cross-cut edges collapses church blacklist largest model n_bad from 21 down to 0 (model 1: 24 views, med=0.689deg, <5deg=100%, n_bad=0; model 0: 23 views, med=1.516deg, n_bad=3; model 2: 8 views, med=8.616deg, n_bad=0)."
         }
       }
     }

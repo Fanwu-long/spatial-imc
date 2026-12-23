@@ -6,7 +6,7 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.3.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.3.1-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
 ![Spec Gate](https://img.shields.io/badge/spec--gate-19%2F19%20valid%20%7C%20E07%E2%80%93E19%20sha256-10b981)
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v4.3.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions (positioned against `GLUEMAP`, Pan et al., CVPR 2026) are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** under IMC25 that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **100% GT-free rotational fold detector (`E19`)** catching both folded collections (`amy_gardens`: `19/19`, `church`: `20/20`, `100%` recall, `0/11` dataset-level FP; `amy_gardens` repaired `19→0` via split/1-edge blacklist; `church` `20→3` split / `21` blacklist), and (3) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`19/19` Spec Gate + `audit_claims.py` CI gate). Downstream 3DGS (`E18`, `30,000` iters, `SH-3`, `3` seeds) is reported strictly as a **quantitative ablation (non-SOTA / not a contribution; all 3 gates failed, `still <15 dB / not usable`)**.
+**Main Finding (v4.3.1)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions (positioned against `GLUEMAP`, Pan et al., CVPR 2026) are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** under IMC25 that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **100% GT-free rotational fold detector & split repair (`E19`, `accepted`)** catching both folded collections (`amy_gardens`: `19/19 TP, 0 FP`, `split 0/0`, `blacklist K=1: 0`; `church`: `20/20 TP, 2 FP`, `split 0/2 <= 2`, `100%` recall, `0/11` dataset-level FP), and (3) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`19/19` Spec Gate + `audit_claims.py` CI gate). Downstream 3DGS (`E18`, `30,000` iters, `SH-3`, `3` seeds) is reported strictly as a **quantitative ablation (non-SOTA / not a contribution; all 3 gates failed, `still <15 dB / not usable`)**.
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
@@ -221,8 +221,8 @@ spatial-imc/
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E19)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, detect_pose_fold, repair_fold, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 108 test functions; [web,distributed] collects 105, 16 skipped; [all] 108/108
-├── CHANGELOG.md            # Release history (through v4.3.0)
-├── .zenodo.json            # Zenodo metadata (v4.3.0; not auto-minted until Zenodo webhook is connected)
+├── CHANGELOG.md            # Release history (through v4.3.1)
+├── .zenodo.json            # Zenodo metadata (v4.3.1; not auto-minted until Zenodo webhook is connected)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
@@ -244,7 +244,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.3.0},
+  version = {4.3.1},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

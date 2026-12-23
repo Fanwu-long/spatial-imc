@@ -41,12 +41,26 @@ Our 100\% GT-free detector (\texttt{scripts/detect\_pose\_fold.py}) combines $L\
 with an error-weighted normalized cut on shared low-error 3D points penalized by $\exp(-\text{ang}(\text{BA},E)/25^\circ)$,
 firing only when $\max\text{loop}\ge140^\circ$, $\text{cross ang}\ge20^\circ$, and $\Delta\text{ang}\ge15^\circ$.
 Across all 13 datasets it flags exactly the 2 folded collections (\texttt{amy\_gardens}: 19/19 TP, 0 FP;
-\texttt{church}: 20/20 TP, 3 FP; \textbf{100\% fold recall}, 0/11 dataset-level false positives).
-\texttt{scripts/repair\_fold.py} ablates (a)~split into two disjoint deterministic sub-BAs, (b)~blacklist $K$-sweep
-over cross-cut edges, and (c)~edge-level feedforward replacement ($\pi^3$ not installed locally; GPU occupied by an
-external job during this CPU run).
+\texttt{church}: 20/20 TP, 2 FP; \textbf{100\% fold recall}, 0/11 dataset-level false positives).
+\texttt{scripts/repair\_fold.py} ablates (a)~split into two disjoint deterministic sub-BAs (\textbf{PASS}:
+\texttt{amy\_gardens} 0/0; \texttt{church} \texttt{half\_g} 25 views med $0.64^\circ$, $<5^\circ=100\%$, \texttt{n\_bad}=0
+and \texttt{half\_b} 22 views med $1.44^\circ$, \texttt{n\_bad}=2, both $\le2$), (b)~blacklist $K$-sweep
+over cross-cut edges (\texttt{amy\_gardens} $K=1$ cures completely: \texttt{n\_bad}=0, $<5^\circ=100\%$;
+\texttt{church} keeps \texttt{n\_bad}=21 for $K=1\dots261$ due to 3 unregistered 2-hop bridge views
+\texttt{church\_00041}/\texttt{00046}/\texttt{00047} in \texttt{database.db}, and removing those 3 views drops
+blacklist largest-model \texttt{n\_bad} from 21 to 0, \texttt{model 1}: 24 views med $0.69^\circ$, $<5^\circ=100\%$, \texttt{model 0}: 23 views \texttt{n\_bad}=3), and (c)~edge-level feedforward replacement ($\pi^3$ not installed locally;
+GPU occupied by an external job during this CPU run).
 
 \IfFileExists{tables/table_fold_audit.tex}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_fold_audit}
+\caption{GT-free rotational fold detection and repair ablation (\textbf{E19}). (a)~13-dataset decision plane:
+both folded collections (\texttt{amy\_gardens}, \texttt{church}) isolate cleanly in the upper-right quadrant
+($\max\text{loop}\ge140^\circ$, $\Delta\text{ang}\ge15^\circ$), with 0/11 dataset-level false positives.
+(b)~Post-repair \texttt{n\_bad} vs.\ the hard gate ($\le 2$).}
+\label{fig:fold_audit}
+\end{figure*}
 \begin{table*}[t]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{\input{tables/table_fold_audit.tex}}

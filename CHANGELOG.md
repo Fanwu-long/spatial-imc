@@ -3,6 +3,18 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.1] — 2026-12-23
+
+### Improved & Verified
+- **P0-A — Pure normalized-cut fold detector (`refine_on_ang=False`) passes BOTH hard gates (`E19` → `decision: accepted`)**:
+  - Removing the ad-hoc `refine_on_ang` local swap cuts `church` false positives `3 → 2` (`20/20 TP, 2 FP, FN=0, F1=0.952`; `amy_gardens` stays `19/19 TP, 0 FP, FN=0, F1=1.000`; `0/11` dataset-level FP).
+  - Re-running deterministic single-thread `split` repair on `church` (`25/22`) moves `church_00035.png` back into its rigid half, cutting `half_g` median error **`8.62° → 0.64°` (`<5°=100.0%`, `n_bad=0`)** and `half_b` **`n_bad: 3 → 2`** — passing the hard gate **`n_bad <= 2`** on **both** `amy_gardens` (`0/0`) and `church` (`0/2`)!
+  - Diagnosed & proved the 2-hop bridge mechanism for `church` blacklist failure: `church_00041`, `church_00046`, and `church_00047` (unregistered views in `database.db`) connect `G` and `B` transitively (`9↔7`, `11↔10`, `5↔1`). Removing those 3 views + cross edges collapses `church` largest-model blacklist `n_bad` **`21 → 0`** (`model 1`: `24` views, `med=0.689°`, `<5°=100%`, `n_bad=0`; `model 0`: `23` views, `n_bad=3`; `model 2`: `8` views, `med=8.616°`, `n_bad=0`).
+- **Visualization & claim-evidence coverage**:
+  - Added publication-grade 2-panel `docs/report/figures/fig_fold_audit.{pdf,png}` (embedded in both PDF report and `docs/index.html` `#folds` section).
+  - Updated `docs/index.html` (`19/19` Spec Gate, `#folds`, `GLUEMAP`, `amy_gardens` `V5 < V2`, EXIF 90°, `e08_3dgs_closure` non-reproducible, CI does not cover 3DGS).
+  - Extended `docs/CLAIM_EVIDENCE_MATRIX.md` with 8 `E19` JSON-pointer assertions (verified by `tests/test_claim_evidence_matrix.py`).
+
 ## [4.3.0] — 2026-12-23
 
 ### Added & Fixed

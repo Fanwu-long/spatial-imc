@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "gt_free": true,
-  "method": "Zach CVPR 2010 loop constraints (L<=4) + BA-vs-E consistency + error-weighted normalized-cut bipartition",
+  "method": "Zach CVPR 2010 loop constraints (L<=4) + BA-vs-E consistency + pure error-weighted normalized-cut bipartition (refine_on_ang=False)",
   "thresholds": {
     "min_loop_res_deg": 140.0,
     "min_cross_ang_deg": 20.0,
@@ -886,22 +886,22 @@
     "imc2023_theather_imc2024_church": {
       "n_images": 47,
       "n_edges_checked": 585,
-      "n_folded_pred": 23,
+      "n_folded_pred": 22,
       "fold_detected": true,
       "max_loop_residual_deg": 179.907,
       "n_loops_total": 6327,
       "n_loops_bad_gt90": 813,
-      "n_bad_edges": 261,
+      "n_bad_edges": 251,
       "n_contradicting_edges_gt120_or_loop": 20,
       "max_submodel_overlap": 20,
       "spectral": {
         "best_k": 2,
         "lambda": 0.2354,
         "conductance": 0.1895,
-        "cross_ang_med_deg": 28.779,
-        "intra_ang_med_deg": 5.256,
-        "ang_gap_deg": 23.524,
-        "reproj_err_ratio": 1.013
+        "cross_ang_med_deg": 29.009,
+        "intra_ang_med_deg": 5.291,
+        "ang_gap_deg": 23.718,
+        "reproj_err_ratio": 1.039
       },
       "top_edges": [
         {
@@ -1087,7 +1087,6 @@
       ],
       "folded_images": [
         "church_00026.png",
-        "church_00035.png",
         "church_00053.png",
         "church_00069.png",
         "church_00071.png",

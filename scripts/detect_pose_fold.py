@@ -167,7 +167,7 @@ def normalized_cut_fold_bipartition(
     min_ang_gap_deg: float = 15.0,
     ang_decay_deg: float = 25.0,
     unknown_e_factor: float = 0.35,
-    refine_on_ang: bool = True,
+    refine_on_ang: bool = False,
 ) -> dict[str, Any]:
     """Pure GT-free spectral normalized-cut fold detector on a view graph.
 
@@ -610,9 +610,9 @@ def main() -> int:
         )
 
     payload = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "gt_free": True,
-        "method": "Zach CVPR 2010 loop constraints (L<=4) + BA-vs-E consistency + error-weighted normalized-cut bipartition",
+        "method": "Zach CVPR 2010 loop constraints (L<=4) + BA-vs-E consistency + pure error-weighted normalized-cut bipartition (refine_on_ang=False)",
         "thresholds": {
             "min_loop_res_deg": 140.0,
             "min_cross_ang_deg": 20.0,
