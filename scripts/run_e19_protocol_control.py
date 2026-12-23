@@ -249,15 +249,11 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=REPO / "benchmarks/routing_study/e19_protocol_control.json")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     ap.add_argument("--max-side", type=int, default=560)
+    ap.add_argument("--dry-run", action="store_true", help="Validate JSON keys, test views, and workspace paths without launching CUDA.")
     args = ap.parse_args()
 
-    from train_gsplat_compare import _patch_win_msvc_jit, _try_build_lpips
-    import torch
-
-    _patch_win_msvc_jit()
-    lpips_fn, lpips_backend = _try_build_lpips(torch.device("cuda"))
     e08b = json.loads(args.e08b_json.read_text(encoding="utf-8"))
-    fountain_test = set(e08b["v2_protocol"]["scenes"]["fountain"]["test_views"])
+    fountain_test = set(e08b["v2_protocol"]["scenes"]["fountain"]["shared_test_views"])
 
     # Single-factor matrix starting from exact E08b v2 protocol (20k / SH-2 / warmup 700)
     configs = [
@@ -276,7 +272,7 @@ def main() -> int:
         "schema_version": "1.0",
         "experiment_id": "E19_protocol_control",
         "scene": "fountain",
-        "lpips_backend": lpips_backend,
+        "lpips_backend": None,
         "seeds": list(args.seeds),
         "max_side": args.max_side,
         "arms": {},
@@ -286,6 +282,23 @@ def main() -> int:
         out_data["arms"] = prev.get("arms", {})
 
     depth_dir = args.ws_root / "fountain" / "A3_ba_undist_da3pc" / "depths"
+    if args.dry_run:
+        for arm_name, ws_sub, kw in configs:
+            ws = args.ws_root / "fountain" / ws_sub
+            tr = json.loads((ws / "transforms.json").read_text(encoding="utf-8"))
+            names = {Path(fr["file_path"]).name for fr in tr["frames"]}
+            hit = len(names & fountain_test)
+            ply_cands = [p.name for p in ws.glob("*.ply")]
+            print(f"[DRY-RUN] {arm_name:16s} ws={ws_sub:20s} frames={len(names):2d} test_hit={hit}/10 ply={ply_cands}")
+        print(f"[DRY-RUN] depths={len(list(depth_dir.glob('*.npy'))) if depth_dir.is_dir() else 0} npy | OK")
+        return 0
+
+    from train_gsplat_compare import _patch_win_msvc_jit, _try_build_lpips
+    import torch
+
+    _patch_win_msvc_jit()
+    lpips_fn, lpips_backend = _try_build_lpips(torch.device("cuda"))
+    out_data["lpips_backend"] = lpips_backend
     for arm_name, ws_sub, kw in configs:
         if arm_name in out_data["arms"] and len(out_data["arms"][arm_name].get("runs", [])) == len(args.seeds):
             print(f"[SKIP cached] {arm_name}", flush=True)
