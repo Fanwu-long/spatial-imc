@@ -53,16 +53,29 @@ def rank_reconstruction_dirs(
     recs: list[tuple[int, int, Path, Any]],
     *,
     prefer_consistency: bool = False,
+    is_folded_fn: Any | None = None,
 ) -> list[tuple[int, int, Path, Any]]:
     """Order COLMAP sub-models for non-overlapping pose assignment.
 
     Default (``prefer_consistency=False``) preserves historical E09 largest-first ordering.
-    When ``prefer_consistency=True``, ranks valid sub-models (``>=10`` views) with lower
-    mean reprojection error (< 0.90 px preferred) before falling back to size, reducing
-    blind selection of folded giant models over smaller consistent sub-models.
+    When ``prefer_consistency=True``:
+      - If ``is_folded_fn(model_dir)`` is provided (e.g. wrapping
+        ``scripts/detect_pose_fold.py::detect_fold_for_model``), unfolded sub-models
+        strictly outrank folded ones before sorting by ``(-num_reg_images, -num_points3D)``.
+        This is necessary because folded models can still exhibit low mean reprojection
+        error (e.g. ``amy_gardens`` folded ``model 0``: ``0.778 px`` vs. clean ``model 1``:
+        ``0.829 px``).
+      - Without ``is_folded_fn``, falls back to a coarse ``<= 0.90 px`` reprojection tier
+        for ``>= 10``-view models (synthetic fallback only).
     """
     if not prefer_consistency:
         return sorted(recs, key=lambda x: (-x[0], -x[1], x[2].name))
+
+    if is_folded_fn is not None:
+        return sorted(
+            recs,
+            key=lambda x: (1 if bool(is_folded_fn(x[2])) else 0, -x[0], -x[1], x[2].name),
+        )
 
     def _key(item: tuple[int, int, Path, Any]) -> tuple[int, float, int, int, str]:
         n_reg, n_pts, path, rec = item

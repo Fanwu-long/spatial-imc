@@ -103,6 +103,18 @@ class TestDetectPoseFold(unittest.TestCase):
             [r[2].name for r in rank_reconstruction_dirs(recs, prefer_consistency=True)],
             ["1", "2", "0"],
         )
+        # Explicit GT-free fold predicate demotes folded giant models regardless of reproj error
+        self.assertEqual(
+            [
+                r[2].name
+                for r in rank_reconstruction_dirs(
+                    recs,
+                    prefer_consistency=True,
+                    is_folded_fn=lambda p: p.name == "0",
+                )
+            ],
+            ["1", "2", "0"],
+        )
 
 
 if __name__ == "__main__":
