@@ -49,6 +49,33 @@ def _spatial_spread(coords: np.ndarray, w: int, h: int) -> float:
     return float(np.clip((nx.max() - nx.min()) * (ny.max() - ny.min()), 0.0, 1.0))
 
 
+def rank_reconstruction_dirs(
+    recs: list[tuple[int, int, Path, Any]],
+    *,
+    prefer_consistency: bool = False,
+) -> list[tuple[int, int, Path, Any]]:
+    """Order COLMAP sub-models for non-overlapping pose assignment.
+
+    Default (``prefer_consistency=False``) preserves historical E09 largest-first ordering.
+    When ``prefer_consistency=True``, ranks valid sub-models (``>=10`` views) with lower
+    mean reprojection error (< 0.90 px preferred) before falling back to size, reducing
+    blind selection of folded giant models over smaller consistent sub-models.
+    """
+    if not prefer_consistency:
+        return sorted(recs, key=lambda x: (-x[0], -x[1], x[2].name))
+
+    def _key(item: tuple[int, int, Path, Any]) -> tuple[int, float, int, int, str]:
+        n_reg, n_pts, path, rec = item
+        try:
+            err = float(rec.compute_mean_reprojection_error()) if n_pts > 0 else 99.0
+        except Exception:
+            err = 99.0
+        tier = 0 if (n_reg >= 10 and err <= 0.90) else 1
+        return (tier, -float(n_reg) if tier == 0 else err, -n_reg, -n_pts, path.name)
+
+    return sorted(recs, key=_key)
+
+
 def _score_reconstructions_imc25(
     models_dir: Path,
     dataset_name: str,
@@ -56,8 +83,10 @@ def _score_reconstructions_imc25(
     th_ds: pd.DataFrame,
     imc_metric_module: Any,
     tmp_dir: Path,
+    *,
+    prefer_consistency: bool = False,
 ) -> dict[str, Any]:
-    """Export largest-first non-overlapping camera poses and score with official metric.py."""
+    """Export non-overlapping camera poses and score with official metric.py."""
     import pycolmap
 
     recs = []
@@ -69,7 +98,7 @@ def _score_reconstructions_imc25(
                     recs.append((r.num_reg_images(), int(r.num_points3D()), d, r))
             except Exception:
                 continue
-    recs.sort(key=lambda x: (-x[0], -x[1], x[2].name))
+    recs = rank_reconstruction_dirs(recs, prefer_consistency=prefer_consistency)
 
     assigned: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
     for c_idx, (_, _, _, rec) in enumerate(recs):

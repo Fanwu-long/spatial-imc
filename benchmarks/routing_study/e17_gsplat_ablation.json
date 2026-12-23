@@ -241,6 +241,22 @@
         0.6937
       ],
       "n_views": 20
+    },
+    "A4_minus_A4_no_depth_fountain_baalshamin": {
+      "delta_mean_db": 0.1681,
+      "ci95": [
+        -0.3895,
+        0.6937
+      ],
+      "n_views": 20
+    },
+    "A3_minus_A0_fountain_baalshamin": {
+      "delta_mean_db": 1.757,
+      "ci95": [
+        0.3198,
+        3.3973
+      ],
+      "n_views": 20
     }
   },
   "macros": {
@@ -2699,5 +2715,77 @@
         }
       }
     }
-  }
+  },
+  "timing_summary_median": {
+    "fountain": {
+      "A0": {
+        "median_train_seconds": 697.9,
+        "mean_train_seconds": 825.93,
+        "outliers_gt3x_median": []
+      },
+      "A1": {
+        "median_train_seconds": 536.4,
+        "mean_train_seconds": 575.43,
+        "outliers_gt3x_median": []
+      },
+      "A2": {
+        "median_train_seconds": 587.8,
+        "mean_train_seconds": 591.37,
+        "outliers_gt3x_median": []
+      },
+      "A3": {
+        "median_train_seconds": 619.1,
+        "mean_train_seconds": 611.17,
+        "outliers_gt3x_median": []
+      },
+      "A4": {
+        "median_train_seconds": 736.3,
+        "mean_train_seconds": 770.17,
+        "outliers_gt3x_median": []
+      },
+      "A4_no_depth": {
+        "median_train_seconds": 525.6,
+        "mean_train_seconds": 527.87,
+        "outliers_gt3x_median": []
+      }
+    },
+    "baalshamin": {
+      "A0": {
+        "median_train_seconds": 410.0,
+        "mean_train_seconds": 412.07,
+        "outliers_gt3x_median": []
+      },
+      "A1": {
+        "median_train_seconds": 2004.2,
+        "mean_train_seconds": 1969.63,
+        "outliers_gt3x_median": []
+      },
+      "A2": {
+        "median_train_seconds": 1432.5,
+        "mean_train_seconds": 1480.2,
+        "outliers_gt3x_median": []
+      },
+      "A3": {
+        "median_train_seconds": 1849.2,
+        "mean_train_seconds": 2038.53,
+        "outliers_gt3x_median": []
+      },
+      "A4": {
+        "median_train_seconds": 2527.8,
+        "mean_train_seconds": 21365.07,
+        "outliers_gt3x_median": [
+          {
+            "seed": 42,
+            "train_seconds": 60957.6
+          }
+        ]
+      },
+      "A4_no_depth": {
+        "median_train_seconds": 2180.4,
+        "mean_train_seconds": 2356.97,
+        "outliers_gt3x_median": []
+      }
+    }
+  },
+  "best_arm_note": "A3 (BA+undist+DA3 pc 100k, mean 13.6948 dB) beats A4 (bundled 7-change stack, mean 13.3712 dB) on both fountain (12.80 vs 12.47) and baalshamin (14.59 vs 14.28). A0 poses come from a single DA3 export (seeds cover trainer variance only, not pose-sampling variance). Keys *_all3 are deprecated aliases for *_fountain_baalshamin (church was excluded)."
 }

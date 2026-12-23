@@ -137,7 +137,10 @@ poses (\texttt{pose\_conditioned=false}), and \texttt{church} Clean~BA \texttt{m
 E18 rule (\texttt{church\_test\_views\_v2} recorded in JSON). Table~\ref{tab:e18} reports the controlled 30k-iter,
 SH-3, 3-seed ($\{42,43,44\}$) ablation on \texttt{fountain} and \texttt{baalshamin} (quantitative ablation,
 non-SOTA / not a contribution; \textbf{all 3 E18 gates failed, still $<$15\,dB / not usable}:
-A4$-$A0 = $+1.43$\,dB $[+0.43, +2.64]$; A4 mean $13.37$\,dB / LPIPS $0.5341$; A4$-$depth = $+0.17$\,dB $[-0.39, +0.69]$).
+best arm \textbf{A3}$-$A0 = $+1.76$\,dB $[+0.32, +3.40]$; bundled A4$-$A0 = $+1.43$\,dB $[+0.43, +2.64]$;
+A4 mean $13.37$\,dB / LPIPS $0.5341$; A4$-$depth = $+0.17$\,dB $[-0.39, +0.69]$). Note that \texttt{A0} poses
+come from a single DA3 export (seeds cover trainer variance only, not pose-sampling variance), and
+\texttt{baalshamin A4 s=42} (60{,}957.6\,s) is a host-sleep outlier (median 2{,}527.8\,s).
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig_3dgs_v2}

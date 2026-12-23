@@ -154,7 +154,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 108 个测试函数；[web,distributed] 收集 105 个、跳过 16 个；[all] 108/108 + 19/19 Spec Gate + audit_claims + 链接核验
+python scripts/run_ci.py       # 109 个测试函数；[web,distributed] 收集 106 个、跳过 17 个；[all] 109/109 + 19/19 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -218,7 +218,7 @@ spatial-imc/
 ├── experiments/            # 19 个内容校验 Spec Gate JSON 台账 (E01–E19)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E19)
 ├── scripts/                # 评测、训练、折叠检测/修复、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
-├── tests/                  # 108 个测试函数；[web,distributed] 收集 105 个、跳过 16 个；[all] 108/108
+├── tests/                  # 109 个测试函数；[web,distributed] 收集 106 个、跳过 17 个；[all] 109/109
 ├── CHANGELOG.md            # 版本变更日志（至 v4.3.1）
 ├── .zenodo.json            # Zenodo 元数据配置（v4.3.1；未接入 Zenodo 自动归档前不生成 DOI）
 ├── docs/

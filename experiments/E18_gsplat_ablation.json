@@ -30,7 +30,7 @@
     }
   ],
   "artifact_sha256": {
-    "benchmarks/routing_study/e17_gsplat_ablation.json": "5c35571dd656a622"
+    "benchmarks/routing_study/e17_gsplat_ablation.json": "c9564b5ae9bda82f"
   },
   "metric_sources": {
     "mean_A0_psnr_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A0_psnr_db",
@@ -39,7 +39,7 @@
     "mean_A4_minus_A0_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/macros/mean_A4_minus_A0_db",
     "a4_minus_a0_ci_lo": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A0_fountain_baalshamin/ci95/0",
     "a4_minus_a0_ci_hi": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A0_fountain_baalshamin/ci95/1",
-    "a4_minus_no_depth_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A4_no_depth_all3/delta_mean_db"
+    "a4_minus_no_depth_db": "benchmarks/routing_study/e17_gsplat_ablation.json#/paired_bootstrap/A4_minus_A4_no_depth_fountain_baalshamin/delta_mean_db"
   },
   "metrics": {
     "mean_A0_psnr_db": 11.9377,
@@ -50,7 +50,7 @@
     "a4_minus_a0_ci_hi": 2.6353,
     "a4_minus_no_depth_db": 0.1681
   },
-  "notes": "FAIL (still <15 dB / not usable) — quantitative ablation (non-SOTA / not a contribution). A4 beats A0 with CI > 0 (+1.43 dB [+0.43, +2.64]) and A3 hits 13.69 dB (+1.76 dB [+0.32, +3.40]), yet all three E18 acceptance gates fail.",
+  "notes": "FAIL (still <15 dB / not usable) \u2014 quantitative ablation (non-SOTA / not a contribution). A4 beats A0 with CI > 0 (+1.43 dB [+0.43, +2.64]) and A3 hits 13.69 dB (+1.76 dB [+0.32, +3.40]), yet all three E18 acceptance gates fail.",
   "artifacts": [
     "scripts/prepare_e18_workspaces.py",
     "scripts/run_e17_gsplat_ablation.py",

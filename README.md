@@ -154,7 +154,7 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 108 test functions; [web,distributed] collects 105, 16 skipped; [all] 108/108 + 19/19 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 109 test functions; [web,distributed] collects 106, 17 skipped; [all] 109/109 + 19/19 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -220,7 +220,7 @@ spatial-imc/
 ├── experiments/            # 19 content-verified Spec Gate JSON ledgers (E01–E19)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E19)
 ├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, detect_pose_fold, repair_fold, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 108 test functions; [web,distributed] collects 105, 16 skipped; [all] 108/108
+├── tests/                  # 109 test functions; [web,distributed] collects 106, 17 skipped; [all] 109/109
 ├── CHANGELOG.md            # Release history (through v4.3.1)
 ├── .zenodo.json            # Zenodo metadata (v4.3.1; not auto-minted until Zenodo webhook is connected)
 ├── docs/

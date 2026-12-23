@@ -76,6 +76,34 @@ class TestDetectPoseFold(unittest.TestCase):
         self.assertFalse(res["fold_detected"])
         self.assertEqual(res["folded_images"], [])
 
+    def test_rank_reconstruction_dirs_prefers_consistent_submodel(self) -> None:
+        try:
+            import pandas  # noqa: F401
+        except Exception:
+            self.skipTest("pandas unavailable")
+
+        from spatial_imc.reconstruction.cluster_benchmark import rank_reconstruction_dirs
+
+        class _FakeRec:
+            def __init__(self, err: float) -> None:
+                self._err = err
+
+            def compute_mean_reprojection_error(self) -> float:
+                return self._err
+
+        recs = [
+            (42, 6000, Path("0"), _FakeRec(1.25)),  # giant folded model
+            (33, 4500, Path("1"), _FakeRec(0.68)),  # smaller consistent model
+            (6, 50, Path("2"), _FakeRec(0.40)),     # tiny fragment (<10 views)
+        ]
+        # Default preserves historical largest-first ordering
+        self.assertEqual([r[2].name for r in rank_reconstruction_dirs(recs)], ["0", "1", "2"])
+        # Fold-aware mode prefers consistent model with >=10 views
+        self.assertEqual(
+            [r[2].name for r in rank_reconstruction_dirs(recs, prefer_consistency=True)],
+            ["1", "2", "0"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
