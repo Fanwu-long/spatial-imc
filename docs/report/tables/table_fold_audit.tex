@@ -1,0 +1,22 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+Dataset (\texttt{m0}) & $n$ & Med.\ ($^\circ$) & GT bad & Max lp ($^\circ$) & $\Delta\text{ang}$ ($^\circ$) & Pred & Repaired \\
+\midrule
+\texttt{ETs} & 9 & 0.23 & 0 & 65.3 & 0.0 & 0 (no) & -- \\
+\texttt{amy\_gardens} & 42 & 178.23 & 19 & 179.9 & 24.7 & 19 (YES) & S:0/B:0 \\
+\texttt{fbk\_vineyard} & 40 & 4.29 & 0 & 27.5 & 1.8 & 0 (no) & -- \\
+\texttt{imc2023\_haiper} & 23 & 0.20 & 0 & 94.0 & 0.1 & 0 (no) & -- \\
+\texttt{imc2023\_heritage} & 43 & 0.26 & 0 & 44.2 & 4.1 & 0 (no) & -- \\
+\texttt{theater+church} & 47 & 18.47 & 20 & 179.9 & 23.5 & 23 (YES) & S:3/B:21 \\
+\texttt{dioscuri+baalsh.} & 49 & 0.25 & 0 & 180.0 & 6.1 & 0 (no) & -- \\
+\texttt{imc2024\_lizard\_pond} & 30 & 0.83 & 0 & 51.6 & 26.5 & 0 (no) & -- \\
+\texttt{brandenburg+} & 75 & 0.12 & 0 & 101.9 & -0.2 & 0 (no) & -- \\
+\texttt{sanmarco+} & 96 & 0.26 & 1 & 180.0 & 0.3 & 0 (no) & -- \\
+\texttt{sacrecoeur+} & 75 & 0.16 & 3 & 39.1 & -0.2 & 0 (no) & -- \\
+\texttt{stpeters+} & 100 & 0.08 & 1 & 67.0 & 0.2 & 0 (no) & -- \\
+\texttt{stairs} & 5 & 18.70 & 0 & 171.7 & 0.0 & 0 (no) & -- \\
+\midrule
+\multicolumn{8}{l}{\scriptsize Med.\ dist.: min 0.08$^\circ$, Q25 0.20$^\circ$, med 0.26$^\circ$, Q75 4.29$^\circ$, max 178.23$^\circ$. Total GT bad=44; fold recall=39/39 (100.0\%) across 2/13 detected datasets.} \\
+\multicolumn{8}{l}{\scriptsize Repaired column: S = split (\texttt{max n\_bad} across two halves), B = best blacklist $K$-sweep \texttt{m0 n\_bad}.} \\
+\bottomrule
+\end{tabular}

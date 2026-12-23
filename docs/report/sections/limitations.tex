@@ -1,23 +1,60 @@
 \begin{itemize}
+\item \textbf{Routing can underperform fixed BA (\texttt{amy\_gardens}).} On \texttt{amy\_gardens}, the default router
+and oracle agree exactly (\textbf{V5} = \textbf{V6} = 10.35, headroom 0.00), yet both trail fixed Clean~BA
+(\textbf{V2} = 15.67, $-5.32$) and unpruned BA (\textbf{V1} = 23.12, $-12.77$) because graph partitioning fragments
+the scene into 20 components before routing runs.
 \item \textbf{Pose-only benchmark metric.} IMC25 scores camera poses and clustering only; dense geometry produced by
-pose-conditioned DA3 on BA-routed clusters does not affect the benchmark score. Downstream 3DGS evaluation partially
-bridges this gap on \GsplatNumScenes{} multi-scene collections, not all \NumDatasets{}.
+pose-conditioned DA3 on BA-routed clusters does not affect the benchmark score. Legacy E08b~v2 3DGS
+(\texttt{e08\_3dgs\_closure}, \texttt{fountain} 13.91\,dB) is no longer on disk and is permanently non-reproducible;
+controlled E18 ablation failed all 3 gates (\texttt{still $<$15\,dB / not usable}). CPU/web-only CI does \emph{not}
+cover GPU 3DGS (\texttt{tests/test\_3dgs\_smoke.py} skips without CUDA+\texttt{gsplat}).
 \item \textbf{Monotone pruner capacity.} Because non-negativity zeroed out appearance and matcher-confidence weights
 under collinearity, the shipped pruner effectively relies on five geometric and topological features. On the subset
 of collections with at least 30 true cross-scene edges, leave-one-dataset-out ROC-AUC drops sharply relative to
 pooled ROC-AUC, and over-pruning remains a real risk on dense single-landmark graphs.
-\item \textbf{DA3 mixed-aspect cropping.} When portrait and landscape views appear inside the same cluster batch,
-DA3 center-crops all images to the smallest common frame, discarding border context and hurting unposed pose
-accuracy relative to aspect-homogeneous batches.
+\item \textbf{DA3 mixed-aspect cropping and EXIF 90$^\circ$ rolls.} When portrait and landscape views appear inside
+the same cluster batch, DA3 center-crops all images to the smallest common frame, discarding border context. Separately,
+the $\approx90.0^\circ$ outlier cluster observed in Phototourism pose audits (\texttt{trevi\_fountain}: 6 images
+$89.91^\circ$--$90.10^\circ$; \texttt{grand\_place\_brussels}: 2; \texttt{st\_peters\_square}: 1;
+\texttt{buckingham\_palace}: 1) has camera-frame rotation axis $[0.00, 0.00, \pm1.00]$ ($|z|=1.00$), confirming
+\emph{EXIF $90^\circ$ in-plane roll} rather than four-fold 3D facade symmetry.
 \item \textbf{Single-batch VRAM limit.} On collections exceeding 128 images (\NumNaiveSkipped{} of \NumDatasets{}),
 unpartitioned DA3 exceeds a 12\,GB laptop GPU budget and is marked \texttt{OOM}$^*$ rather than silently fallen back
 to slow CPU execution.
 \item \textbf{Scope of baselines.} E10 benchmarks GLOMAP~1.2.0~\cite{glomap} (28.12 unpruned / 28.88 pruned
 1-comp.\ / 44.18 E09-partitioned), DA3-LARGE on 5 representative sets (V4: 36.88 vs.\ DA3-BASE 24.13, +12.75), and
 full 13-dataset DA3-LARGE on the E09 partition (V4: 34.24 vs.\ DA3-BASE 23.06, +11.18, 12/13 improved, 0 errors; V5
-Router 58.85 vs.\ Clean~BA 59.41, 95\% CI [$-3.41$, $+2.78$]); VGGT~\cite{vggt} and MASt3R-SfM remain unrun locally
-(packages not installed; weights 5.03\,GB / 2.75\,GB not downloaded).
+Router 58.85 vs.\ Clean~BA 59.41, 95\% CI [$-3.41$, $+2.78$]); VGGT~\cite{vggt}, MASt3R-SfM, $\pi^3$, and MapAnything
+remain unrun locally (packages not installed; exact \texttt{find\_spec} probes recorded in JSON).
 \end{itemize}
+
+\subsection{Rotational Pose Folds (GT-Free Detection and Repair, P0-A)}
+Both \texttt{church} (\texttt{clean\_ba models/0}: 20/47 views $\approx178^\circ$) and \texttt{amy\_gardens} (19/42
+views $\approx179^\circ$) suffer pure rotational folds ($\det(R_\text{pred}^\top R_\text{gt})=+1$) where each half is
+internally rigid yet folded relative to the other, defeating edge-level pruning~\cite{xiao2012}. Moreover, COLMAP
+model selection in \texttt{cluster\_benchmark.py} ranks sub-models largest-first, assigning overlapping views to the
+folded \texttt{model 0} instead of smaller consistent sub-models (e.g.\ \texttt{amy\_gardens model 1} overlaps 20
+views of \texttt{model 0}). Summary rows reporting only the 13-dataset median ($0.26^\circ$) mask these failures;
+Table~\ref{tab:fold_audit} therefore lists \texttt{GT bad} and predicted fold counts explicitly.
+
+Our 100\% GT-free detector (\texttt{scripts/detect\_pose\_fold.py}) combines $L\le4$ loop-closure residuals~\cite{zach2010}
+with an error-weighted normalized cut on shared low-error 3D points penalized by $\exp(-\text{ang}(\text{BA},E)/25^\circ)$,
+firing only when $\max\text{loop}\ge140^\circ$, $\text{cross ang}\ge20^\circ$, and $\Delta\text{ang}\ge15^\circ$.
+Across all 13 datasets it flags exactly the 2 folded collections (\texttt{amy\_gardens}: 19/19 TP, 0 FP;
+\texttt{church}: 20/20 TP, 3 FP; \textbf{100\% fold recall}, 0/11 dataset-level false positives).
+\texttt{scripts/repair\_fold.py} ablates (a)~split into two disjoint deterministic sub-BAs, (b)~blacklist $K$-sweep
+over cross-cut edges, and (c)~edge-level feedforward replacement ($\pi^3$ not installed locally; GPU occupied by an
+external job during this CPU run).
+
+\IfFileExists{tables/table_fold_audit.tex}{%
+\begin{table*}[t]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/table_fold_audit.tex}}
+\caption{13-dataset GT-free rotational fold audit (\texttt{detect\_pose\_fold.py}) vs.\ diagnostic GT pose audit
+(\texttt{pose\_audit.json}, never used in detection) and post-repair \texttt{n\_bad} counts (\texttt{fold\_repair.json}).
+Both \texttt{church} (20/47) and \texttt{amy\_gardens} (19/42) are detected at 100\% recall with 0 false-positive datasets.}
+\label{tab:fold_audit}
+\end{table*}}{}
 
 \paragraph{External sanity check (non-IMC25, n=79, E14).}
 To sanity-check pipeline execution outside IMC25, we built an anonymized, EXIF-stripped ($\le$1600\,px) 79-image ETH3D DSLR JPG

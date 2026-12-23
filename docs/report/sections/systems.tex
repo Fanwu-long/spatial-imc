@@ -20,4 +20,6 @@ through a JSON pointer into the benchmark file that produced it, and evaluates a
 \paragraph{Correctness tests.} The differentiable Gaussian renderer used in early experiments is covered by
 \texttt{torch.autograd.gradcheck}, tile-seam and depth-ordering tests; the package import contract (heavy
 dependencies are lazy) is tested explicitly; a zero-data synthetic smoke test exercises crop-aware intrinsics
-inversion, unprojection, PLY export, Sim(3) fusion and the queue end to end.
+inversion, unprojection, PLY export, Sim(3) fusion and the queue end to end. \textbf{CI does not cover 3DGS}:
+GitHub Actions runs CPU/web-only checks, so GPU \texttt{gsplat} smoke tests (\texttt{tests/test\_3dgs\_smoke.py})
+skip in CI and are executed locally on RTX~5070~Ti hardware.

@@ -6,10 +6,10 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.2.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.3.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-18%2F18%20valid%20%7C%20E07%E2%80%93E18%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-19%2F19%20valid%20%7C%20E07%E2%80%93E19%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v4.2.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), and (2) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`18/18` Spec Gate + `audit_claims.py` CI gate). Downstream 3DGS (`E18`, `30,000` iters, `SH-3`, `3` seeds) is reported strictly as a **quantitative ablation (non-SOTA / not a contribution; all 3 gates failed, `still <15 dB / not usable`)**.
+**Main Finding (v4.3.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest deployable baseline. Per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). Given this partition, the 2-backend ceiling is **`60.53`** (**`+1.12`** over Clean BA, 95% CI **`[0.00, +3.00]`**, `E12`), and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is **`60.75`** (`E13`): **the bottleneck is partition quality and edge threshold, not routing**. Our core positive contributions (positioned against `GLUEMAP`, Pan et al., CVPR 2026) are therefore (1) **cross-paradigm match-graph partitioning & monotone pruning** under IMC25 that unlocks both DA3 (**`+7.31`** resource-matched vs. chunked DA3) and GLOMAP 1.2.0 (**`+15.30`**), (2) a **100% GT-free rotational fold detector (`E19`)** catching both folded collections (`amy_gardens`: `19/19`, `church`: `20/20`, `100%` recall, `0/11` dataset-level FP; `amy_gardens` repaired `19→0` via split/1-edge blacklist; `church` `20→3` split / `21` blacklist), and (3) a **reproducible, falsifiable, SHA-256 & JSON-pointer audited evaluation protocol** (`19/19` Spec Gate + `audit_claims.py` CI gate). Downstream 3DGS (`E18`, `30,000` iters, `SH-3`, `3` seeds) is reported strictly as a **quantitative ablation (non-SOTA / not a contribution; all 3 gates failed, `still <15 dB / not usable`)**.
 
 ### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
 
@@ -37,7 +37,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32` & `5.83×` faster) |
 | **Edge-threshold ablation (`τ=0.30` vs. `0.45`, post-hoc, 4/13, in-sample)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
 | **3-backend oracle** `max(V2, GL_part, V6)` (`E13`) | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
-| **Downstream 3DGS (`E08b v2`, `20,000` iters, equal init, `10` views)** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1` (qualitative pilot) |
+| **Downstream 3DGS (`E08b v2`, `20,000` iters, equal init, `10` views, legacy)** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1` (`da3_unposed`, non-SOTA) |
 
 > <sup>†</sup> End-to-end feasibility incl. 7 resource-failure zeros in `V3` (5 `OOM*` skipped + 2 host `MemoryError`): `V4 − V3` = **`+18.29`** (`[+11.11, +25.20]`, `13/0`); `E10 chunked − V3` = **`+10.98`** (`[+6.02, +15.89]`, `10/1`).
 
@@ -99,7 +99,7 @@ All figures and tables in the [6-page PDF technical report](docs/report/spatial_
 
 Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), both `E08b v2` arms (`da3_unposed`, deprecated alias `clean`, and `naive`; mean `12.48` vs. `10.63 dB`, `+1.85 dB`, `20,000` iters, `SH-2`) used `pose_conditioned=false` DA3 self-predicted poses without BA poses. Controlled `E18` ablation ([`e17_gsplat_ablation.json`](benchmarks/routing_study/e17_gsplat_ablation.json): `30,000` iters, `SH-3`, `560 px`, `seeds {42,43,44}`, `lpips_alex`) evaluates `fountain` (`13+10`) and `baalshamin` (`39+10`); `church` (`20/47` folded ~178° excluded → `17 train < 20` + `10 test`) is excluded per pre-registered rule: **`A0` `11.94 dB` → `A3` (`BA+undist+DA3 pc 100k`) `13.69 dB` (`+1.76 dB [+0.32, +3.40]`) → `A4` (`+full sparse stack`) `13.37 dB` / LPIPS `0.5341` (`A4−A0 = +1.43 dB [+0.43, +2.64]`, `A4−no_depth = +0.17 dB [-0.39, +0.69]`)**.
 
-![Equal-budget 3DGS v2 qualitative pilot](docs/report/figures/fig_3dgs_v2.png)
+![Legacy equal-budget E08b v2 3DGS comparison (non-SOTA, DA3-unposed poses)](docs/report/figures/fig_3dgs_v2.png)
 
 *(Legacy 12s side-by-side MP4 demos in `docs/media/sbs_*.mp4` and the v1 JSON fields are retained as historical artifacts only; see [Interactive switcher](https://fanwu-long.github.io/spatial-imc/#rendering).)*
 
@@ -115,7 +115,7 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 - **Fragmentation hurts BA**: Over-splitting true scenes in `amy_gardens` (`k=20`, `-12.77` vs. unpruned BA), `lizard_pond` (`k=17`, `-30.29`), and `dioscuri` (`-4.00`) causes the router (`58.47`) paired 95% CI vs. Clean BA (`59.41`) to span zero (`[-3.50, +1.48]`).
 - **Mixed-aspect center-cropping in DA3**: When portrait, landscape, and panoramic shots mix in one batch (`baalshamin`), DA3 crops every image to the smallest common size (`224×336` clean / `168×252` naive), hurting both unposed poses and downstream 3DGS (`-0.84 dB`).
 - **Monotone pruner capacity**: Non-negativity zeroed 9 of 14 features; on the 3-class 13-fold LODO benchmark (`19,701` edges), shipped 5-D monotone logreg reaches pooled ROC-AUC `0.9447` (**95% CI `[0.9405, 0.9490]`**), macro-dataset `0.8713`, and `0.6073` on the 3 collections with ≥30 negative edges. Replacing it with a 14-D monotone `HistGradientBoostingClassifier` (`E11`, 7 non-zero DB features) yields pooled `0.9364` (**95% CI `[0.9296, 0.9425]`**, Δ `-0.0083 [-0.0135, -0.0041]`), macro-dataset `0.8721` (Δ `+0.0008 [-0.0198, +0.0241]`), and `0.6073` on `neg≥30` — so the shipped model is retained. `deg_max_norm > 0` risks keeping high-degree doppelganger hubs.
-- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) is a **qualitative pilot only** (PSNR ≤`13.91 dB` — unusable absolute quality under sparse tourist views). `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), DA3 pad-chunked (`21.05`), **`DA3-LARGE` on 5 representative sets** (`V4` mean **`36.88` vs. `DA3-BASE` `24.13`, `+12.75`**, 0 errors; `church`: **`61.39`**, `stairs`: **`15.89`**, `V5` Router **`52.47` vs. `51.47`**, `V6` Oracle **`56.92` vs. `52.44`**), and **full 13-dataset `DA3-LARGE` on the E09 partition** (`V4` **`34.24` vs. `DA3-BASE` `23.06`, `+11.18 [+6.88, +15.86]`**, `12/13` improved, `0` errors; `V5` Router **`58.85` vs. Clean BA `59.41`**, CI `[-3.41, +2.78]`). `VGGT` (`find_spec('vggt') is None`, `5.03 GB` ungated weight not downloaded) and `MASt3R-SfM` (`find_spec('mast3r'/'dust3r') is None`, `2.75 GB` ungated weight not downloaded) remain `skipped` due to local absence.
+- **Pose-only benchmark & external baselines**: IMC25 does not score the dense geometry generated on Path A; legacy 3DGS (`E08b v2`, `20,000` iters, `10` shared views, equal `init_gaussians`, `lpips_alex`) used DA3 self-predicted poses (`12.48` vs. `10.63 dB`, non-reproducible after `e08_3dgs_closure` workspace removal), and the controlled 3-seed `E18` ablation failed all 3 gates (`still <15 dB / not usable`). **Note: CI runs CPU/web-only checks and does not execute GPU 3DGS tests (`tests/test_3dgs_smoke.py` skips without CUDA+`gsplat`).** `E10` benchmarks official GLOMAP 1.2.0 (`28.12` unpruned / `28.88` pruned 1-comp. / `44.18` E09-partitioned), DA3 chunked (`15.76`), DA3 pad-chunked (`21.05`), **`DA3-LARGE` on 5 representative sets** (`V4` mean **`36.88` vs. `DA3-BASE` `24.13`, `+12.75`**, 0 errors; `church`: **`61.39`**, `stairs`: **`15.89`**, `V5` Router **`52.47` vs. `51.47`**, `V6` Oracle **`56.92` vs. `52.44`**), and **full 13-dataset `DA3-LARGE` on the E09 partition** (`V4` **`34.24` vs. `DA3-BASE` `23.06`, `+11.18 [+6.88, +15.86]`**, `12/13` improved, `0` errors; `V5` Router **`58.85` vs. Clean BA `59.41`**, CI `[-3.41, +2.78]`). `VGGT` (`find_spec('vggt') is None`, `5.03 GB` ungated weight not downloaded), `MASt3R-SfM` (`find_spec('mast3r'/'dust3r') is None`, `2.75 GB` ungated weight not downloaded), `pi3` (`find_spec('pi3') is None`), and `mapanything` (`find_spec('mapanything') is None`) remain `skipped` due to local absence.
 
 ### E. External sanity check (non-IMC25, n=79, `E14` · Metadata Only)
 
@@ -154,7 +154,7 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 105 test functions; [web,distributed] collects 102, 16 skipped; [all] 105/105 + 18/18 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 108 test functions; [web,distributed] collects 105, 16 skipped; [all] 108/108 + 19/19 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -217,12 +217,12 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 17 content-verified Spec Gate JSON ledgers (E01–E16)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E16)
-├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 105 test functions; [web,distributed] collects 102, 16 skipped; [all] 105/105
-├── CHANGELOG.md            # Release history (through v4.1.0)
-├── .zenodo.json            # Zenodo metadata (v4.1.0; not auto-minted until Zenodo webhook is connected)
+├── experiments/            # 19 content-verified Spec Gate JSON ledgers (E01–E19)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E19)
+├── scripts/                # Runners (run_routing_study, run_external_baselines, run_three_backend_study, run_external_validity, run_cluster_merge_study, run_e16_cross_model_merge, detect_pose_fold, repair_fold, audit_claims, make_report_figures, run_ci, run_smoke)
+├── tests/                  # 108 test functions; [web,distributed] collects 105, 16 skipped; [all] 108/108
+├── CHANGELOG.md            # Release history (through v4.3.0)
+├── .zenodo.json            # Zenodo metadata (v4.3.0; not auto-minted until Zenodo webhook is connected)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
@@ -244,7 +244,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.2.0},
+  version = {4.3.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

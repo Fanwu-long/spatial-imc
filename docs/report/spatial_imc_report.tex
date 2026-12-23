@@ -21,7 +21,7 @@
 
 \title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
 \large A Reproducible Study, Dual-Candidate Evaluation Protocol, and Verified Sim(3) Re-Merging\\for Unordered Multi-Scene Photo Collections}
-\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.2.0}
+\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.3.0}
 \date{December 2026}
 
 \begin{document}
@@ -61,16 +61,19 @@ and for which should we fall back to the foundation model? This report makes tha
 
 \paragraph{Contributions.}
 \begin{itemize}
-\item A \textbf{dual-candidate evaluation protocol, single-thread determinism audit, and honest negative results}:
-per cluster we cache a deterministic BA ($t=1$) and a DA3 pose hypothesis so any policy, threshold sweep, and the
-oracle are scored exactly with the official IMC25 metric, alongside an explicit audit of multi-thread BA variance and
-partition-fragmentation regressions (\texttt{lizard\_pond}, \texttt{amy\_gardens}, \texttt{haiper}).
-\item A \textbf{13-dataset controlled study} (\NumImages{} images, \NumClusters{} clusters) comparing V0--V6 with
-paired bootstrap 95\% confidence intervals, showing that Clean BA (\MacroCleanBA{}) remains the strongest deployable
-baseline while per-cluster routing (\MacroRouter{} vs.\ \MacroCleanBA{}, 95\% CI [\RouterVsCleanLo{},
-\RouterVsCleanHi{}]) acts specifically as a fallback when BA collapses (\texttt{stairs}: $1.10\rightarrow10.89$).
-\item A \textbf{monotone non-negative edge pruner} (5 active geometric/topological features) with fail-fast active
-feature contracts and a corrected three-class LODO evaluation protocol.
+\item \textbf{Multi-scene routing and clustering under the official IMC25 metric} (\texttt{mAA} + clusterness), evaluated
+with a \textbf{dual-candidate evaluation protocol} that caches both a deterministic BA ($t=1$) and a feed-forward
+hypothesis per cluster so any policy, threshold sweep, and the oracle are scored exactly without approximation. Unlike
+single-scene or view-graph fusion pipelines such as GLUEMAP~\cite{gluemap}, our focus is mixed-collection separation,
+failure-mode routing, and explicit honesty about when routing loses to fixed BA (\texttt{amy\_gardens}).
+\item A \textbf{verifiable, GT-free rotational fold detector} (Section~\ref{sec:limitations}, Table~\ref{tab:fold_audit})
+combining loop-closure constraints~\cite{zach2010}, BA-vs-essential-matrix disagreement, and error-weighted normalized
+cut~\cite{xiao2012}, rather than relying solely on pairwise doppelganger filtering.
+\item A \textbf{cost model and empirical criterion for ``when to trust BA''} across \NumDatasets{} IMC25 collections
+(\NumImages{} images, \NumClusters{} clusters) with paired bootstrap 95\% confidence intervals, single-thread determinism
+auditing, and honest negative results—showing that Clean BA (\MacroCleanBA{}) remains the strongest deployable baseline
+while per-cluster routing (\MacroRouter{} vs.\ \MacroCleanBA{}, 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}]) acts
+specifically as a collapse fallback (\texttt{stairs}: $1.10\rightarrow10.89$).
 \item A \textbf{reproducible production system}: lease-based at-least-once Redis job queue, stage-boundary
 cancellation, and a content-verifying experiment gate checking SHA-256 hashes and JSON-pointer metric provenance.
 \end{itemize}
@@ -78,7 +81,17 @@ cancellation, and a content-verifying experiment gate checking SHA-256 hashes an
 \section{Related Work}
 \textbf{Incremental and global SfM.} COLMAP~\cite{colmap} remains the reference incremental pipeline; global
 methods~\cite{glomap} trade robustness for speed. Both depend on a clean view graph; doppelganger edges between
-look-alike structures corrupt it~\cite{doppelgangers}.
+look-alike structures corrupt it~\cite{doppelgangers}, producing self-consistent false epipolar geometry~\cite{xiao2012}
+that requires cycle/loop constraints to detect~\cite{zach2010}.
+\textbf{Hybrid classical + feed-forward fusion.} Most closely related is \textbf{GLUEMAP}~\cite{gluemap}, which fuses
+classical SfM and feed-forward reconstruction ($\pi^3$ backend, Doppelgangers++ filtering, local star graphs,
+rotation/similarity averaging, and augmented BA with virtual tracks) and reports SOTA across ETH3D, IMC2021, CO3Dv2,
+SMERF, and LaMAR. Crucially, GLUEMAP independently concludes that feed-forward models degrade as view-graph radius
+grows—echoing our E09/E10 findings. We therefore \emph{do not} claim ``combining classical and feed-forward
+reconstruction'' as a primary contribution; our three defensible differences are (a)~multi-scene routing and clustering
+under the official IMC25 (\texttt{mAA} + clusterness) metric, (b)~a verifiable GT-free rotational fold detector rather
+than relying solely on Doppelgangers++ avoidance, and (c)~a quantitative cost model and criterion for when to trust BA.
+(Note: $\pi^3$, VGGT, and MapAnything are not installed locally; exact probes are recorded in our JSON artifacts.)
 \textbf{Learned matching.} ALIKED~\cite{aliked} keypoints with LightGlue~\cite{lightglue} matching are a strong
 default for IMC-style data; retrieval with DINOv2~\cite{dinov2} limits the quadratic pair budget.
 \textbf{Feed-forward reconstruction.} DUSt3R~\cite{dust3r}, VGGT~\cite{vggt} and Depth~Anything~3~\cite{da3}
@@ -93,6 +106,14 @@ clusters to ground-truth scenes and reports a score combining mean average accur
 clustering quality; we use the official implementation unchanged.
 
 \section{Method}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{fig_method}
+\caption{Pipeline overview: verified match graph, monotone 5-D edge pruning, Tarjan bridge / spectral partitioning,
+and dual-candidate per-cluster routing between deterministic single-thread BA (Path~A) and feed-forward DA3 (Path~B).}
+\label{fig:method}
+\end{figure*}
+
 \subsection{Verified match graph}
 DINOv2 global descriptors select candidate pairs; ALIKED+LightGlue matches are verified with two-view geometry,
 yielding edges $e=(i,j)$ with raw matches $m_e$ and inliers $n_e$.
@@ -152,7 +173,7 @@ bound for routing on the same partition, not a deployable method.}
 \section{Systems Engineering}
 \input{sections/systems.tex}
 
-\section{Limitations and Negative Results}
+\section{Limitations and Negative Results}\label{sec:limitations}
 \input{sections/limitations.tex}
 
 \section{Conclusion}
@@ -172,6 +193,9 @@ bound for routing on the same partition, not a deployable method.}
 \bibitem{vggt} J.~Wang et al. VGGT: Visual Geometry Grounded Transformer. CVPR, 2025.
 \bibitem{da3} H.~Lin et al. Depth Anything 3: Recovering the Visual Space from Any Views. ICLR, 2026.
 \bibitem{doppelgangers} R.~Cai et al. Doppelgangers: Learning to Disambiguate Images of Similar Structures. ICCV, 2023.
+\bibitem{zach2010} C.~Zach, M.~Klopschitz, M.~Pollefeys. Disambiguating Visual Relations Using Loop Constraints. CVPR, 2010.
+\bibitem{xiao2012} J.~Xiao, J.~Chen, D.~Y. Yeung, L.~Quan. Seeing Double Without Confusion. CVPR, 2012.
+\bibitem{gluemap} L.~Pan, J.~L. Sch\"onberger, M.~Pollefeys. GLUEMAP: Bridging Classical and Feed-Forward 3D Reconstruction. arXiv:2605.26103 (CVPR), 2026.
 \bibitem{imc25} Image Matching Challenge 2025. Kaggle competition and official evaluation code, 2025.
 \bibitem{3dgs} B.~Kerbl et al. 3D Gaussian Splatting for Real-Time Radiance Field Rendering. SIGGRAPH, 2023.
 \bibitem{gsplat} V.~Ye et al. gsplat: An Open-Source Library for Gaussian Splatting. JMLR, 2025.

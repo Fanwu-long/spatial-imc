@@ -3,6 +3,21 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0] — 2026-12-23
+
+### Added & Fixed
+- **P0-A — 100% GT-free rotational fold detection & repair ablation (`E19`, honest `rejected` overall gate)**:
+  - Added `scripts/detect_pose_fold.py` (`Zach CVPR 2010` `L<=4` loop constraints + `Xiao CVPR 2012` BA-vs-E + error-weighted normalized cut; strictly GT-free, verified by `tests/test_detect_pose_fold.py`): detects **both** folded collections across 13 IMC25 datasets (`amy_gardens`: `19/19 TP, 0 FP`; `church`: `20/20 TP, 3 FP`; **100% fold recall, 0/11 dataset-level FP**).
+  - Added `scripts/repair_fold.py` → `benchmarks/routing_study/fold_repair.json`: on `amy_gardens`, both `split` (`0/0`) and single-edge `blacklist K=1` (`med=0.70°, <5°=100%, n_bad=0`) **PASS**. On `church`, `split` yields `half_g n_bad=0` / `half_b n_bad=3` (3 FP boundary frames > 2) and direct cross-edge `blacklist (K=1..261)` stays at `n_bad=21` due to 2-hop transitive bridges through the 3 extra unregistered views in `database.db` (so overall `E19` ledger is honestly marked `rejected`). `edge_feedforward` probed `pi3=False`, `vggt=False`, `da3=False` (in `venv-wn`), GPU occupied by external job.
+  - Added `scripts/generate_fold_table.py` → `docs/report/tables/table_fold_audit.tex` (13 rows with explicit `GT bad`, `Pred`, and `Repaired` columns).
+- **P1 — Novelty repositioning vs. `GLUEMAP` (Pan/Schönberger/Pollefeys, arXiv 2605.26103, CVPR 2026)**:
+  - Added `GLUEMAP`, `Zach 2010`, and `Xiao 2012` to Related Work and bibliography; rewrote Contributions around (a) IMC25 multi-scene routing/clustering, (b) verifiable GT-free fold detector, and (c) "when to trust BA" cost model.
+- **P2 — Engineering closure & report restoration**:
+  - Restored `fig_method.pdf` and `fig_3dgs_v2.pdf` into the report (`7` pages, `~1.72 MB`); cleaned dead `\GsplatVideoSec{12}` macro from `tables/macros_3dgs.tex`.
+  - Documented permanently that legacy `e08_3dgs_closure` (`13.91 dB` v2) is gone / non-reproducible, CPU/web-only CI does **not** cover GPU 3DGS, `amy_gardens` `V5 = V6 = 10.35 < V2 = 15.67` ("routing can underperform fixed BA"), and Phototourism `≈90.0°` outliers are EXIF 90° in-plane rolls (`|z|=1.00`, not 4-fold 3D symmetry).
+  - Prepared `scripts/run_e19_protocol_control.py` for `P0-B` single-factor 3DGS protocol control (pending GPU availability).
+  - Spec Gate upgraded to **`19/19`** (`E01`–`E19`), `108` test functions.
+
 ## [4.2.0] — 2026-12-23
 
 ### Added & Fixed

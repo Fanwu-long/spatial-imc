@@ -1,0 +1,499 @@
+{
+  "schema_version": "1.0",
+  "gt_free_repair_decisions": true,
+  "gt_used_strictly_post_hoc_audit": true,
+  "hard_gate_rule": "n_bad_images <= 2 on both church and amy_gardens after repair",
+  "gate_split_pass": false,
+  "gate_blacklist_pass": false,
+  "n_datasets_repaired": 2,
+  "per_dataset": {
+    "amy_gardens": {
+      "dataset": "amy_gardens",
+      "dominant_scene": "peach",
+      "n_folded_input_gt_free": 19,
+      "n_cross_edges_gt_free": 1,
+      "baseline_m0_gt_audit": {
+        "n_common": 42,
+        "median_deg": 178.228,
+        "p90_deg": 179.904,
+        "frac_lt_1deg": 0.4077,
+        "frac_lt_5deg": 0.4925,
+        "frac_lt_10deg": 0.4925,
+        "n_bad_images": 19,
+        "bimodal_folded": true
+      },
+      "repairs": {
+        "split": {
+          "half_g": {
+            "n_input_images": 23,
+            "n_reg_images": 23,
+            "n_points3d": 2214,
+            "mean_reproj_err_px": 0.796,
+            "gt_audit": {
+              "n_common": 23,
+              "median_deg": 0.31,
+              "p90_deg": 1.928,
+              "frac_lt_1deg": 0.751,
+              "frac_lt_5deg": 1.0,
+              "frac_lt_10deg": 1.0,
+              "n_bad_images": 0,
+              "bimodal_folded": false
+            }
+          },
+          "half_b": {
+            "n_input_images": 19,
+            "n_reg_images": 19,
+            "n_points3d": 3633,
+            "mean_reproj_err_px": 0.7948,
+            "gt_audit": {
+              "n_common": 2,
+              "median_deg": 12.126,
+              "p90_deg": 12.126,
+              "frac_lt_1deg": 0.0,
+              "frac_lt_5deg": 0.0,
+              "frac_lt_10deg": 0.0,
+              "n_bad_images": 0,
+              "bimodal_folded": false
+            }
+          },
+          "max_n_bad_after": 0,
+          "gate_pass_le_2": true
+        },
+        "blacklist_k_sweep": [
+          {
+            "k_requested": 1,
+            "n_edges_removed": 1,
+            "is_all_cross_cut": true,
+            "n_models": 11,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\amy_gardens\\blacklist_k1\\models\\0",
+              "n_reg_images": 32,
+              "n_points3d": 5888,
+              "mean_reproj_err_px": 0.828
+            },
+            "top_gt_audit": {
+              "n_common": 32,
+              "median_deg": 0.699,
+              "p90_deg": 1.515,
+              "frac_lt_1deg": 0.6532,
+              "frac_lt_5deg": 1.0,
+              "frac_lt_10deg": 1.0,
+              "n_bad_images": 0,
+              "bimodal_folded": false
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 32,
+                "mean_reproj_err_px": 0.828,
+                "median_deg": 0.699,
+                "n_bad_images": 0,
+                "frac_lt_5deg": 1.0
+              },
+              {
+                "model_id": "10",
+                "n_reg_images": 23,
+                "mean_reproj_err_px": 0.7706,
+                "median_deg": 0.294,
+                "n_bad_images": 0,
+                "frac_lt_5deg": 1.0
+              },
+              {
+                "model_id": "3",
+                "n_reg_images": 23,
+                "mean_reproj_err_px": 0.7944,
+                "median_deg": 0.192,
+                "n_bad_images": 0,
+                "frac_lt_5deg": 1.0
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 15,
+                "mean_reproj_err_px": 0.6594,
+                "median_deg": 0.192,
+                "n_bad_images": 0,
+                "frac_lt_5deg": 1.0
+              }
+            ],
+            "gate_pass_le_2": true
+          }
+        ],
+        "edge_feedforward": {
+          "status": "skipped_pi3_not_installed_and_gpu_vram_busy",
+          "n_cross_edges_candidate": 1,
+          "probe": {
+            "pi3_installed": false,
+            "vggt_installed": false,
+            "da3_installed": false,
+            "cuda_free_gb": 10.78,
+            "cuda_total_gb": 11.91
+          },
+          "note": "Edge-level feedforward relative-pose replacement differs from E16 model-level Sim(3) fusion. pi3 is not installed locally and external GPU workload held VRAM during this run."
+        }
+      }
+    },
+    "imc2023_theather_imc2024_church": {
+      "dataset": "imc2023_theather_imc2024_church",
+      "dominant_scene": "church",
+      "n_folded_input_gt_free": 23,
+      "n_cross_edges_gt_free": 261,
+      "baseline_m0_gt_audit": {
+        "n_common": 47,
+        "median_deg": 18.468,
+        "p90_deg": 179.597,
+        "frac_lt_1deg": 0.1452,
+        "frac_lt_5deg": 0.407,
+        "frac_lt_10deg": 0.4764,
+        "n_bad_images": 20,
+        "bimodal_folded": true
+      },
+      "repairs": {
+        "split": {
+          "half_g": {
+            "n_input_images": 24,
+            "n_reg_images": 24,
+            "n_points3d": 3641,
+            "mean_reproj_err_px": 0.6491,
+            "gt_audit": {
+              "n_common": 8,
+              "median_deg": 8.616,
+              "p90_deg": 14.324,
+              "frac_lt_1deg": 0.0357,
+              "frac_lt_5deg": 0.1071,
+              "frac_lt_10deg": 0.5714,
+              "n_bad_images": 0,
+              "bimodal_folded": false
+            }
+          },
+          "half_b": {
+            "n_input_images": 23,
+            "n_reg_images": 23,
+            "n_points3d": 3690,
+            "mean_reproj_err_px": 0.7078,
+            "gt_audit": {
+              "n_common": 23,
+              "median_deg": 1.516,
+              "p90_deg": 178.66,
+              "frac_lt_1deg": 0.3004,
+              "frac_lt_5deg": 0.7628,
+              "frac_lt_10deg": 0.7628,
+              "n_bad_images": 3,
+              "bimodal_folded": true
+            }
+          },
+          "max_n_bad_after": 3,
+          "gate_pass_le_2": false
+        },
+        "blacklist_k_sweep": [
+          {
+            "k_requested": 1,
+            "n_edges_removed": 1,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k1\\models\\0",
+              "n_reg_images": 49,
+              "n_points3d": 7527,
+              "mean_reproj_err_px": 0.8754
+            },
+            "top_gt_audit": {
+              "n_common": 49,
+              "median_deg": 94.856,
+              "p90_deg": 179.636,
+              "frac_lt_1deg": 0.1318,
+              "frac_lt_5deg": 0.3793,
+              "frac_lt_10deg": 0.4549,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 49,
+                "mean_reproj_err_px": 0.8754,
+                "median_deg": 94.856,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.3793
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.8577,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 5,
+            "n_edges_removed": 5,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k5\\models\\0",
+              "n_reg_images": 48,
+              "n_points3d": 7365,
+              "mean_reproj_err_px": 0.6985
+            },
+            "top_gt_audit": {
+              "n_common": 48,
+              "median_deg": 175.798,
+              "p90_deg": 179.102,
+              "frac_lt_1deg": 0.3156,
+              "frac_lt_5deg": 0.4858,
+              "frac_lt_10deg": 0.4973,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 48,
+                "mean_reproj_err_px": 0.6985,
+                "median_deg": 175.798,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.4858
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.8577,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 20,
+            "n_edges_removed": 20,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k20\\models\\0",
+              "n_reg_images": 49,
+              "n_points3d": 6990,
+              "mean_reproj_err_px": 0.8146
+            },
+            "top_gt_audit": {
+              "n_common": 49,
+              "median_deg": 90.466,
+              "p90_deg": 179.566,
+              "frac_lt_1deg": 0.148,
+              "frac_lt_5deg": 0.4175,
+              "frac_lt_10deg": 0.483,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 49,
+                "mean_reproj_err_px": 0.8146,
+                "median_deg": 90.466,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.4175
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.8577,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 50,
+            "n_edges_removed": 50,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k50\\models\\0",
+              "n_reg_images": 50,
+              "n_points3d": 7210,
+              "mean_reproj_err_px": 0.696
+            },
+            "top_gt_audit": {
+              "n_common": 50,
+              "median_deg": 5.828,
+              "p90_deg": 179.037,
+              "frac_lt_1deg": 0.2767,
+              "frac_lt_5deg": 0.4922,
+              "frac_lt_10deg": 0.5029,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 50,
+                "mean_reproj_err_px": 0.696,
+                "median_deg": 5.828,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.4922
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.8577,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 100,
+            "n_edges_removed": 100,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k100\\models\\0",
+              "n_reg_images": 50,
+              "n_points3d": 7239,
+              "mean_reproj_err_px": 0.6907
+            },
+            "top_gt_audit": {
+              "n_common": 50,
+              "median_deg": 5.874,
+              "p90_deg": 179.195,
+              "frac_lt_1deg": 0.2906,
+              "frac_lt_5deg": 0.4922,
+              "frac_lt_10deg": 0.5029,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 50,
+                "mean_reproj_err_px": 0.6907,
+                "median_deg": 5.874,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.4922
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.8577,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 200,
+            "n_edges_removed": 200,
+            "is_all_cross_cut": false,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k200\\models\\0",
+              "n_reg_images": 49,
+              "n_points3d": 7217,
+              "mean_reproj_err_px": 0.6804
+            },
+            "top_gt_audit": {
+              "n_common": 49,
+              "median_deg": 94.85,
+              "p90_deg": 179.066,
+              "frac_lt_1deg": 0.284,
+              "frac_lt_5deg": 0.466,
+              "frac_lt_10deg": 0.477,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 49,
+                "mean_reproj_err_px": 0.6804,
+                "median_deg": 94.85,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.466
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.856,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          },
+          {
+            "k_requested": 261,
+            "n_edges_removed": 261,
+            "is_all_cross_cut": true,
+            "n_models": 2,
+            "top_model": {
+              "model_id": "0",
+              "model_dir": "D:\\spatial_imc_runs\\fold_repair\\imc2023_theather_imc2024_church\\blacklist_k261\\models\\0",
+              "n_reg_images": 50,
+              "n_points3d": 7423,
+              "mean_reproj_err_px": 0.6839
+            },
+            "top_gt_audit": {
+              "n_common": 50,
+              "median_deg": 84.124,
+              "p90_deg": 97.966,
+              "frac_lt_1deg": 0.2196,
+              "frac_lt_5deg": 0.4122,
+              "frac_lt_10deg": 0.4392,
+              "n_bad_images": 21,
+              "bimodal_folded": true
+            },
+            "sub_models": [
+              {
+                "model_id": "0",
+                "n_reg_images": 50,
+                "mean_reproj_err_px": 0.6839,
+                "median_deg": 84.124,
+                "n_bad_images": 21,
+                "frac_lt_5deg": 0.4122
+              },
+              {
+                "model_id": "1",
+                "n_reg_images": 25,
+                "mean_reproj_err_px": 0.856,
+                "median_deg": null,
+                "n_bad_images": 0,
+                "frac_lt_5deg": null
+              }
+            ],
+            "gate_pass_le_2": false
+          }
+        ],
+        "edge_feedforward": {
+          "status": "skipped_pi3_not_installed_and_gpu_vram_busy",
+          "n_cross_edges_candidate": 261,
+          "probe": {
+            "pi3_installed": false,
+            "vggt_installed": false,
+            "da3_installed": false,
+            "cuda_free_gb": 10.78,
+            "cuda_total_gb": 11.91
+          },
+          "note": "Edge-level feedforward relative-pose replacement differs from E16 model-level Sim(3) fusion. pi3 is not installed locally and external GPU workload held VRAM during this run."
+        }
+      }
+    }
+  }
+}

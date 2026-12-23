@@ -138,9 +138,17 @@ E18 rule (\texttt{church\_test\_views\_v2} recorded in JSON). Table~\ref{tab:e18
 SH-3, 3-seed ($\{42,43,44\}$) ablation on \texttt{fountain} and \texttt{baalshamin} (quantitative ablation,
 non-SOTA / not a contribution; \textbf{all 3 E18 gates failed, still $<$15\,dB / not usable}:
 A4$-$A0 = $+1.43$\,dB $[+0.43, +2.64]$; A4 mean $13.37$\,dB / LPIPS $0.5341$; A4$-$depth = $+0.17$\,dB $[-0.39, +0.69]$).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_3dgs_v2}
+\caption{Legacy equal-budget E08b~v2 3DGS comparison (20k iters, SH-2, 10 shared views; both arms use
+\texttt{pose\_conditioned=false} DA3 poses; non-SOTA, \texttt{e08\_3dgs\_closure} workspace no longer on disk and
+permanently non-reproducible). Included strictly as visual evidence of sparse-view failure modes.}
+\label{fig:3dgs_v2}
+\end{figure}
 \begin{table}[t]
 \centering\scriptsize
 \resizebox{\columnwidth}{!}{\input{tables/table_e18.tex}}
-\caption{E18 3DGS quantitative ablation (non-SOTA, 3 seeds, \texttt{lpips\_alex}). E08b~v2 (20k, SH-2) kept as legacy only.}
+\caption{E18 3DGS quantitative ablation (non-SOTA, 3 seeds, \texttt{lpips\_alex}). E08b~v2 (20k, SH-2) kept as legacy only (non-reproducible workspace).}
 \label{tab:e18}
 \end{table}}{}

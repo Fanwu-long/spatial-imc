@@ -314,9 +314,9 @@ def _gsplat_v2_block(e08b: dict | None) -> str:
     lp_mn = f"{v2p['mean_naive_lpips']:.3f}" if v2p.get("mean_naive_lpips") is not None else "&ndash;"
     return (
         '<section class="wide" id="rendering"><div class="col">'
-        '<h2>Downstream 3D Gaussian Splatting &mdash; qualitative pilot (E08b v2)</h2>'
-        '<p><b>Qualitative pilot only: under sparse IMC25 tourist views, absolute <code>gsplat</code> rendering '
-        f'quality (&le;13.91&nbsp;dB PSNR) is unusable.</b> Trained under strictly equal <code>init_gaussians</code> '
+        '<h2>Downstream 3D Gaussian Splatting &mdash; legacy E08b v2 (non-SOTA)</h2>'
+        '<p><b>Quantitative ablation (non-SOTA / not a contribution; legacy E08b v2 uses DA3 self-predicted poses '
+        'and <code>e08_3dgs_closure</code> is permanently non-reproducible).</b> Trained under strictly equal <code>init_gaussians</code> '
         f'({v2p["iterations"]:,} iterations, sparse-view-safe densification, {v2p["num_test_views_requested"]} equispaced '
         f'shared held-out views, <code>{html.escape(str(v2p.get("lpips_backend")))}</code>), mean PSNR moves from '
         f'{v2p["mean_naive_psnr_db"]:.2f} to <b>{v2p["mean_clean_psnr_db"]:.2f}&nbsp;dB</b> '
@@ -325,7 +325,7 @@ def _gsplat_v2_block(e08b: dict | None) -> str:
         '<code>baalshamin</code> stays negative (&minus;0.50&nbsp;dB) once initialization budgets are equalized. '
         'See <a href="https://github.com/Fanwu-long/spatial-imc/blob/main/docs/NOTE_3dgs_v2_debug.md">debug note</a>.</p></div>'
         '<figure style="max-width:900px;margin:0 auto 24px"><img class="fig" src="report/figures/fig_3dgs_v2.png" '
-        'alt="Equal-budget 3DGS v2 qualitative pilot across Fountain, Church, and Baalshamin">'
+        'alt="Legacy equal-budget E08b v2 3DGS comparison across Fountain, Church, and Baalshamin (non-SOTA)">'
         '<figcaption>Equal-budget <code>gsplat 1.5.3</code> held-out renders (20,000 iters, 10 shared views; both arms use <code>pose_conditioned=false</code> DA3 poses). '
         'Left: naive mixed; middle: <code>da3_unposed</code>; right: held-out ground truth.</figcaption></figure>'
         '<div style="max-width:1040px;margin:0 auto">'
