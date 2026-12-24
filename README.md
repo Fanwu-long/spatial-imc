@@ -9,7 +9,7 @@
 ![Release](https://img.shields.io/badge/release-v4.6.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-23%2F23%20valid%20%7C%20E07%E2%80%93E23%2064b--sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-24%2F24%20valid%20%7C%20E07%E2%80%93E24%2064b--sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -34,7 +34,7 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 - **Pre-Registered GT-Free BA-Stats Collapse Trigger & Fold Guard (`E23`, `spatial_imc.diagnostics.fold`, CLI `--fold-guard`, `decision: rejected`)**: Pre-registered in commit `9201858` *before* execution using strictly BA output statistics (`dataset_ba_reg_ratio < 0.40` OR `largest_model_sparse_pts < 200` OR `(dataset_ba_reg_ratio < 0.50 AND largest_model_share < 0.15)`) + 13 documented heuristic fold-detector constants (in-sample on IMC25, zero GT at inference, `K=all` cross-cut blacklist), evaluated live across **all 16 collections (13 IMC25 + 3 unseen ETH3D)**:
   - **IMC25 (13 sets)**: Fold guard lifts Clean BA `59.41 → 60.40` (`+0.99`, `2/0/11`: `amy_gardens +4.21`, `church +8.71`; exact sign test `p = 0.50`); adding the BA-stats collapse trigger (firing solely on `stairs`: `reg=0.333`, `share=0.176`, `pts=436`) reaches **`61.16` (`+1.75`, `3/0/10`, exact sign test `p = 0.25`)**.
   - **Unseen ETH3D OOD (3 sets)**: **`0/3` false collapse triggers**, zero-shot catches `eth3d_doppelganger_relief` fold (`0` FP on clean sets), but live `K=all` blacklisting shifts `eth3d_doppelganger_relief` from `64.11 → 63.28` (`-0.83`; `clusterness 64.21 → 77.78` `+13.57`, `mAA 64.00 → 53.33`), yielding ETH3D macro **`69.90` (`-0.28`, `0/1/2`, sign test `p = 1.00`)** and combined 16-collection macro **`62.80` (`+1.37`, `3/1/12`, sign test `p = 0.625`)** — honestly failing the pre-registered `total_n_hurt == 0` gate (`decision: rejected`).
-- **Unseen OOD Validation (`E21`, 3 ETH3D collections, 10 scenes, 294 photos, laser GT, zero retuning)**: **Main OOD result is negative** — `V5 Router (70.46)` and `V2 Clean BA (70.18)` trail `V0 COLMAP SIFT (71.48)` and `V1 Unpruned BA (74.96)` because the IMC25 pruner over-prunes clean DSLR edges (`-4.78`) and learned matching aliases adjacent walls (`courtyard`: `58.59` vs. SIFT `92.04`). Three mechanisms still transfer cleanly: `36/36 (100%)` genuine OOD distractors rejected, partitioning lifts DA3 **`+30.33`** (`24.86 → 55.19`), and `E19` achieves its first genuine out-of-sample positive detection by catching the `179.99°` `relief/relief_2` fold with `0` FP on clean models.
+- **Pre-Registered External Validation (`E24`, 5 never-used collections, 16 disjoint scenes across Tanks & Temples / Deep Blending / Mip-NeRF 360 / unused ETH3D, 464 photos, 11 baselines incl. GLOMAP 1.2.0 & $\pi^3$; `experiments/E24.json` frozen at `73592b5` prior to run, `verdict: rejected`)**: On 5-collection macro IMC25, **partitioned $\pi^3$ (`81.16`)** leads all 11 arms (`+54.75` over unpartitioned $\pi^3$ `26.41`, `5/5` improved, exact sign test `p = 0.0625`; `+10.24` over partitioned DA3 `70.92`, `5/5`), while `V5 Fold-Guarded + Collapse` / `V2 Clean BA` (`76.33`) beats `V0 COLMAP SIFT` (`59.77`, `+16.56`, `5/0`, `p = 0.0625`) and `GLOMAP` (`28.22` clean / `9.86` part.) with `60/60 (100%)` OOD distractors rejected, `1.000` cluster purity, `0/5` fold FP, and `0/5` collapse FP — **but trails `V1 Unpruned BA` (`79.06`, `-2.72`, `0/4/1`, `p = 0.125`)**, honestly failing its pre-registered `>= V1` gate.
 
 ### Measured Mechanisms & Contrasts (`E13` / `E21` / `E23` · Exact Two-Sided Sign Test / Paired Bootstrap)
 
@@ -78,7 +78,7 @@ flowchart LR
 
 ## 3. Verified `v4.6.0` Results (Auto-Generated From JSON)
 
-Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`). Note: `23/23` Spec Gate ledgers verify 64-bit SHA-256 artifact prefixes and JSON-pointer integrity (E23 was pre-registered in standalone commit `9201858` prior to execution and honestly marked `rejected`; earlier ledgers E07–E22 were recorded post-hoc).
+Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`). Note: `24/24` Spec Gate ledgers verify 64-bit SHA-256 artifact prefixes and JSON-pointer integrity (`E23` and `E24` were pre-registered in standalone commits `9201858` and `73592b5` prior to execution and honestly marked `rejected`; earlier ledgers E07–E22 were recorded post-hoc).
 
 All figures and tables in the [11-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), [`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json), and [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json). **Bottom line**: Clean BA (`59.41`) is the strongest E09 baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
@@ -173,6 +173,22 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 
 **Honest OOD lessons**: On clean DSLR scenes, the IMC25-trained 5-D pruner (`τ=0.45`) over-prunes slightly (`V2 70.18` vs. `V1 74.96`, `-4.78`), and learned matching aliases adjacent ETH Zurich walls vs. 10× slower exhaustive SIFT. Downstream `gsplat 1.5.3` renders (15k iters, BA+undistort+`fixed_bg`+`cap300k`, median held-out views; non-SOTA) on three unseen ETH3D scenes average **`18.76 dB` / SSIM `0.686` / LPIPS `0.345`** (`kicker 20.25 dB`, `courtyard 18.91 dB`, `delivery_area 17.13 dB`), alongside `heritage_wall` at **`21.99 dB / LPIPS 0.190`**. Interactive sliders live on the [Project Page](https://fanwu-long.github.io/spatial-imc/#rendering).
 
+### I. Pre-Registered External Validation (`E24` · 5 Never-Used Collections · 16 Disjoint Scenes · 464 Photos · 11 Baselines · `rejected`)
+
+Pre-registered in immutable commit `73592b5` ([`experiments/E24.json`](experiments/E24.json), unmodified post-commit) across 5 completely unseen multi-scene collections spanning **Tanks & Temples**, **Deep Blending**, **Mip-NeRF 360**, and **unused ETH3D laser-GT** (`60/60` genuine cross-scene OOD distractors, `0%` leakage, `0` EXIF bytes, zero retuning; raw output in [`e24_external_validation.json`](benchmarks/routing_study/e24_external_validation.json)):
+
+| Unseen Collection (`N`) | Purity / OOD Rej. | `V0` SIFT | `V1` Unpruned | `V2` Clean / FG | `V5` Router | `GLOMAP` (cl / pt) | `V4` Part+DA3 | **`Pi3` unpart → part** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `e24_tnt_vehicles_outdoor` (96) | `1.00 / 12 of 12` | `51.49` | `81.89` | `80.95` | `80.95` | `25.51 / 18.70` | `90.71` | `35.19 →` **`99.33`** |
+| `e24_deepblending_mip360_indoor` (96) | `1.00 / 12 of 12` | `19.05` | `33.33` | `31.46` | `31.46` | `33.33 / 6.34` | `36.51` | `0.00* →` **`47.72`** |
+| `e24_mip360_tabletop_interior` (96) | `1.00 / 12 of 12` | `96.01` | **`100.00`** | **`100.00`** | **`100.00`** | `33.33 / 0.00` | `96.19` | `36.66 → 99.33` |
+| `e24_mip360_botanical_foliage` (92) | `1.00 / 12 of 12` | `62.20` | **`90.10`** | `82.25` | `71.39` | `25.00 / 24.27` | `66.67` | `29.96 → 71.70` |
+| `e24_eth3d_unused_laser_gt` (84) | `1.00 / 12 of 12` | `70.10` | **`89.96`** | `87.00` | `87.00` | `23.92 / 0.00` | `64.52` | `30.25 → 87.75` |
+| **5-Collection Macro (464 imgs)** | **`1.00 / 60/60`** | `59.77` | `79.06` | `76.33` | `74.16` | `28.22 / 9.86` | `70.92` | `26.41 →` **`81.16`** |
+
+- <sup>*</sup>`Pi3_unpartitioned` hit CUDA OOM (`12 GB` VRAM) on 96-image `e24_deepblending_mip360_indoor` (recorded honestly as `0.00`; 4-set non-OOM mean `33.02 → 89.53`, `+56.51`).
+- **Pre-registered verdict (`rejected`, 6/7 gates passed)**: `V5 Fold-Guarded + Collapse` (`76.33`, `0/5` fold FP, `0/5` collapse FP) beats `V0 SIFT` (`+16.56`, `5/0`, exact sign test `p=0.0625`) and `GLOMAP`, and partitioning lifts $\pi^3$ by **`+54.75`** (`5/0`, `p=0.0625`, beating partitioned DA3 `70.92` by `+10.24`, `5/0`, `p=0.0625`), **but trails `V1 Unpruned BA` (`79.06`, `-2.72`, `0/4/1`, `p=0.125`)** due to IMC25 pruner over-pruning (`τ=0.45`) on clean 360° captures.
+
 ---
 
 ## 4. How to Use (On Your Own Data)
@@ -181,7 +197,7 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 120 test functions; [web,distributed] collects 117, 17 skipped; [all] 120/120 + 23/23 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 120 test functions; [web,distributed] collects 117, 17 skipped; [all] 120/120 + 24/24 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -244,8 +260,8 @@ Full pinned environment, Windows MSVC `gsplat` notes, offline HuggingFace flags,
 spatial-imc/
 ├── spatial_imc/            # Core library (graph ML, partition, CGRSB, DA3, Sim(3), queue, FastAPI)
 ├── models/                 # Shipped monotone 5-D LODO edge pruner (edge_pruner_lodo.json)
-├── experiments/            # 23 content-verified Spec Gate JSON ledgers (E01–E23; E23 pre-registered before run)
-├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E23)
+├── experiments/            # 24 content-verified Spec Gate JSON ledgers (E01–E24; E23 & E24 pre-registered before run)
+├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E24)
 ├── scripts/                # Runners (run_routing_study, run_e21_eth3d_ood_benchmark, run_e23_collapse_and_fold_guard, detect_pose_fold, repair_fold, make_e21_visuals_and_3dgs, audit_claims, make_report_figures, run_ci, run_smoke)
 ├── tests/                  # 120 test functions; [web,distributed] collects 117, 17 skipped; [all] 120/120
 ├── CHANGELOG.md            # Release history (through v4.6.0)

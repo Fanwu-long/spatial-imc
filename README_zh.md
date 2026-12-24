@@ -9,7 +9,7 @@
 ![Release](https://img.shields.io/badge/release-v4.6.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-23%2F23%20valid%20%7C%20E07%E2%80%93E23%2064b--sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-24%2F24%20valid%20%7C%20E07%E2%80%93E24%2064b--sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
@@ -34,7 +34,7 @@
 - **预注册无 GT BA 统计量崩塌判据与折叠守卫（`E23`，`spatial_imc.diagnostics.fold`，CLI `--fold-guard`，`decision: rejected`）**：在评测前独立提交 commit `9201858` 冻结仅依赖 BA 输出统计量的崩塌判据（`dataset_ba_reg_ratio < 0.40` 或 `largest_model_sparse_pts < 200` 或 `dataset_ba_reg_ratio < 0.50 且 largest_model_share < 0.15`）及 13 个折叠检测启发式常数（IMC25 样本内标定、推理零 GT、`K=all` 跨割黑名单），并在 **全部 16 集合（13 IMC25 + 3 ETH3D）** 实时联合评测（精确双侧符号检验）：
   - **IMC25（13 集）**：折叠守卫将 Clean BA 从 `59.41` 提至 **`60.40`（`+0.99`，2/0/11：`amy_gardens +4.21`、`church +8.71`，精确符号检验 `p = 0.50`）**；叠加 BA 统计量崩塌触发器（仅 `stairs` 触发：`reg=0.333 / share=0.176 / pts=436`）达 **`61.16`（`+1.75`，3/0/10，符号检验 `p = 0.25`）**。
   - **未知 ETH3D OOD（3 集）**：崩塌触发器 **`0/3` 误触**，零样本捕获 `eth3d_doppelganger_relief` 折叠（干净模型 0 误报），但实时 `K=all` 剔边使 `eth3d_doppelganger_relief` 从 `64.11` 降至 **`63.28`（`-0.83`**：`clusterness 64.21 → 77.78` `+13.57`，但 4 子模型分裂使 `mAA 64.00 → 53.33`），ETH3D 宏平均 **`69.90`（`-0.28`，0/1/2，`p = 1.00`）**、16 集总宏平均 **`62.80`（`+1.37`，3/1/12，`p = 0.625`）**——未通过预注册的 `total_n_hurt == 0` 门槛，如实标记为 `rejected`。
-- **未知 ETH3D OOD 验证（`E21`，3 集合 10 场景 294 图，激光 GT，零调参）**：**OOD 主结论为负结果**——`V5 Router (70.46)` 与 `V2 Clean BA (70.18)` **并未超过 2016 年 COLMAP SIFT（`71.48`）和未剪枝 BA（`74.96`）**，因 IMC25 剪枝器在干净 DSLR 数据上过剪（`-4.78`），且学习型匹配在 `courtyard` 相邻墙面上发生混叠（`58.59` vs SIFT `92.04`）。但三项机制实现零样本迁移：`36/36 (100%)` OOD 干扰拒识、切分解锁 DA3 **`+30.33`**（`24.86 → 55.19`），以及 `E19` 首次获得真正样本外阳性——零样本抓到 `relief/relief_2` `179.99°` 真实折叠且干净模型 0 误报。
+- **预注册外部验证（`E24`，5 个全新未用集合、16 个互不重叠场景：Tanks & Temples / Deep Blending / Mip-NeRF 360 / 未使用 ETH3D，464 图，11 条对照组含 GLOMAP 1.2.0 与 $\pi^3$；`experiments/E24.json` 在 `73592b5` 冻结未改，`verdict: rejected`）**：5 集宏平均下 **分区 $\pi^3$（`81.16`）** 居全部 11 臂第一（较未分区 $\pi^3$ `26.41` 提升 **`+54.75`**，`5/0`，精确符号检验 `p=0.0625`；较分区 DA3 `70.92` 高 `+10.24`，`5/0`）；`V5 Fold-Guarded + Collapse` / `V2 Clean BA`（`76.33`）胜过 `V0 SIFT`（`59.77`，`+16.56`，`5/0`，`p=0.0625`）与 `GLOMAP`（`28.22 / 9.86`），且 `60/60 (100%)` OOD 干扰拒识、纯度 `1.000`、`0/5` 折叠误报、`0/5` 崩塌误触——**但落后于未剪枝 `V1 BA`（`79.06`，`-2.72`，`0/4/1`，`p=0.125`）**，未过预注册的 `>= V1` 门槛，如实判 `rejected`。
 
 ### 实测机制与对照总表（`E13` / `E21` / `E23` · 精确双侧符号检验 / 配对 Bootstrap）
 
@@ -78,7 +78,7 @@ flowchart LR
 
 ## 三、`v4.6.0` 实测结果（全部由 JSON 自动生成）
 
-所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。说明：`23/23` Spec Gate 校验 64 位 SHA-256 前缀与账本自洽（E23 系评测前独立 commit `9201858` 预注册并诚实判 `rejected`；更早 E07–E22 门槛系事后记录）。
+所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。说明：`24/24` Spec Gate 校验 64 位 SHA-256 前缀与账本自洽（`E23` 与 `E24` 系评测前独立 commit `9201858`/`73592b5` 预注册并诚实判 `rejected`；更早 E07–E22 门槛系事后记录）。
 
 [11 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json)、[`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json) 与 [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json) 自动生成。**一句话总结**：Clean BA（`59.41`）是最强 E09 基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
@@ -173,6 +173,22 @@ flowchart LR
 
 **坦诚的 OOD 发现**：在干净高清 DSLR 场景上，IMC25 训练的 5 维剪枝器（`τ=0.45`）存在轻微过剪枝（`V2 70.18` vs `V1 74.96`，`-4.78`），且学习型匹配在相邻同材质建筑外立面上比慢 10 倍的穷举 SIFT 更易别名混淆。下游 `gsplat 1.5.3`（15k iters、BA+去畸变+`fixed_bg`+`cap300k`、中位测试视角，non-SOTA）在 3 个未知 ETH3D 场景均值达 **`18.76 dB` / SSIM `0.686` / LPIPS `0.345`**（`kicker 20.25 dB`、`courtyard 18.91 dB`、`delivery_area 17.13 dB`），`heritage_wall` 达 **`21.99 dB / LPIPS 0.190`**。可交互前后对比滑块见[在线展示页](https://fanwu-long.github.io/spatial-imc/#rendering)。
 
+### I. 预注册外部验证（`E24` · 5 个从未使用的多场景集合 · 16 独立场景 · 464 图 · 11 基线 · `rejected`）
+
+在评测前由独立不可变提交 `73592b5`（[`experiments/E24.json`](experiments/E24.json)，提交后零修改）冻结全部超参（剪枝 `0.45`、Router `0.40/200`、fold 9 常数、BA 崩溃 3 统计量），并在 5 个本项目从未涉足的公开多场景集合上一次性评测（覆盖 **Tanks & Temples**、**Deep Blending**、**Mip-NeRF 360** 与 **未用 ETH3D 激光 GT**；`60/60` 真实跨场景 OOD 干扰、`0%` 泄露、`0` 字节 EXIF、零重调；原始输出见 [`e24_external_validation.json`](benchmarks/routing_study/e24_external_validation.json)）：
+
+| 未知外部集合（`N`） | 纯度 / OOD 拒识 | `V0` SIFT | `V1` 未剪枝 | `V2` Clean / FG | `V5` Router | `GLOMAP`（清 / 切） | `V4` 切分+DA3 | **`Pi3` 整包 → 切分** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `e24_tnt_vehicles_outdoor` (96) | `1.00 / 12 of 12` | `51.49` | `81.89` | `80.95` | `80.95` | `25.51 / 18.70` | `90.71` | `35.19 →` **`99.33`** |
+| `e24_deepblending_mip360_indoor` (96) | `1.00 / 12 of 12` | `19.05` | `33.33` | `31.46` | `31.46` | `33.33 / 6.34` | `36.51` | `0.00* →` **`47.72`** |
+| `e24_mip360_tabletop_interior` (96) | `1.00 / 12 of 12` | `96.01` | **`100.00`** | **`100.00`** | **`100.00`** | `33.33 / 0.00` | `96.19` | `36.66 → 99.33` |
+| `e24_mip360_botanical_foliage` (92) | `1.00 / 12 of 12` | `62.20` | **`90.10`** | `82.25` | `71.39` | `25.00 / 24.27` | `66.67` | `29.96 → 71.70` |
+| `e24_eth3d_unused_laser_gt` (84) | `1.00 / 12 of 12` | `70.10` | **`89.96`** | `87.00` | `87.00` | `23.92 / 0.00` | `64.52` | `30.25 → 87.75` |
+| **5 集宏平均（464 图）** | **`1.00 / 60/60`** | `59.77` | `79.06` | `76.33` | `74.16` | `28.22 / 9.86` | `70.92` | `26.41 →` **`81.16`** |
+
+- <sup>*</sup>`Pi3_unpartitioned` 在 96 图 `e24_deepblending_mip360_indoor` 触发 CUDA OOM（`12 GB` 显存，如实计 `0.00`；其余 4 集非 OOM 均值 `33.02 → 89.53`，`+56.51`）。
+- **预注册判定（`rejected`，6/7 门禁通过）**：`V5 Fold-Guarded + Collapse`（`76.33`，`0/5` 折叠误报、`0/5` 崩溃误报）优于 `V0 SIFT`（`+16.56`，`5/0`，精确符号检验 `p=0.0625`）与 `GLOMAP`，且图切分将 $\pi^3$ 提升 **`+54.75`**（`5/0`，`p=0.0625`，并以 `+10.24` 全面胜过切分版 DA3 `70.92`，`5/0`，`p=0.0625`）；**但在 1/7 门禁上失败：落后于 `V1 未剪枝 BA`（`79.06`，`-2.72`，`0/4/1`，`p=0.125`）**，原因仍是 IMC25 剪枝器（`τ=0.45`）在干净 360° 拍摄上过剪。
+
 ---
 
 ## 四、怎么用？（可直接套用于你自己的照片）
@@ -181,7 +197,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 120 个测试函数；[web,distributed] 收集 117 个、跳过 17 个；[all] 120/120 + 23/23 Spec Gate + audit_claims + 链接核验
+python scripts/run_ci.py       # 120 个测试函数；[web,distributed] 收集 117 个、跳过 17 个；[all] 120/120 + 24/24 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -242,8 +258,8 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 23 个内容校验 Spec Gate JSON 台账 (E01–E23；E23 为独立预注册)
-├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E23)
+├── experiments/            # 24 个内容校验 Spec Gate JSON 台账 (E01–E24；E23/E24 为独立预注册)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E24)
 ├── scripts/                # 评测、未知 OOD (E21)、预注册折叠/崩塌守卫 (E23)、折叠检测/修复、3DGS、制图、页面生成、audit_claims、CI 与冒烟脚本
 ├── tests/                  # 120 个测试函数；[web,distributed] 收集 117 个、跳过 17 个；[all] 120/120
 ├── CHANGELOG.md            # 版本变更日志（至 v4.6.0）
