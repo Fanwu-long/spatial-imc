@@ -1,0 +1,44 @@
+{
+  "id": "E27_submodel_selection_audit",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Falsification audit of whether 'largest-sub-model-first selection' is unique to spatial_imc/reconstruction/cluster_benchmark.py or also manifests in mainstream multi-model COLMAP/hloc/IMC25 workflows on folded reconstructions (amy_gardens, church).",
+  "single_change": "Evaluate three frozen sub-model-to-image assignment strategies — (a) harness largest-first (cluster_benchmark.py), (b) hloc-style single largest model (hloc/reconstruction.py#L117-L139), and (c) first-registered COLMAP creation-order model (0,1,2,... keep first) — plus diagnostic (d) IMC25 Kaggle baseline overwrite loop (0,1,2,... last overwrites) on the identical cached E09 clean_ba COLMAP sub-models of amy_gardens and imc2023_theather_imc2024_church using unchanged official IMC25 metric.py.",
+  "upstream_code_references": {
+    "colmap_multiple_models": "https://github.com/colmap/colmap/blob/main/src/colmap/controllers/incremental_pipeline.h#L33-L47 (multiple_models=true, max_num_models=50, max_model_overlap=20, min_model_size=10) and incremental_pipeline.cc#L706-L710,L813-L826 (subsequent sub-models may share up to max_model_overlap=20 previously registered images; stored in sequential creation order 0,1,2,...)",
+    "hloc_reconstruction": "https://github.com/cvg/Hierarchical-Localization/blob/master/hloc/reconstruction.py#L117-L139 (selects strictly largest_index maximizing rec.num_reg_images(), discarding all smaller sub-models)",
+    "imc25_kaggle_baseline": "Kaggle IMC25 Baseline: DINOv2+ALIKED+LightGLUE (for map_index, cur_map in maps.items(): assigns predictions[filename_to_index[image.name]] in ascending map_index order, overwriting overlapping images with the later sub-model)",
+    "spatial_imc_harness": "spatial_imc/reconstruction/cluster_benchmark.py#L52-L126 (ranks by (-num_reg_images, -num_points3D, name) and keeps first assignment if img.name not in assigned)"
+  },
+  "frozen_parameters": {
+    "datasets": [
+      "amy_gardens",
+      "imc2023_theather_imc2024_church"
+    ],
+    "models_source": "cached E09 clean_ba/models (single-thread t=1, seed=42; unmodified)",
+    "strategies": [
+      "a_harness_largest_first",
+      "b_hloc_single_largest",
+      "c_first_registered_order",
+      "d_imc25_baseline_last_overwrite"
+    ],
+    "scorer": "unchanged official IMC25 metric.py"
+  },
+  "invariants": [
+    "Pre-registered and committed BEFORE creating or executing scripts/run_e27_submodel_selection.py",
+    "Zero existing benchmarks/*.json files modified",
+    "All four strategies score the EXACT same cached COLMAP sub-model directories on disk",
+    "Decision rule: if BOTH (b) hloc_single_largest and (c) first_registered_order avoid assigning overlapping cameras to folded model 0 (yielding strictly higher IMC25 than (a) without fold exposure on both datasets), reframe the paper claim as 'an evaluation-harness pitfall' and remove 'Largest-Sub-Model Selection' from the report title"
+  ],
+  "split": "2 folded IMC25 collections (amy_gardens: 200 imgs, 20 COLMAP sub-models; church: 76 imgs, 4 COLMAP sub-models)",
+  "acceptance_gate": [
+    {"metric": "n_datasets_evaluated", "op": "==", "value": 2},
+    {"metric": "overlap_amy_m0_m1", "op": "==", "value": 20},
+    {"metric": "overlap_church_m0_m1", "op": "==", "value": 20}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E27_submodel_selection.json"
+  ]
+}
