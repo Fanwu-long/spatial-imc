@@ -170,13 +170,13 @@ def invert_da3_intrinsics_to_source(
     out["w"] = int(orig_w)
     out["h"] = int(orig_h)
     if cam.get("fl_x") is not None:
-        out["fl_x"] = round(float(cam["fl_x"]) * sx, 4)
+        out["fl_x"] = float(cam["fl_x"]) * sx
     if cam.get("fl_y") is not None:
-        out["fl_y"] = round(float(cam["fl_y"]) * sy, 4)
+        out["fl_y"] = float(cam["fl_y"]) * sy
     if cam.get("cx") is not None:
-        out["cx"] = round((float(cam["cx"]) + crop_l) * sx, 4)
+        out["cx"] = (float(cam["cx"]) + crop_l) * sx
     if cam.get("cy") is not None:
-        out["cy"] = round((float(cam["cy"]) + crop_t) * sy, 4)
+        out["cy"] = (float(cam["cy"]) + crop_t) * sy
     return out
 
 

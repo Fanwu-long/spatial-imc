@@ -67,9 +67,15 @@ def main() -> None:
     fig = plt.figure(figsize=(14.4, 4.9), dpi=175, facecolor="white")
     gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1.15, 1.05], wspace=0.14)
 
+    from spatial_imc.config import get_settings
+
+    settings = get_settings()
+    e09_root = settings.resolved_e09_root()
+    repair_root = settings.resolved_fold_repair_root()
+
     # Panel 1: Real shuffled ETH3D input mosaic
     ax0 = fig.add_subplot(gs[0, 0])
-    eth_dir = Path(r"D:\spatial_imc_runs\e21_eth3d_ood\runs\eth3d_indoor_outdoor_4scene\dump\images")
+    eth_dir = settings.resolved_e21_root() / "runs" / "eth3d_indoor_outdoor_4scene" / "dump" / "images"
     imgs = sorted(eth_dir.glob("*.jpg"))
     step = max(1, len(imgs) // 12)
     ax0.imshow(_mosaic(imgs[::step][:12], cols=4, rows=3, cell=(120, 86)))
@@ -79,8 +85,8 @@ def main() -> None:
     # Panel 2: Real 3D pycolmap fold detection & repair (Before top-left / After bottom-right split)
     sub_gs = gs[0, 1].subgridspec(1, 2, wspace=0.04)
     for si, (mdir, fset, sub_t) in enumerate([
-        (Path(r"D:\spatial_imc_runs\e09\amy_gardens\clean_ba\models\0"), amy_folded, "Folded m0 (19/42 ~178°)"),
-        (Path(r"D:\spatial_imc_runs\fold_repair\amy_gardens\blacklist_k1\models\0"), set(), "Repaired (0 folded, +4.21)"),
+        (e09_root / "amy_gardens" / "clean_ba" / "models" / "0", amy_folded, "Folded m0 (19/42 ~178°)"),
+        (repair_root / "amy_gardens" / "blacklist_k1" / "models" / "0", set(), "Repaired (0 folded, +4.21)"),
     ]):
         ax = fig.add_subplot(sub_gs[0, si], projection="3d")
         C, D, names, pts = _load_frustums(mdir)

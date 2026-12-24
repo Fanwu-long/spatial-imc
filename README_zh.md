@@ -31,7 +31,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 120 个测试函数（[web,distributed] 117 收集、17 跳过）+ 24/24 Spec Gate + audit_claims
+python scripts/run_ci.py       # 125 个测试函数（[web,distributed] 122 收集、17 跳过）+ 24/24 Spec Gate + audit_claims
 python scripts/run_smoke.py    # 零数据合成冒烟测试
 spatial-imc serve --host 127.0.0.1 --port 8080
 
