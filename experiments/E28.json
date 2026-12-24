@@ -1,0 +1,73 @@
+{
+  "id": "E28_partition_first_router_v2_and_ood_pruner",
+  "date": "2026-12-25",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "In unordered multi-scene photo collections, match-graph partitioning is the primary enabler unlocking feed-forward 3D foundation models (Pi3 / DA3), while BA serves as optional refinement/verification. Router v2 (monotone GT-free selection over {BA, DA3, Pi3, Pi3+BA-refine} with thresholds selected strictly via 13-fold LODO on IMC25) combined with a GT-free OOD-safe edge pruner matches or exceeds V1 Unpruned BA (79.06) on unseen E24, matches or exceeds Clean BA (59.41) under IMC25 LODO, and outperforms standard tau=0.45 pruning on unseen E24.",
+  "single_change": "Introduce unified FeedForwardBackend (DA3, Pi3 with Sim(3) window chunking, optional VGGT), Router v2 over {BA, DA3, Pi3, Pi3+BA-refine} using strictly GT-free signals (BA reg ratio, BA median reproj error, pairwise cross-backend rotation disagreement, fold flag, cluster size) tuned solely via 13-fold IMC25 LODO, and GT-free OOD-safe pruner relaxing/skipping tau when graph degree or inlier stats shift from IMC25 train.",
+  "frozen_parameters": {
+    "backends": {
+      "DA3": {"model_id": "depth-anything/DA3-BASE", "process_res": 504},
+      "Pi3": {"model_id": "yyfz233/Pi3", "pixel_limit": 255000, "max_window_views": 64, "window_overlap": 8},
+      "VGGT": {"optional": true, "behavior_when_missing": "skip cleanly and record exact reason"}
+    },
+    "candidates_per_cluster": ["BA", "DA3", "Pi3", "Pi3+BA-refine"],
+    "ba_refine": {
+      "min_triangulated_points": 100,
+      "max_ba_iterations": 50,
+      "num_threads": 1,
+      "refine_max_reproj_px": 1.50,
+      "refine_max_rot_shift_deg": 15.0
+    },
+    "router_v2_lodo_grid_imc25_only": {
+      "prefer_ff_primary": [true, false],
+      "ba_min_reg_ratio": [0.40, 0.70, 0.90],
+      "ba_max_reproj_px": [1.20, 2.00],
+      "ff_max_cluster_size": [32, 64, 128],
+      "cross_agree_max_deg": [10.0, 25.0]
+    },
+    "ood_safe_pruner": {
+      "imc25_train_reference_only": {
+        "mean_deg_mean": 18.4381,
+        "mean_deg_std": 12.0427,
+        "log1p_med_inliers_mean": 5.0498,
+        "log1p_med_inliers_std": 1.0736,
+        "med_inlier_ratio_mean": 0.9396,
+        "med_inlier_ratio_std": 0.0648
+      },
+      "base_threshold": 0.45,
+      "relaxed_threshold": 0.25,
+      "z_relax": 1.00,
+      "z_skip": 1.50,
+      "min_node_degree": 3,
+      "min_rescue_prob": 0.20
+    },
+    "bootstrap": {
+      "method": "scene_clustered_bootstrap_ci",
+      "n_resamples": 2000,
+      "seed": 42
+    }
+  },
+  "invariants": [
+    "Pre-registered in standalone git commit and published as GitHub pre-release e28-prereg BEFORE running any benchmark evaluation",
+    "Zero ground truth used in Router v2 signals, OOD-safe pruner statistics, or BA refinement",
+    "Router v2 thresholds are selected strictly via 13-fold LODO on IMC25 train and evaluated zero-shot on ETH3D (3) and E24 (5)",
+    "OOD-safe pruner reference mean/std are computed strictly from the 13 IMC25 training graphs with zero peeking at ETH3D or E24",
+    "All existing benchmarks/*.json remain strictly unmodified; if any acceptance gate fails, verdict MUST be reported truthfully as rejected"
+  ],
+  "split": "All 21 real multi-scene collections: IMC25 (13 sets, 1,945 imgs) + ETH3D OOD (3 sets, 294 imgs) + External E24 (5 sets, 464 imgs) = 2,703 images",
+  "acceptance_gate": [
+    {"metric": "pi3_part_minus_unpart_all21_macro", "op": ">", "value": 15.0},
+    {"metric": "router_v2_e24_macro", "op": ">=", "value": 79.06},
+    {"metric": "router_v2_imc25_lodo_macro", "op": ">=", "value": 59.41},
+    {"metric": "ood_safe_pruner_e24_macro", "op": ">", "value": 76.33}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E28.json",
+    "spatial_imc/foundation/backends.py",
+    "spatial_imc/foundation/router_v2.py",
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "tests/test_router_v2_and_backends.py"
+  ]
+}
