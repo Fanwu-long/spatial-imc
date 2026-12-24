@@ -85,7 +85,7 @@ def _compose_merged_ba_preds(
     all_names: list[str],
     min_sparse: int = 200,
 ) -> dict[str, tuple[str, Any, Any]]:
-    preds: dict[str, tuple[str, Any, Any]] = {n: ("outliers", None, None) for n in all_names}
+    preds: dict[str, tuple[str, Any, Any]] = dict.fromkeys(all_names, ("outliers", None, None))
     for gi, group in enumerate(groups):
         for ci in group:
             for n in clusters[ci]:

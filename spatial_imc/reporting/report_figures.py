@@ -479,7 +479,7 @@ def fig_sweep(e09: dict) -> None:
 
 def fig_router_space(e09: dict) -> None:
     pts_x, pts_y, col, mk = [], [], [], []
-    for d, r in e09["per_dataset"].items():
+    for _d, r in e09["per_dataset"].items():
         for c in r["clusters"]:
             pts_x.append(c["ba_reg_ratio"])
             pts_y.append(np.log10(max(1, c["ba_best_model_pts"])))
@@ -956,9 +956,9 @@ def table_e21_ood() -> None:
         v = rec["variants"]
         s = {k: float(v[k]["imc25"]) for k in ("V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_partition_da3", "V5_router")}
         best = max(s["V0_colmap_sift"], s["V1_unpruned_ba"], s["V2_clean_ba"], s["V4_partition_da3"], s["V5_router"])
-        def _c(val: float) -> str:
+        def _c(val: float, _best: float = best) -> str:
             t = f"{val:.1f}"
-            return rf"\textbf{{{t}}}" if abs(val - best) < 1e-6 else t
+            return rf"\textbf{{{t}}}" if abs(val - _best) < 1e-6 else t
         pur = 100.0 * float(rec["partition"]["weighted_purity"])
         n_img = int(rec["dump_stats"]["total_images"])
         lines.append(
@@ -1006,9 +1006,9 @@ def table_e24_per_collection() -> None:
         n_img = int(rec["dump_stats"]["total_images"])
         vals = {k: float(v[k]["imc25"]) for k in ("V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V5_router", "GLOMAP_clean", "GLOMAP_partitioned", "V4_partition_da3", "Pi3_unpartitioned", "Pi3_partitioned")}
         best = max(vals["V0_colmap_sift"], vals["V1_unpruned_ba"], vals["V2_clean_ba"], vals["V5_router"], vals["V4_partition_da3"], vals["Pi3_partitioned"])
-        def _c(val: float) -> str:
+        def _c(val: float, _best: float = best) -> str:
             t = f"{val:.1f}"
-            return rf"\textbf{{{t}}}" if abs(val - best) < 1e-6 else t
+            return rf"\textbf{{{t}}}" if abs(val - _best) < 1e-6 else t
         pi_u = "OOM$^*$" if v["Pi3_unpartitioned"].get("error") else f"{vals['Pi3_unpartitioned']:.1f}"
         lines.append(
             f"{lbl} & {n_img} & {_c(vals['V0_colmap_sift'])} & {_c(vals['V1_unpruned_ba'])} & {_c(vals['V2_clean_ba'])} & "
@@ -1314,7 +1314,7 @@ def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> 
     for ci, cl in enumerate(part.clusters):
         f = feats.get(ci, {})
         route = {"ba": "BA poses", "da3": "DA3 poses"}.get(f.get("rule_choice", ""), "")
-        scene = f.get("gt_top_scene") or max(set(gt_map.get(n, "?") for n in cl), key=[gt_map.get(n) for n in cl].count)
+        scene = f.get("gt_top_scene") or max({gt_map.get(n, "?") for n in cl}, key=[gt_map.get(n) for n in cl].count)
         rows.append((f"Cluster {ci + 1}: {len(cl)} views, GT scene '{scene}', purity {f.get('gt_purity', 1):.2f}, route {route}", cl[:max_per_row], ci))
     if part.outliers:
         rows.append((f"Rejected as outliers: {len(part.outliers)}", list(part.outliers)[:max_per_row], -1))

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 from collections import OrderedDict, deque
 import logging
-import os
 import secrets
 import threading
 import time
 from typing import Any
 
 from fastapi import HTTPException, Request, UploadFile
+
+from spatial_imc.config import load_settings
 
 
 async def read_upload_limited(
@@ -43,20 +44,21 @@ class AuthAndRateLimiter:
         max_rate_limit_ips: int | None = None,
         distributed_queue: Any | None = None,
     ) -> None:
+        settings = load_settings()
         self.api_key = (
-            os.environ.get("SPATIAL_IMC_API_KEY", "").strip()
+            (settings.api_key or "").strip()
             if api_key is None
             else api_key.strip()
         )
         self.rate_limit_per_min = max(
             1,
-            int(os.environ.get("SPATIAL_IMC_RATE_LIMIT_PER_MIN", "30"))
+            int(settings.rate_limit_rpm)
             if rate_limit_per_min is None
             else int(rate_limit_per_min),
         )
         self.max_rate_limit_ips = max(
             100,
-            int(os.environ.get("SPATIAL_IMC_MAX_RATE_LIMIT_IPS", "10000"))
+            int(settings.max_rate_limit_ips)
             if max_rate_limit_ips is None
             else int(max_rate_limit_ips),
         )

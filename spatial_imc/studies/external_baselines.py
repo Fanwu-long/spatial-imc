@@ -180,7 +180,7 @@ def run_glomap_on_db(
             "elapsed_s": round(elapsed, 2),
         }
 
-    preds: Pred = {n: ("outliers", None, None) for n in all_names}
+    preds: Pred = dict.fromkeys(all_names, ("outliers", None, None))
     n_models = 0
     registered = 0
     for mdir in sorted(out_dir.iterdir()):
@@ -264,7 +264,7 @@ def run_glomap_partitioned_dataset(
 
     if not src_db.is_file():
         return {"imc25": None, "maa": None, "clusterness": None, "status": "missing_db", "error": str(src_db)}
-    preds: Pred = {n: ("outliers", None, None) for n in all_names}
+    preds: Pred = dict.fromkeys(all_names, ("outliers", None, None))
     t_total = 0.0
     n_models = 0
     registered = 0
@@ -352,7 +352,7 @@ def run_da3_pad_chunked_partitioned(
     overlap: int = 8,
 ) -> dict[str, Any]:
     """Aspect-preserving padded DA3 per cluster with sliding-window Sim(3) stitching on large clusters."""
-    preds: Pred = {n: ("outliers", None, None) for n in all_names}
+    preds: Pred = dict.fromkeys(all_names, ("outliers", None, None))
     t_total = 0.0
     max_vram = 0.0
     confs: list[float] = []
@@ -722,7 +722,7 @@ def run_da3_partitioned_variant(
     process_res: int = 504,
     use_padding: bool = False,
 ) -> dict[str, Any]:
-    preds: Pred = {n: ("outliers", None, None) for n in all_names}
+    preds: Pred = dict.fromkeys(all_names, ("outliers", None, None))
     t_total = 0.0
     max_vram = 0.0
     confs: list[float] = []

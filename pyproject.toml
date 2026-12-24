@@ -89,5 +89,24 @@ spatial-imc = "spatial_imc.cli:main"
 [tool.setuptools.packages.find]
 include = ["spatial_imc*"]
 
+[tool.setuptools.package-data]
+"spatial_imc.web" = ["static/*"]
+
 [tool.ruff.lint]
-select = ["E9", "F"]
+select = [
+    "E9",
+    "F",
+    "B007",
+    "B009",
+    "B023",
+    "E702",
+    "C401",
+    "C414",
+    "C416",
+    "C420",
+    "SIM117",
+    "SIM118",
+    "UP035",
+    "UP037",
+    "UP045",
+]

@@ -311,8 +311,8 @@ def normalized_cut_fold_bipartition(
 
     # Optional GT-free local label refinement: move any border node strictly decreasing
     # weighted BA-vs-E intra-group disagreement (never touches disconnected bridges).
-    S_idx = set(int(i) for i in best["S"])
-    T_idx = set(int(i) for i in best["T"])
+    S_idx = {int(i) for i in best["S"]}
+    T_idx = {int(i) for i in best["T"]}
     if refine_on_ang:
         labels = np.array([1 if i in S_idx else -1 for i in range(N)], dtype=np.int8)
         for _ in range(15):

@@ -105,8 +105,8 @@ def main() -> int:
 
     settings = get_settings()
     ap = argparse.ArgumentParser(description="Quantify Clean BA variance (num_threads=1 vs multithreaded).")
-    ap.add_argument("--raw-dir", type=Path, default=settings.imc_raw_dir)
-    ap.add_argument("--cluster-runs-dir", type=Path, default=settings.imc_cluster_runs_dir)
+    ap.add_argument("--raw-dir", type=Path, default=settings.resolved_raw_dir())
+    ap.add_argument("--cluster-runs-dir", type=Path, default=settings.resolved_cluster_runs_dir())
     ap.add_argument("--work-dir", type=Path, default=settings.runs_root / "ba_variance")
     ap.add_argument("--datasets", nargs="+", default=["ETs", "imc2023_haiper"])
     ap.add_argument("--repeats", type=int, default=5)
@@ -114,7 +114,7 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=0.45)
     args = ap.parse_args()
 
-    sys.path.insert(0, str(settings.imc_metric_dir))
+    sys.path.insert(0, str(settings.resolved_metric_dir()))
     import metric as imc_metric
 
     gt_all = pd.read_csv(args.raw_dir / "train_labels.csv")

@@ -18,7 +18,8 @@ import sys
 import threading
 import time
 import types
-from typing import Any, Sequence
+from typing import Any
+from collections.abc import Sequence
 
 import numpy as np
 

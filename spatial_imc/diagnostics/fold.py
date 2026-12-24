@@ -24,7 +24,8 @@ import math
 from pathlib import Path
 import shutil
 import sqlite3
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 
 import numpy as np
 

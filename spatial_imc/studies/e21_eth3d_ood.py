@@ -197,7 +197,7 @@ def build_ood_collection(
         names = sorted(poses.keys())
         if len(names) > max_n:
             idx = np.linspace(0, len(names) - 1, num=max_n, dtype=int)
-            chosen = [names[int(i)] for i in sorted(set(int(k) for k in idx))]
+            chosen = [names[int(i)] for i in sorted({int(k) for k in idx})]
         else:
             chosen = names
         for k, bn in enumerate(chosen):

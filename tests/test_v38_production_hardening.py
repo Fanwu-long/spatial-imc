@@ -186,7 +186,7 @@ class TestRobustSim3AndOrchestrator(unittest.TestCase):
             for n in cl_a + cl_b:
                 (img_dir / n).write_bytes(b"x")
             ba_poses = {n: (np.eye(3), np.zeros(3), np.eye(3) * 400.0) for n in cl_a + cl_b}
-            ba_mids = {**{n: "m0" for n in cl_a}, **{n: "m1" for n in cl_b}}
+            ba_mids = {**dict.fromkeys(cl_a, "m0"), **dict.fromkeys(cl_b, "m1")}
             # m0 has 900 pts (Path A); m1 only has 50 pts (must go Path B!)
             ba_pts_by_model = {"m0": 900, "m1": 50}
 

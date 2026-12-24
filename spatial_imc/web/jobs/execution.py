@@ -11,6 +11,7 @@ import tempfile
 import time
 from typing import Any
 
+from spatial_imc.config import load_settings
 from spatial_imc.web.job_manager import ReconstructionJobManager
 
 DEFAULT_LIGHTGLUE_VENDOR = os.environ.get("IMC_LIGHTGLUE_VENDOR", "")
@@ -24,12 +25,13 @@ def init_job_backends(
     artifact_store: Any | None = None,
 ) -> tuple[ReconstructionJobManager, Any | None, Any | None]:
     """Initialize SQLite WAL local manager and optional Redis / artifact-store backends."""
+    settings = load_settings()
     job_manager = ReconstructionJobManager(jobs_dir)
-    if distributed_queue is None and os.environ.get("SPATIAL_IMC_QUEUE_BACKEND", "sqlite").lower() == "redis":
+    if distributed_queue is None and settings.queue_backend.lower() == "redis":
         from spatial_imc.web.distributed import RedisJobQueue, build_artifact_store_from_env
 
         distributed_queue = RedisJobQueue.from_url(
-            os.environ.get("SPATIAL_IMC_REDIS_URL", "redis://127.0.0.1:6379/0")
+            settings.redis_url or "redis://127.0.0.1:6379/0"
         )
         if artifact_store is None:
             artifact_store = build_artifact_store_from_env(jobs_dir / "artifacts")
@@ -49,7 +51,7 @@ def detect_runtime() -> dict[str, Any]:
         "pycolmap": None,
         "pycolmap_cuda": False,
     }
-    if os.environ.get("SPATIAL_IMC_SKIP_CUDA_PROBE") == "1":
+    if load_settings().skip_cuda_probe:
         return info
     try:
         import torch

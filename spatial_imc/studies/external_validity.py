@@ -466,7 +466,7 @@ def main() -> int:
             k: v for k, v in res.benchmark.__dict__.items()
             if isinstance(v, (int, float, str, bool, type(None)))
         }
-        payload["raw_diagnostics_keys"] = sorted(list((res.diagnostics or {}).keys()))
+        payload["raw_diagnostics_keys"] = sorted((res.diagnostics or {}).keys())
 
     if not args.skip_pseudo_ref and args.pseudo_ref_scene in raw_scenes:
         print(f"[E14 pseudo-ref] running official COLMAP SIFT+exhaustive on '{args.pseudo_ref_scene}'", flush=True)

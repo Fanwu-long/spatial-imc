@@ -150,8 +150,12 @@ def compute_gate_lodo(per_dataset: dict[str, dict[str, Any]]) -> dict[str, Any]:
             pred_lr = int(y_tr[0])
             lr_prob = float(y_tr[0])
         else:
+            import inspect
+
             scaler = StandardScaler().fit(X_tr)
-            clf = LogisticRegression(C=1.0, max_iter=1000, random_state=0)
+            lr_params = inspect.signature(LogisticRegression.__init__).parameters
+            reg_kw = {"alpha": 1.0} if "alpha" in lr_params else {"C": 1.0}
+            clf = LogisticRegression(**reg_kw, max_iter=1000, random_state=0)
             clf.fit(scaler.transform(X_tr), y_tr)
             lr_prob = float(clf.predict_proba(scaler.transform(X_va))[0, 1])
             pred_lr = 1 if lr_prob >= 0.5 else 0

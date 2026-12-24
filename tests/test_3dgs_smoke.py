@@ -29,9 +29,13 @@ if str(REPO / "scripts") not in sys.path:
 def _probe_gsplat_cuda() -> bool:
     try:
         import gsplat  # noqa: F401
+        from gsplat.cuda import _wrapper as gsplat_wrapper
         import torch
 
-        return bool(torch.cuda.is_available())
+        if not torch.cuda.is_available():
+            return False
+        # gsplat lazily sets `_C = None` when no CUDA toolkit / MSVC compiler is in PATH.
+        return getattr(gsplat_wrapper, "_C", None) is not None
     except Exception:
         return False
 
@@ -39,7 +43,7 @@ def _probe_gsplat_cuda() -> bool:
 HAVE_GSPLAT_CUDA = _probe_gsplat_cuda()
 
 
-@unittest.skipUnless(HAVE_GSPLAT_CUDA, "CUDA + gsplat unavailable")
+@unittest.skipUnless(HAVE_GSPLAT_CUDA, "CUDA + compiled gsplat _C extension unavailable")
 class Test3DGSSmoke(unittest.TestCase):
     def test_synthetic_12_frame_200_iters_smoke(self) -> None:
         from PIL import Image

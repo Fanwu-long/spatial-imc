@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import shutil
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 

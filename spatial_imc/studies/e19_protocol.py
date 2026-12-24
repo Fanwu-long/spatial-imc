@@ -294,7 +294,7 @@ def main() -> int:
 
     depth_dir = args.ws_root / "fountain" / "A3_ba_undist_da3pc" / "depths"
     if args.dry_run:
-        for arm_name, ws_sub, kw in configs:
+        for arm_name, ws_sub, _kw in configs:
             ws = args.ws_root / "fountain" / ws_sub
             tr = json.loads((ws / "transforms.json").read_text(encoding="utf-8"))
             names = {Path(fr["file_path"]).name for fr in tr["frames"]}

@@ -26,7 +26,7 @@ jobs:
       - name: Install package with web + distributed extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[web,distributed]"
+          pip install -e ".[web,distributed]" ruff
 
       - name: Run unit tests, Spec Gate, import contract, and README link audit
         env:

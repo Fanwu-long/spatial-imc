@@ -39,7 +39,7 @@ Every headline number, table, figure, and comparison video in this repository is
 
 ```bash
 pip install -e ".[web]"
-python scripts/run_ci.py      # 125 test functions; [web,distributed] collects 122, 17 skipped; [all] 125/125 + 24/24 Spec Gate + audit_claims + README link check
+python scripts/run_ci.py      # 127 test functions; [web,distributed] collects 124, 17 skipped; [all] 127/127 + 24/24 Spec Gate + audit_claims + README link check
 python scripts/run_smoke.py   # Synthetic end-to-end: crop-aware K inversion, unprojection, PLY, Sim(3), queue
 ```
 
@@ -140,17 +140,17 @@ python scripts/build_project_page.py
 
 ---
 
-## 5. Verified clean-venv run (2026-12-21, Python 3.14.3, Windows 11)
+## 5. Verified clean-venv run (2026-12-24, Python 3.14.3, Windows 11)
 
-Fresh virtual environment created at `D:\tmp\venv-readme-opt1` (`D:\python\python.exe -m venv`) with no pre-installed packages:
+Fresh virtual environment created with no pre-installed packages (`python -m venv`):
 
 | Path / Step | Result | Exact Notes |
 |---|---|---|
-| `pip install -e ".[web]"` (Option 1) | **PASS** (`exit 0`) | Clean install of core + `web` extras (`fastapi`, `uvicorn`, `httpx`, etc.) |
-| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 122 tests` (`skipped=17`; `[all]` `125/125`) + Spec Gate **24/24 PASS** (64-bit SHA-256 prefix & JSON-pointer audit; E23 & E24 pre-registered) + `audit_claims.py` OK + README link check OK |
+| `pip install -e ".[web]"` (Option 1) | **PASS** (`exit 0`) | Clean install of core (`pydantic-settings>=2.0`, `numpy`, `pillow`, `scikit-learn`) + `web` extras (`fastapi`, `uvicorn`, `httpx`) |
+| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 124 tests` (`skipped=17`; `[all]` `127/127`) + Spec Gate **24/24 PASS** (64-bit SHA-256 prefix & JSON-pointer audit; E23 & E24 pre-registered) + `audit_claims.py` OK + README link check OK + `ruff check` 0 warnings |
 | `python scripts/run_smoke.py` (Option 1) | **PASS** (`exit 0`) | `{"ok": true, "mixed_aspect_checked": 3, "raw_valid_points": 3072, "binary_ply_vertices": 395, "distributed_job_status": "completed"}` |
-| `spatial-imc serve --host 127.0.0.1 --port 18081` (Option 1) | **PASS** (`HTTP 200`) | `/api/health` returned `{"status":"ok","version":"3.9.1","runs_count":3,...}` |
-| `python -m build --no-isolation` | **PASS** (`exit 0`) | Built `spatial_imc-3.9.1.tar.gz` (`146,524 B`) and `spatial_imc-3.9.1-py3-none-any.whl` (`119,080 B`), zero warnings after SPDX license migration |
+| `spatial-imc serve --host 127.0.0.1 --port 18081` (Option 1) | **PASS** (`HTTP 200`) | `/api/health` returned `{"status":"ok","version":"4.6.0","runs_count":3,...}` |
+| `python -m build --no-isolation` | **PASS** (`exit 0`) | Built `spatial_imc-4.6.0.tar.gz` and `spatial_imc-4.6.0-py3-none-any.whl` including all `spatial_imc.*` subpackages |
 | Option 2 (`reconstruct` + `export_to_3dgs.py` + DA3) | **AUDITED** | CLI flags verified (`spatial-imc reconstruct --help`, `export_to_3dgs.py --help`). `Depth-Anything-3/pyproject.toml` pins `requires-python = ">=3.9, <=3.13"`, `numpy<2`, `xformers`, `open3d`, and `moviepy==1.0.3` — confirming `--no-deps` is mandatory (plus installing `einops`, `safetensors`, `torchvision` separately if missing, or using `DA3_SRC_PATH`). PowerShell 5.1 requires `;` instead of `&&` and backtick `` ` `` instead of `\`. |
 | Option 3 (`docker compose` profiles) | **STATIC CHECK ONLY** | `docker` CLI is not installed on this host. Inspection of `docker-compose.yml` caught that `SPATIAL_IMC_API_KEY` is required even for `spatial-imc-dashboard`, and the worker service name is `spatial-imc-gpu-worker`. Updated in `README.md` / `README_zh.md`. |
 
@@ -161,19 +161,19 @@ Fresh virtual environment created at `D:\tmp\venv-readme-opt1` (`D:\python\pytho
 - **Environment**: `torch 2.11.0+cu128`, `gsplat 1.5.3`, `CUDA 12.8`, `lpips 0.1.4` (`lpips_alex`), NVIDIA GeForce RTX 5070 Ti Laptop GPU (`12,227 MiB`, `sm_120`).
 - **Workspace prep (deterministic)**:
   ```powershell
-  python scripts/prepare_e18_workspaces.py --out-root D:\spatial_imc_runs\e18_ws --process-res 504 --max-points 100000
+  python scripts/prepare_e18_workspaces.py --out-root "$env:SPATIAL_IMC_RUNS_ROOT\e18_ws" --process-res 504 --max-points 100000
   ```
-- **Ablation runner (`A0..A4` + `A4_no_depth`, `30,000` iters, `SH-3`, `560 px`, `seeds {42,43,44}`, `packed=False`, `fused=True` Adam)**:
+- **Ablation runner (`A0..A4` + `A4_no_depth`, `30,000` iters, `SH-3`, `560 px`, `seeds {42,43,44}`, `packed=False`, `fused=True` Adam; on Windows run inside a `vcvars64.bat` shell)**:
   ```powershell
-  D:\spatial_imc_runs\run_gsplat.bat -u scripts\run_e17_gsplat_ablation.py `
+  python -u scripts\run_e17_gsplat_ablation.py `
     --scenes fountain baalshamin --arms A0 A1 A2 A3 A4 A4_no_depth `
     --seeds 42 43 44 --iters 30000 --sh-degree 3 --max-side 560
   ```
-- **GPU smoke test (`12` frames, `200` iters, `<60 s`; *note: CPU/web-only GitHub Actions CI does NOT cover 3DGS — this test skips without CUDA + `gsplat`*)**:
+- **GPU smoke test (`12` frames, `200` iters, `<60 s`; *note: CPU/web-only GitHub Actions CI does NOT cover 3DGS — this test skips automatically without CUDA + compiled `gsplat._C`*)**:
   ```powershell
-  D:\spatial_imc_runs\run_gsplat.bat -m unittest tests.test_3dgs_smoke -v   # 8.61 s on RTX 5070 Ti
+  python -m unittest tests.test_3dgs_smoke -v   # 8.61 s on RTX 5070 Ti inside vcvars64 shell
   ```
-- **Legacy `e08_3dgs_closure` status**: the legacy `v2` workspace (`fountain` `13.91 dB`, `20k`, `SH-2`) is no longer present on disk and is permanently **non-reproducible**; `E18` uses freshly prepared workspaces under `D:\spatial_imc_runs\e18_ws`.
+- **Legacy `e08_3dgs_closure` status**: the legacy `v2` workspace (`fountain` `13.91 dB`, `20k`, `SH-2`) is no longer present on disk and is permanently **non-reproducible**; `E18` uses freshly prepared workspaces under `$SPATIAL_IMC_RUNS_ROOT/e18_ws`.
 - **Measured wall times & seed spread (RTX 5070 Ti Laptop 12 GB; *median* preferred due to host sleep)**: `fountain` (`13+10` views, `30k` iters): `A0` median `697.9 s` (`638–1,142 s`), `A1` median `536.4 s`, `A2` median `587.8 s`, `A3` median `619.1 s`, `A4` median `736.3 s`, `A4_no_depth` median `525.6 s`. `baalshamin` (`39+10`): `A0` median `410.0 s` (`404–422 s`), `A4` median **`2,527.8 s`** (`s=42: 60,957.6 s` flagged as overnight host-sleep outlier; `s=44: 609.8 s`). Note: on `300k` SH-3 `RGB+ED`, `packed=False` measured `8.9 ms/step` vs. `packed=True` `13.9 ms/step` (`0.64×`).
-- **Staged repaired `church` 3DGS workspace (CPU-exported, `--undistort`)**: `D:\spatial_imc_runs\e18_ws\church_repaired_g25` (`25` views, `3,762` sparse pts, `SIMPLE_RADIAL`, `undistorted=true`, from `E19` `half_g`: `med=0.635°, <5°=100.0%, n_bad=0`).
+- **Staged repaired `church` 3DGS workspace (CPU-exported, `--undistort`)**: `$SPATIAL_IMC_RUNS_ROOT/e18_ws/church_repaired_g25` (`25` views, `3,762` sparse pts, `SIMPLE_RADIAL`, `undistorted=true`, from `E19` `half_g`: `med=0.635°, <5°=100.0%, n_bad=0`).
 - **Result summary (`quantitative ablation, non-SOTA / not a contribution`)**: `fountain` (`13+10`) + `baalshamin` (`39+10`): `A0` `11.94 dB` → `A3` `13.69 dB` (`+1.76 dB [+0.32, +3.40]`) → `A4` `13.37 dB` / `LPIPS 0.5341` (`A4−A0 = +1.43 dB [+0.43, +2.64]`, `A4−no_depth = +0.17 dB [-0.39, +0.69]`). All 3 E18 acceptance gates failed (`still <15 dB / not usable`). `church` excluded per pre-registered rule (`20/47` folded ~178° → `17 train < 20` + `10 test`; `church_test_views_v2` stored in `e17_gsplat_ablation.json`).

@@ -15,7 +15,8 @@ from pathlib import Path
 import sqlite3
 import sys
 import time
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
+from collections.abc import Callable
 
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
@@ -171,7 +172,7 @@ def _summarize_reconstructions(
 def _load_sift_lightglue_model(config: AblationConfig, torch_module: Any, device: str) -> Any:
     try:
         lightglue_mod = importlib.import_module("lightglue")
-        LightGlue = getattr(lightglue_mod, "LightGlue")
+        LightGlue = lightglue_mod.LightGlue
     except ImportError as exc:
         raise RuntimeError(
             "lightglue package is required for sift_lightglue ablation on GPU/CPU"
@@ -184,8 +185,8 @@ def _load_sift_lightglue_model(config: AblationConfig, torch_module: Any, device
         )
         from spatial_imc.matching.lightglue_loader import remap_legacy_state_dict
 
-        if any(".self_attn." in k or ".cross_attn." in k for k in state.keys()) or any(
-            k.startswith(("self_attn.", "cross_attn.")) for k in state.keys()
+        if any(".self_attn." in k or ".cross_attn." in k for k in state) or any(
+            k.startswith(("self_attn.", "cross_attn.")) for k in state
         ):
             state = remap_legacy_state_dict(state)
         if "confidence_thresholds" not in state and hasattr(model, "confidence_thresholds"):

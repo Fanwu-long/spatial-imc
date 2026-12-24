@@ -105,8 +105,12 @@ def main() -> None:
         ax.set_zlim(mid[2] - rad, mid[2] + rad)
         ax.view_init(elev=25, azim=-48)
         ax.set_title(sub_t, fontsize=8.4, fontweight="bold", color="#dc2626" if fset else "#059669", pad=2)
-        ax.set_xticks([]); ax.set_yticks([]); ax.set_zticks([])
-        ax.xaxis.pane.fill = False; ax.yaxis.pane.fill = False; ax.zaxis.pane.fill = False
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_zticks([])
+        ax.xaxis.pane.fill = False
+        ax.yaxis.pane.fill = False
+        ax.zaxis.pane.fill = False
         ax.grid(False)
     fig.text(0.505, 0.945, "2. Real 3D Camera Frustums: GT-Free Fold Guard", ha="center", fontsize=9.8, fontweight="bold")
 

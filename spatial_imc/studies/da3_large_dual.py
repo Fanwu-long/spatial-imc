@@ -202,11 +202,17 @@ def main() -> int:
         scorer = Scorer(imc_metric, ds, gt_ds, th_ds, args.work_dir / "_eval" / ds)
         score_cache: dict[tuple[str, ...], dict[str, float]] = {}
 
-        def _score_ch(ch: list[str]) -> dict[str, float]:
+        def _score_ch(
+            ch: list[str],
+            _cache: dict[tuple[str, ...], dict[str, float]] = score_cache,
+            _scorer: Any = scorer,
+            _cands: Any = cands,
+            _all_names: list[str] = all_names,
+        ) -> dict[str, float]:
             k = tuple(ch)
-            if k not in score_cache:
-                score_cache[k] = scorer(compose(ch, cands, all_names))
-            return score_cache[k]
+            if k not in _cache:
+                _cache[k] = _scorer(compose(ch, _cands, _all_names))
+            return _cache[k]
 
         ch_v4 = ["da3"] * len(cands)
         ch_v5 = [f["rule_choice"] for f in feats]

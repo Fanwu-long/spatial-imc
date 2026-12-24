@@ -403,7 +403,7 @@ def run_threshold_ablation(
                 obs, X, threshold=float(th), min_node_degree=3, min_rescue_prob=0.20
             )
             drops: set[tuple[str, str]] = set()
-            for o, p, k in zip(obs, probs, keep):
+            for o, _p, k in zip(obs, probs, keep):
                 if not k:
                     key = (o.image0, o.image1) if o.image0 < o.image1 else (o.image1, o.image0)
                     drops.add(key)

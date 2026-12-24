@@ -195,7 +195,7 @@ class MatchGraphEdgePruner:
         self.threshold = float(threshold)
         self.metadata = dict(metadata or {})
 
-    def fit(self, X: np.ndarray, y: np.ndarray, *, C: float = 1.0) -> "MatchGraphEdgePruner":
+    def fit(self, X: np.ndarray, y: np.ndarray, *, C: float = 1.0) -> MatchGraphEdgePruner:
         from sklearn.linear_model import LogisticRegression
         from sklearn.preprocessing import StandardScaler
 
@@ -206,8 +206,12 @@ class MatchGraphEdgePruner:
         if len(np.unique(y_arr)) < 2:
             raise ValueError("Need both positive (same-scene) and negative (cross-scene) edges to fit")
 
+        import inspect
+
         scaler = StandardScaler().fit(X_arr)
-        clf = LogisticRegression(C=C, class_weight="balanced", max_iter=2000)
+        lr_params = inspect.signature(LogisticRegression.__init__).parameters
+        reg_kw = {"alpha": 1.0 / float(C)} if "alpha" in lr_params else {"C": C}
+        clf = LogisticRegression(**reg_kw, class_weight="balanced", max_iter=2000)
         clf.fit(scaler.transform(X_arr), y_arr)
         self.mean = scaler.mean_.astype(np.float64)
         self.scale = np.where(scaler.scale_ == 0.0, 1.0, scaler.scale_).astype(np.float64)
@@ -222,7 +226,7 @@ class MatchGraphEdgePruner:
         *,
         feature_mask: np.ndarray | None = None,
         lam: float = 0.05,
-    ) -> "MatchGraphEdgePruner":
+    ) -> MatchGraphEdgePruner:
         """Fit a physically monotone (non-negative weight) balanced logistic pruner.
 
         Prevents multicollinearity sign inversions (e.g. negative weights on
@@ -333,7 +337,7 @@ class MatchGraphEdgePruner:
         path.write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
 
     @classmethod
-    def load(cls, path: Path) -> "MatchGraphEdgePruner":
+    def load(cls, path: Path) -> MatchGraphEdgePruner:
         d = json.loads(path.read_text(encoding="utf-8"))
         if tuple(d["feature_names"]) != EDGE_FEATURE_NAMES:
             raise ValueError("Edge pruner feature schema mismatch")

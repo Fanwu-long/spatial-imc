@@ -39,6 +39,13 @@ def main() -> int:
     if r3.returncode != 0:
         return r3.returncode
     check_readme_links()
+    import importlib.util
+
+    if importlib.util.find_spec("ruff") is not None:
+        r4 = subprocess.run([sys.executable, "-m", "ruff", "check", "spatial_imc", "scripts", "tests"], cwd=ROOT)
+        if r4.returncode != 0:
+            return r4.returncode
+        print("[CI] ruff check: OK")
     print("[CI] All checks passed.")
     return 0
 

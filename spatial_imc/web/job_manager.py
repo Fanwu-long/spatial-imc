@@ -11,7 +11,8 @@ import shutil
 import sqlite3
 import threading
 import time
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 import uuid
 
 MAX_FILE_BYTES = 20 * 1024 * 1024      # 20 MB per uploaded image
@@ -115,7 +116,7 @@ class ReconstructionJob:
         return json.dumps(asdict(self), ensure_ascii=False)
 
     @classmethod
-    def from_storage_json(cls, raw: str) -> "ReconstructionJob":
+    def from_storage_json(cls, raw: str) -> ReconstructionJob:
         data = json.loads(raw)
         valid_fields = {f.name for f in cls.__dataclass_fields__.values()}
         filtered = {k: v for k, v in data.items() if k in valid_fields}

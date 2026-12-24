@@ -23,7 +23,8 @@ import random
 import shutil
 import threading
 import time
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
+from collections.abc import Callable
 
 
 def _utc_now() -> str:
@@ -56,7 +57,7 @@ class DistributedJobSpec:
         return json.dumps(asdict(self), ensure_ascii=False)
 
     @classmethod
-    def from_json(cls, raw: str) -> "DistributedJobSpec":
+    def from_json(cls, raw: str) -> DistributedJobSpec:
         data = json.loads(raw)
         valid = {f.name for f in cls.__dataclass_fields__.values()}
         return cls(**{k: v for k, v in data.items() if k in valid})
@@ -284,7 +285,7 @@ class RedisJobQueue:
         namespace: str = "spatial_imc",
         max_queued: int = 64,
         lease_seconds: int = 300,
-    ) -> "RedisJobQueue":
+    ) -> RedisJobQueue:
         try:
             import redis  # type: ignore[import-not-found]
         except ImportError as exc:

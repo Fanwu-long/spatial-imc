@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from spatial_imc import __version__
+from spatial_imc.config import load_settings
 from spatial_imc.web.auth.security import AuthAndRateLimiter, read_upload_limited as _read_upload_limited
 from spatial_imc.web.jobs.execution import (
     detect_runtime as _detect_runtime,
@@ -52,12 +53,9 @@ def create_app(
         distributed_queue=distributed_queue,
         artifact_store=artifact_store,
     )
+    settings = load_settings()
     auth = AuthAndRateLimiter(distributed_queue=distributed_queue)
-    cors_origins = [
-        o.strip()
-        for o in os.environ.get("SPATIAL_IMC_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",")
-        if o.strip()
-    ]
+    cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 
     @asynccontextmanager
     async def _lifespan(_app: FastAPI):
@@ -84,7 +82,7 @@ def create_app(
     try:
         from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-        trusted_hosts = os.environ.get("SPATIAL_IMC_TRUSTED_PROXIES", "127.0.0.1")
+        trusted_hosts = settings.trusted_proxies
         app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted_hosts)
     except Exception:
         pass
@@ -113,12 +111,22 @@ def create_app(
     return app
 
 
-app = create_app()
+_DEFAULT_APP: FastAPI | None = None
+
+
+def __getattr__(name: str) -> Any:
+    """Lazily construct ``app`` on first access so importing ``create_app`` has no side effects."""
+    global _DEFAULT_APP
+    if name == "app":
+        if _DEFAULT_APP is None:
+            _DEFAULT_APP = create_app()
+        return _DEFAULT_APP
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "PAPER_CATALOG",
     "create_app",
-    "app",
+    "app",  # noqa: F822 (resolved lazily via PEP 562 __getattr__)
     "_detect_runtime",
     "_load_ablation_runs",
     "_load_graph_diagnostics",

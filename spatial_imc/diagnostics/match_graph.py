@@ -59,7 +59,7 @@ def graph_summary(names, pairs):
     """Deterministic simple graph; retains isolates, reports topology not correctness."""
     names = sorted(names)
     adjacency = {name: set() for name in names}
-    weights = {name: 0 for name in names}
+    weights = dict.fromkeys(names, 0)
     for (a, b), weight in sorted(pairs.items()):
         adjacency[a].add(b)
         adjacency[b].add(a)

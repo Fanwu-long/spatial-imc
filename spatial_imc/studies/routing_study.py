@@ -144,7 +144,7 @@ def partition_diagnostics(clusters: list[list[str]], outliers: list[str], gt_map
 
 
 def compose(choices: list[str], cands: list[dict[str, Pred]], all_names: list[str]) -> Pred:
-    preds: Pred = {n: ("outliers", None, None) for n in all_names}
+    preds: Pred = dict.fromkeys(all_names, ("outliers", None, None))
     for ch, cand in zip(choices, cands):
         for n, v in cand[ch].items():
             if v[0] != "outliers":

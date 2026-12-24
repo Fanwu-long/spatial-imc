@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,11 +32,11 @@ class SpatialImcSettings(BaseSettings):
         default=REPO_ROOT / "data",
         validation_alias=AliasChoices("SPATIAL_IMC_DATA_ROOT", "IMC_DATA_ROOT"),
     )
-    raw_dir: Optional[Path] = Field(
+    raw_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_RAW_DIR", "IMC_RAW_DIR"),
     )
-    cluster_runs_dir: Optional[Path] = Field(
+    cluster_runs_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_CLUSTER_RUNS_DIR", "IMC_CLUSTER_RUNS_DIR"),
     )
@@ -45,49 +44,49 @@ class SpatialImcSettings(BaseSettings):
         default=REPO_ROOT / "runs",
         validation_alias=AliasChoices("SPATIAL_IMC_RUNS_ROOT", "SPATIAL_IMC_RUNS_DIR"),
     )
-    e09_root: Optional[Path] = Field(
+    e09_root: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_E09_ROOT", "E09_RUNS_DIR"),
     )
-    e21_root: Optional[Path] = Field(
+    e21_root: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_E21_ROOT", "E21_RUNS_DIR"),
     )
-    e23_work_dir: Optional[Path] = Field(
+    e23_work_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_E23_WORK", "E23_WORK_DIR"),
     )
-    e24_raw_scenes: Optional[Path] = Field(
+    e24_raw_scenes: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_E24_RAW_SCENES", "E24_RAW_SCENES"),
     )
-    e24_work_root: Optional[Path] = Field(
+    e24_work_root: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_E24_WORK_ROOT", "E24_WORK_ROOT"),
     )
-    fold_repair_root: Optional[Path] = Field(
+    fold_repair_root: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_FOLD_REPAIR_ROOT", "FOLD_REPAIR_ROOT"),
     )
-    metric_dir: Optional[Path] = Field(
+    metric_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_METRIC_DIR", "IMC_METRIC_DIR"),
     )
-    eth3d_downloads_dir: Optional[Path] = Field(
+    eth3d_downloads_dir: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_ETH3D_DOWNLOADS", "ETH3D_DOWNLOADS_DIR"),
     )
 
     # Third-party backbones & binaries
-    da3_src_path: Optional[Path] = Field(
+    da3_src_path: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_DA3_SRC_PATH", "DA3_SRC_PATH"),
     )
-    pi3_src_path: Optional[Path] = Field(
+    pi3_src_path: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_PI3_SRC_PATH", "PI3_SRC_PATH"),
     )
-    pi3_ckpt_path: Optional[Path] = Field(
+    pi3_ckpt_path: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_PI3_CKPT_PATH", "PI3_CKPT_PATH"),
     )
@@ -95,31 +94,67 @@ class SpatialImcSettings(BaseSettings):
         default="glomap",
         validation_alias=AliasChoices("SPATIAL_IMC_GLOMAP_BIN", "GLOMAP_BIN"),
     )
-    hf_home: Optional[Path] = Field(
+    hf_home: Path | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_HF_HOME", "HF_HOME"),
     )
 
     # Web / service security & scaling settings
-    api_key: Optional[str] = Field(
+    api_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_API_KEY"),
     )
     cors_origins: str = Field(
-        default="http://127.0.0.1:8080,http://localhost:8080",
+        default="http://localhost:8000,http://127.0.0.1:8000",
         validation_alias=AliasChoices("SPATIAL_IMC_CORS_ORIGINS"),
     )
+    trusted_proxies: str = Field(
+        default="127.0.0.1",
+        validation_alias=AliasChoices("SPATIAL_IMC_TRUSTED_PROXIES"),
+    )
     rate_limit_rpm: int = Field(
-        default=60,
-        validation_alias=AliasChoices("SPATIAL_IMC_RATE_LIMIT_RPM"),
+        default=30,
+        validation_alias=AliasChoices("SPATIAL_IMC_RATE_LIMIT_PER_MIN", "SPATIAL_IMC_RATE_LIMIT_RPM"),
+    )
+    max_rate_limit_ips: int = Field(
+        default=10000,
+        validation_alias=AliasChoices("SPATIAL_IMC_MAX_RATE_LIMIT_IPS"),
     )
     max_upload_mb: int = Field(
         default=512,
         validation_alias=AliasChoices("SPATIAL_IMC_MAX_UPLOAD_MB"),
     )
-    redis_url: Optional[str] = Field(
+    queue_backend: str = Field(
+        default="sqlite",
+        validation_alias=AliasChoices("SPATIAL_IMC_QUEUE_BACKEND"),
+    )
+    redis_url: str | None = Field(
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_REDIS_URL"),
+    )
+    skip_cuda_probe: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SPATIAL_IMC_SKIP_CUDA_PROBE"),
+    )
+    s3_bucket: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_S3_BUCKET"),
+    )
+    s3_endpoint_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_S3_ENDPOINT_URL"),
+    )
+    s3_region: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_S3_REGION"),
+    )
+    da3_cache_size: int = Field(
+        default=1,
+        validation_alias=AliasChoices("SPATIAL_IMC_DA3_CACHE_SIZE"),
+    )
+    gsplat_root: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_GSPLAT_ROOT"),
     )
 
     # Derived portable path helpers (never embed OS-specific drive letters)

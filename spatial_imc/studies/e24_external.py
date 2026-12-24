@@ -406,9 +406,8 @@ def _run_pi3_poses(
     tensors = [to_t(im.resize((tw, th), Image.Resampling.LANCZOS)) for im in pils]
     batch = torch.stack(tensors, dim=0).unsqueeze(0).to(device)  # (1, N, 3, H, W)
     dtype = torch.float16
-    with torch.no_grad():
-        with torch.amp.autocast("cuda", dtype=dtype):
-            res = pi3_model(batch)
+    with torch.no_grad(), torch.amp.autocast("cuda", dtype=dtype):
+        res = pi3_model(batch)
     c2w = res["camera_poses"][0].detach().float().cpu().numpy()  # (N, 4, 4)
     out: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for p, mat in zip(img_paths, c2w):
@@ -489,7 +488,7 @@ def main() -> int:
     if args.worker_collection is None:
         import subprocess
 
-        for col_name in prereg["collections_spec"].keys():
+        for col_name in prereg["collections_spec"]:
             col_cache = args.work_root / col_name / "e24_col_result.json"
             if col_cache.is_file():
                 print(f"[CACHE] {col_name} already completed -> {col_cache}", flush=True)
@@ -512,7 +511,7 @@ def main() -> int:
         # All 5 collections finished; load cached JSONs and aggregate cleanly!
         per_collection = {
             col_name: json.loads((args.work_root / col_name / "e24_col_result.json").read_text(encoding="utf-8"))
-            for col_name in prereg["collections_spec"].keys()
+            for col_name in prereg["collections_spec"]
         }
         fp = prereg["frozen_parameters"]
     else:
@@ -666,7 +665,8 @@ def main() -> int:
             pdiag = _partition_diagnostics(part.clusters, list(part.outliers), gt_map)
             print(f"  Partition: {pdiag}", flush=True)
 
-            gl_scorer = lambda p: _score_preds(p, col_name, gt_df, th_df, imc_metric)  # noqa: E731
+            def gl_scorer(p: Any, _col: str = col_name, _gt: Any = gt_df, _th: Any = th_df) -> dict[str, Any]:
+                return _score_preds(p, _col, _gt, _th, imc_metric)
             t0 = time.perf_counter()
             try:
                 gl_res_c = run_glomap_on_db(

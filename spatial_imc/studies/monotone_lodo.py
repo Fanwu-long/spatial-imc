@@ -308,7 +308,7 @@ def main() -> None:
             "pos_edges": int(y.sum()),
             "neg_edges": int((y == 0).sum()),
             "n_unknown_edges_dropped": total_unknown,
-            "monotonic_cst": {f: c for f, c in zip(EDGE_FEATURE_NAMES, DEFAULT_MONOTONE_CST)},
+            "monotonic_cst": dict(zip(EDGE_FEATURE_NAMES, DEFAULT_MONOTONE_CST)),
             "nonzero_features_in_sqlite_db": nonzero_feats,
             "zero_placeholder_features_in_sqlite_db": [f for f in EDGE_FEATURE_NAMES if f not in nonzero_feats],
             "logreg_5d": {

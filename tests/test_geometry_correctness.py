@@ -206,6 +206,32 @@ class TestConfigAndRefactorContracts(unittest.TestCase):
         self.assertEqual(too_long, [], f"Scripts exceeding 150 lines: {too_long}")
         self.assertEqual(drive_hits, [], f"Drive letters found in scripts/: {drive_hits}")
 
+    def test_all_settings_attribute_references_are_valid(self) -> None:
+        valid = set(dir(SpatialImcSettings)) | set(SpatialImcSettings.model_fields.keys())
+        bad: list[str] = []
+        attr_re = re.compile(r"(?:get_settings\(\)|load_settings\(\)|settings|_settings|_SETTINGS)\.([a-zA-Z_][a-zA-Z0-9_]*)")
+        for root in ("spatial_imc", "scripts"):
+            for p in sorted((REPO / root).rglob("*.py")):
+                if p.name == "config.py":
+                    continue
+                for idx, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                    for m in attr_re.finditer(ln):
+                        attr = m.group(1)
+                        if attr not in valid:
+                            bad.append(f"{p.relative_to(REPO)}:{idx}: .{attr}")
+        self.assertEqual(bad, [], f"Invalid SpatialImcSettings attribute references: {bad}")
+
+    def test_web_server_import_is_lazy_and_app_resolves(self) -> None:
+        import spatial_imc.web.server as srv
+
+        # Accessing `app` lazily initializes and caches a FastAPI app instance.
+        self.assertIn("app", srv.__all__)
+        self.assertTrue(callable(getattr(srv, "__getattr__", None)))
+        app_obj = srv.app
+        self.assertEqual(app_obj.title, "Spatial-IMC 3D Reconstruction & Match-Graph Studio")
+        if hasattr(app_obj.state, "job_manager"):
+            app_obj.state.job_manager.shutdown(wait=True)
+
 
 if __name__ == "__main__":
     unittest.main()

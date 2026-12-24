@@ -160,7 +160,7 @@ def main() -> None:
         raise RuntimeError(f"No completed scene metrics found under {args.root}")
 
     e08b_path = bench / "e08b_gsplat_showcase.json"
-    summary: dict = {"n_scenes": len(items), "scenes": {k: m for k, m in items}}
+    summary: dict = {"n_scenes": len(items), "scenes": dict(items)}
     if e08b_path.is_file():
         prev = json.loads(e08b_path.read_text(encoding="utf-8"))
         if "v2_protocol" in prev:

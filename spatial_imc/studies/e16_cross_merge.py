@@ -156,7 +156,7 @@ def _compose_fused_preds(
     apply_sim3: bool = True,
     min_sparse: int = 200,
 ) -> dict[str, tuple[str, Any, Any]]:
-    preds: dict[str, tuple[str, Any, Any]] = {n: ("outliers", None, None) for n in all_names}
+    preds: dict[str, tuple[str, Any, Any]] = dict.fromkeys(all_names, ("outliers", None, None))
     for gi, group in enumerate(groups):
         gset = set(group)
         # Count registered images per BA sub-model inside this group
@@ -172,8 +172,8 @@ def _compose_fused_preds(
 
         edges: list[tuple[str, str, int, float, np.ndarray, np.ndarray]] = []
         if apply_sim3:
-            def _norm_mid(raw: str) -> str:
-                return raw if raw in m_counts or raw.startswith("ba_model_") else f"ba_model_{raw}"
+            def _norm_mid(raw: str, _counts: dict[str, int] = m_counts) -> str:
+                return raw if raw in _counts or raw.startswith("ba_model_") else f"ba_model_{raw}"
 
             for ev in cross_acc:
                 if ev.cluster_i in gset and ev.cluster_j in gset and ev.rot is not None and ev.trans is not None and ev.scale is not None:

@@ -268,7 +268,7 @@ class TestUnifiedOrchestratorAndPersistence(unittest.TestCase):
                     n: (np.eye(3), np.array([float(i), 0.0, 1.0]), np.eye(3) * 400.0)
                     for i, n in enumerate(scene_a)
                 }
-                ba_mids = {n: "ba_model_0" for n in scene_a}
+                ba_mids = dict.fromkeys(scene_a, "ba_model_0")
                 return SparseFrontendOutput(
                     frontend_mode="aliked_lightglue_ba",
                     edges=[(e.image0, e.image1) for e in obs],

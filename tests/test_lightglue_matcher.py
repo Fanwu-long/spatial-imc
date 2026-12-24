@@ -81,9 +81,8 @@ class LightGlueLoaderPureTests(unittest.TestCase):
             remap_legacy_state_dict(colliding, n_layers=9)
 
     def test_offline_guard_blocks_sockets(self):
-        with offline():
-            with self.assertRaises(Rejected):
-                socket.create_connection(("example.com", 443))
+        with offline(), self.assertRaises(Rejected):
+            socket.create_connection(("example.com", 443))
 
 
 @unittest.skipIf(torch is None, "torch not installed")

@@ -196,7 +196,7 @@ def build_hero(imc_root: Path, model_dir: Path, out_png: Path, dataset: str = "i
         ax_im.set_yticks([])
 
     # --- Panel 2: Top = Raw Verified Graph (Before), Bottom = Pruned Clean Graph (After) ---
-    for sub_idx, (y0, label, show_dropped) in enumerate((
+    for _sub_idx, (y0, label, show_dropped) in enumerate((
         (0.500, "Before pruning (raw verified edges)", True),
         (0.115, "After pruning (clean clusters, #2563EB = primary)", False),
     )):

@@ -20,7 +20,8 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 import sqlite3
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 
@@ -364,7 +365,7 @@ def compute_cluster_pair_evidence(
         for name in cl:
             seen_clusters.setdefault(name, []).append(ci)
             img_to_c.setdefault(name, ci)
-    for name, cids in seen_clusters.items():
+    for _name, cids in seen_clusters.items():
         if len(cids) > 1:
             for a_i in range(len(cids)):
                 for b_i in range(a_i + 1, len(cids)):
