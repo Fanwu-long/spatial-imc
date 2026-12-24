@@ -1,0 +1,72 @@
+{
+  "id": "E23_gt_free_collapse_and_fold_guard",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Replacing any dataset-name check with a strictly GT-free BA-statistics collapse criterion (dataset_ba_reg_ratio < 0.40 OR largest_model_sparse_pts < 200 OR (dataset_ba_reg_ratio < 0.50 AND largest_model_share < 0.15)) paired with spatial_imc.diagnostics.fold (K=all cross-cut blacklisting) improves IMC25 Clean BA above 60.0 with zero regressions across all 16 collections (13 IMC25 + 3 unseen ETH3D) and zero false collapse triggers on unseen ETH3D.",
+  "single_change": "Pre-register frozen GT-free BA-statistics collapse criterion and fold-guard constants prior to migrating detect_pose_fold/repair into spatial_imc/diagnostics/fold.py and running joint 16-collection evaluation (13 IMC25 + 3 ETH3D) with exact two-sided binomial sign tests.",
+  "preregistered_collapse_criterion": {
+    "min_dataset_reg_ratio": 0.4,
+    "min_largest_model_sparse_pts": 200,
+    "partial_reg_ratio_ceil": 0.5,
+    "min_largest_model_share_when_partial": 0.15,
+    "rule": "(dataset_ba_reg_ratio < 0.40) or (largest_model_sparse_pts < 200) or (dataset_ba_reg_ratio < 0.50 and largest_model_share < 0.15)"
+  },
+  "preregistered_fold_detector_constants": {
+    "max_loop_len": 4,
+    "max_l4_cycles": 2500,
+    "min_inliers_two_view": 15,
+    "reproj_inlier_px": 0.7,
+    "min_loop_res_deg": 140.0,
+    "min_cross_ang_deg": 20.0,
+    "min_ang_gap_deg": 15.0,
+    "ang_decay_deg": 25.0,
+    "unknown_e_factor": 0.35,
+    "bad_edge_ang_deg": 120.0,
+    "bad_edge_loop_frac": 0.35,
+    "bad_edge_loop_ang_deg": 45.0,
+    "min_partition_size": 5
+  },
+  "invariants": [
+    "Pre-registered in a standalone git commit BEFORE any E23 evaluation script exists or executes",
+    "Zero dataset-name or sample-ID hardcoding in collapse trigger or fold guard",
+    "Collapse trigger uses strictly BA output statistics (dataset_ba_reg_ratio, largest_model_share, largest_model_sparse_pts) without GT",
+    "Fold detector uses zero GT at inference; its 13 heuristic constants were calibrated in-sample on IMC25 after E17 GT audit and are evaluated frozen zero-shot on the 3 unseen ETH3D collections",
+    "Primary statistical test is the exact two-sided binomial sign test over non-zero per-collection deltas (replacing bootstrap on sparse-delta distributions)"
+  ],
+  "split": "16 multi-scene collections: 13 IMC25 collections (1,945 images) + 3 unseen ETH3D collections from E21 (294 images, laser GT)",
+  "acceptance_gate": [
+    {
+      "metric": "n_imc25_datasets",
+      "op": "==",
+      "value": 13
+    },
+    {
+      "metric": "n_eth3d_datasets",
+      "op": "==",
+      "value": 3
+    },
+    {
+      "metric": "n_total_datasets",
+      "op": "==",
+      "value": 16
+    },
+    {
+      "metric": "imc25_fold_guarded_collapse_macro",
+      "op": ">",
+      "value": 60.0
+    },
+    {
+      "metric": "eth3d_collapse_false_triggers",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "total_n_hurt",
+      "op": "==",
+      "value": 0
+    }
+  ],
+  "metrics": {},
+  "artifacts": []
+}
