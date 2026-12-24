@@ -1,255 +1,50 @@
-\subsection{Main comparison}
-Table~\ref{tab:main} and Figure~\ref{fig:main} compare all seven pipelines across the \NumDatasets{} IMC25
-collections (\NumImages{} images). Running Depth~Anything~3 directly on an unpartitioned multi-scene collection
-(\textbf{V3}) collapses to \MacroNaive{} macro IMC25 overall (13 collections, 7 zeros = \NumNaiveSkipped{}
-\texttt{OOM}$^*$ skipped at $N>128$ + \NumNaiveMemErr{} host \texttt{MemoryError}; \NumNaiveRan{}/13 ok mean
-\MacroNaiveRan{}). Configuration-aligned chunked DA3 (E10) reaches \MacroChunkedDA{}, and partitioning the match graph
-first (\textbf{V4}) lifts feed-forward
-reconstruction to \MacroFM{}, confirming that multi-scene separation—not the backbone alone—is the primary
-bottleneck for applying 3D foundation models to unordered dumps.
+\subsection{Benchmarks and Protocol}
+We evaluate across \NumTotalSets{} multi-scene collections (\NumTotalImages{} images) spanning four public datasets under the unchanged official IMC25 metric~\cite{imc25} (harmonic mean of pose \texttt{mAA} and clusterness):
+\begin{itemize}
+\item \textbf{IMC25 Train (E09/E19/E23, \NumDatasets{} sets, \NumImages{} imgs)}: canonical multi-scene collections (22--225 images) with cached ALIKED+LightGlue match graphs; used for in-sample calibration of the 13 fold-detector constants.
+\item \textbf{ETH3D OOD (E21/E23, \EtwOneSets{} sets, \EtwOneImages{} imgs)}: 10 unseen ETH3D DSLR scenes~\cite{eth3d} with laser-scanned millimeter GT poses, \EtwOneOodTot{} cross-scene OOD distractors (0\% leakage, 0 EXIF bytes), evaluated zero-shot without retuning.
+\item \textbf{Pre-Registered External (E24, \EtwFourSets{} sets, \EtwFourImages{} imgs)}: 16 never-used disjoint scenes across Tanks \& Temples~\cite{tnt}, Deep Blending, Mip-NeRF~360~\cite{mipnerf360}, and unused ETH3D laser-GT scenes (\texttt{facade}, \texttt{electro}, \texttt{playground}), with \EtwFourOodTot{} cross-scene distractors (0\% leakage, 0 EXIF bytes). All frozen parameters, 11 baselines (including GLOMAP~1.2.0 and $\pi^3$), and 7 acceptance gates were committed in immutable commit \texttt{73592b5} (\texttt{experiments/E24.json}) prior to execution.
+\end{itemize}
+All COLMAP incremental BA runs use a single thread ($t=1$) and fixed seed~42 to eliminate multi-thread non-determinism (Appendix~\ref{app:systems}). Because fold repair alters only a sparse subset of collections, we report macro means, deltas ($\Delta$), win/loss/tie counts, and exact two-sided binomial sign-test $p$-values rather than relying on bootstrap intervals over mostly-zero deltas.
 
-Classical deterministic bundle adjustment remains the strongest deployable baseline: legacy COLMAP SIFT (\textbf{V0})
-scores \MacroSift{}, unpruned ALIKED+LightGlue BA (\textbf{V1}) reaches \MacroBA{}, and monotone edge pruning
-(\textbf{V2}, \textbf{Clean BA}) reaches \MacroCleanBA{}. However, edge pruning is not uniformly beneficial: gains on
-cross-scene-heavy collections (\texttt{pt\_stpeters\_stpauls}: $+27.67$, \texttt{fbk\_vineyard}: $+20.32$) are partly
-offset by over-pruning or fragmentation on \texttt{imc2024\_lizard\_pond} ($-18.00$), \texttt{amy\_gardens} ($-7.45$),
-and \texttt{imc2023\_haiper} ($-3.38$, Appendix~\ref{app:variance}).
+\subsection{Main Macro Comparison}
+Table~\ref{tab:macro_main} summarizes macro IMC25 performance and deltas across all three benchmark suites (full per-collection tables appear in Appendix~\ref{app:per_collection}).
 
-\subsection{Routing accuracy and regret}
-The topology-aware router (\textbf{V5}, \MacroRouter{}) is slightly below \textbf{Clean BA} (\MacroCleanBA{}; paired
-bootstrap 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}) and close to the
-exhaustive/greedy oracle upper bound (\textbf{V6}, \MacroOracle{}) on the exact same partition. Versus unpruned BA
-(\textbf{V1}, \MacroBA{}), the paired 95\% CI is [\RouterVsBALo{}, \RouterVsBAHi{}] (mean \RouterVsBAMean{}).
-Relative to same-partition always-BA (\textbf{V4b}, \MacroBAPart{}), \textbf{V5} gains only \RouterVsBAPartDelta{} macro
-IMC25—and 100\% of that gain comes from a single collapsed collection, \texttt{stairs} ($1.10\rightarrow10.89$).
+\begin{table*}[t]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/table_macro_main.tex}}
+\caption{Main macro-level comparison across IMC25 (13 sets), unseen ETH3D OOD (E21/E23, 3 sets), and pre-registered external validation (E24, 5 sets; 11 baselines including GLOMAP~1.2.0 and $\pi^3$). Only macro means, $\Delta$, win/loss/tie counts, and exact two-sided sign-test $p$-values are shown here; per-collection breakdowns appear in Appendix~\ref{app:per_collection}.}
+\label{tab:macro_main}
+\end{table*}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_threshold_sweep}
-\caption{Macro IMC25 across the two router thresholds (\texttt{min\_ratio} and \texttt{min\_pts}). The outlined cell
-marks the default rule ($\rho^\star=0.40$, $s^\star=200$).}
-\label{fig:sweep}
-\end{figure}
+\paragraph{IMC25 (in-sample detector calibration).}
+Unpruned ALIKED+LG BA (V1) scores \MacroBA{} and monotone-pruned Clean~BA (V2) reaches \MacroCleanBA{}. Enabling the GT-free fold guard ($K=\mathrm{all}$) lifts V2 to \EtwThreeImcFg{} (\EtwThreeImcFgDelta{}, 2/0/11, sign-test $p=\EtwThreeImcFgP{}$), improving both folded collections (\texttt{amy\_gardens}: \AmyImcBefore{}$\to$\AmyImcAfter{}; \texttt{church}: \ChurchImcBefore{}$\to$\ChurchImcAfter{}). Adding the frozen BA-statistics collapse trigger—which fires exclusively on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$)—raises the 13-set macro to \EtwThreeImcColl{} (\EtwThreeImcCollDelta{} vs.\ V2, 3/0/10, $p=\EtwThreeImcCollP{}$).
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_router_space}
-\caption{All \NumClusters{} clusters plotted by BA registration ratio and sparse-point support, coloured by the
-oracle's preferred backend. Crosses mark clusters where the default rule disagrees with the oracle.}
-\label{fig:router_space}
-\end{figure}
+\paragraph{Unseen ETH3D OOD (E21/E23).}
+Zero-shot on clean DSLR captures, \textbf{V5 Router (\EtwOneRouter{}) trails V0 COLMAP SIFT (\EtwOneSift{}) and V1 Unpruned BA (\EtwOneUnpr{})}, and V2 Clean~BA (\EtwOneClean{}) drops \EtwOnePrunerDelta{} relative to V1 because the IMC25-trained 5-D pruner over-prunes clean DSLR matches while learned features alias adjacent concrete facades on \texttt{courtyard}. Match-graph partitioning still rejects \EtwOneOodRej{}/\EtwOneOodTot{} OOD distractors and lifts DA3 by \EtwOnePartDADelta{} (\EtwOneNaiveDA{}$\to$\EtwOnePartDA{}, 3/3 sets).
 
-Across \NumClusters{} recovered clusters, the BA registration ratio is strongly bimodal: \NumRatioOne{} clusters have
-$\rho_C=1.0$, \NumRatioZero{} have $\rho_C=0.0$, and only \NumRatioPartial{} are partially registered. In the
-threshold sweep (Figure~\ref{fig:sweep}), $(\rho^\star, s^\star)=(0.4, 0)$ and $(0.4, 200)$ both yield
-58.4675~macro IMC25, meaning \texttt{min\_pts} is inactive at the default operating point. The rule agrees with the
-oracle on 74/\NumClusters{} clusters (\RuleAgreement\%, mean regret \MeanRegret{} vs.\ Clean BA \MacroCleanBA{},
-CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}]); the single disagreement is the \texttt{church} cluster
-(\texttt{size}=50, $\rho_C=0.94$, 7{,}412 sparse pts, oracle prefers DA3, regret \MaxRegret{}; see
-\texttt{docs/CASE\_STUDY\_church.md}). The oracle prefers
-DA3 on \OracleDAShare\% of clusters (Figures~\ref{fig:sweep}--\ref{fig:router_space}).
+\paragraph{Pre-registered External Validation (E24).}
+Across the 5 never-used collections (464 images, 100\% cluster purity, \EtwFourOodRej{}/\EtwFourOodTot{} OOD distractors rejected), V5 Fold-Guarded+Collapse (\EtwFourClean{}) exceeds V0 SIFT (\EtwFourSift{}, \EtwFourFgVsSift{}, 5/0/0, $p=0.0625$) and GLOMAP~1.2.0 (\EtwFourGlomapClean{} clean / \EtwFourGlomapPart{} partitioned), and match-graph partitioning lifts $\pi^3$ by \EtwFourPiDelta{} (\EtwFourPiUnpart{}$\to$\EtwFourPiPart{}, 5/0/0, $p=0.0625$, surpassing partitioned DA3 \EtwFourPartDA{} by \EtwFourPiVsDA{}). However, V2/Fold-Guarded (\EtwFourClean{}) trails V1 Unpruned BA (\EtwFourUnpr{}, \EtwFourFgVsUnpr{}, 0/4/1, $p=\EtwFourFgVsUnprP{}$), failing 1/7 pre-registered gates (\texttt{preregistered\_verdict: rejected}).
 
-\IfFileExists{tables/table_lodo.tex}{%
+\subsection{Fold Detection and Repair Across 21 Collections}
+Table~\ref{tab:fold_summary} and Figure~\ref{fig:fold_audit} aggregate fold-detection and repair behavior across all \NumTotalSets{} collections.
+
 \begin{table}[t]
 \centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_lodo.tex}}
-\caption{Leave-one-dataset-out (LODO) out-of-sample threshold selection versus in-sample \textbf{V5} Router
-(\MacroRouter{}, paired 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}] vs.\ Clean BA \MacroCleanBA{}) and
-Clean BA (\MacroCleanBA{}). Eleven of 13 folds select $(0.4, 0)$ under lexicographic-smallest tie-breaking;
-the two shifts occur on \texttt{stairs} ($(0.0, 0)$) and \texttt{imc2023\_heritage} ($(0.0, 1000)$).}
-\label{tab:lodo}
-\end{table}}{}
+\resizebox{\columnwidth}{!}{\input{tables/table_fold_summary.tex}}
+\caption{Aggregate GT-free fold detection and BA-collapse trigger accuracy across all \NumTotalSets{} collections (IMC25 + ETH3D E21 + External E24).}
+\label{tab:fold_summary}
+\end{table}
 
-\IfFileExists{tables/table_e10.tex}{%
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e10.tex}}
-\caption{E10 DA3 configuration and GLOMAP~1.2.0 baselines (does not alter Table~\ref{tab:main}). Sliding-window
-chunking eliminates all OOMs for DA3 (15.76 unpartitioned, 21.05 pad-chunked) yet remains far below Clean BA
-(59.41); adding our E09 match-graph partition lifts GLOMAP~1.2.0 from 28.88 (single-component) to 44.18
-(winning on \texttt{church}: 60.70 vs.\ 53.02), while Clean BA still leads on 13-dataset macro.}
-\label{tab:e10}
-\end{table}}{}
-
-\IfFileExists{tables/table_joint.tex}{%
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_joint.tex}}
-\caption{E12 ex-post routing ceiling $\max(\text{V2},\text{V6})$ and LODO dataset-level gate (paired bootstrap,
-2{,}000 resamples, seed~0). Both the decision stump and logistic gate match Clean BA (59.41); Router wins only on
-\texttt{stairs}. Given this partition, the 2-backend ceiling is 60.53 (+1.12 over Clean BA).}
-\label{tab:joint}
-\end{table}}{}
-
-\IfFileExists{tables/table_e13.tex}{%
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e13.tex}}
-\caption{E13 cross-paradigm positive contributions (2{,}000-resample paired bootstrap, resource-matched DA3 lead row)
-and post-hoc (4/13 datasets, in-sample) deterministic single-thread BA threshold ablation ($\tau\in\{0.30,0.35\}$ vs.\ 0.45).}
-\label{tab:e13}
-\end{table}}{}
-
-\IfFileExists{tables/table_e15.tex}{%
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e15.tex}}
-\caption{E15 verified 3D--3D RANSAC Sim(3) cluster re-merging (13-fold LODO selects $\tau=0.65$, $m=80$ on every fold;
-0 false merges) and deterministic single-thread rescued Clean~BA on the 5 most-fragmented collections.}
-\label{tab:e15}
-\end{table}}{}
-
-\subsection{Partition quality and runtime}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{fig_partition_quality}
-\caption{Weighted cluster purity (dark) and fraction of ground-truth scenes fragmented across multiple clusters
-(amber). Fragmentation imposes an irreversible clustering penalty shared by both BA and DA3 paths.}
-\label{fig:partition}
+\includegraphics[width=0.80\textwidth]{fig_fold_audit}
+\caption{IMC25 GT-free fold detection and repair (E19). (a) 13-dataset decision plane: \texttt{amy\_gardens} (max loop \AmyMaxLoop{}$^\circ$, $\Delta_{\mathrm{ang}}=\AmyAngGap{}^\circ$) and \texttt{church} (\ChurchMaxLoop{}$^\circ$, $\Delta_{\mathrm{ang}}=\ChurchAngGap{}^\circ$) separate in the upper-right quadrant with 0/11 dataset-level false positives. (b) Post-repair \texttt{n\_bad} counts relative to the $\le2$ diagnostic threshold.}
+\label{fig:fold_audit}
 \end{figure*}
 
-Figure~\ref{fig:partition} isolates graph partitioning errors from reconstruction errors. While cluster purity is
-high on most collections, over-fragmentation (splitting a single true landmark into multiple components) caps the
-achievable IMC25 score regardless of whether BA or DA3 is chosen for each piece.
+\paragraph{Detection recall and zero false positives.}
+Across all \NumTotalSets{} collections, the detector flags all 3 GT-verified folded sub-models (IMC25 \texttt{amy\_gardens} and \texttt{church}; unseen ETH3D \texttt{doppelganger\_relief}, max loop \ReliefMaxLoop{}$^\circ$, \ReliefFoldPred{}/\ReliefTotalN{} views) with 0/18 dataset-level false positives and 0/20 collapse false positives.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_runtime}
-\caption{Per-collection wall time on log scale. Single-thread deterministic COLMAP BA dominates total runtime and
-scales steeply with $N$; batched DA3 inference over all clusters stays within seconds on a laptop RTX~5070~Ti.}
-\label{fig:runtime}
-\end{figure}
-
-\IfFileExists{tables/table_pose_audit.tex}{%
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_pose_audit.tex}}
-\caption{Pose audit (vs.\ GT; diagnostic only—GT poses are never used in training or model selection).
-\texttt{church} Clean~BA \texttt{model0} exhibits 20/47 folded poses ($\approx178^\circ$), excluded prior to E18.}
-\label{tab:pose_audit}
-\end{table}}{}
-
-\IfFileExists{tables/table_e18.tex}{%
-\subsection{Downstream 3DGS quantitative ablation (E18, non-SOTA)}
-Both E08b~v2 arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) used DA3 self-predicted
-poses (\texttt{pose\_conditioned=false}), and \texttt{church} Clean~BA \texttt{model0} has 20/47 folded poses
-($\approx178^\circ$, Table~\ref{tab:pose_audit}), leaving 17 train ($<$20) + 10 test—excluded per the pre-registered
-E18 rule (\texttt{church\_test\_views\_v2} recorded in JSON). Table~\ref{tab:e18} reports the controlled 30k-iter,
-SH-3, 3-seed ($\{42,43,44\}$) ablation on \texttt{fountain} and \texttt{baalshamin} (quantitative ablation,
-non-SOTA / not a contribution; \textbf{all 3 E18 gates failed, still $<$15\,dB / not usable}:
-best arm \textbf{A3}$-$A0 = $+1.76$\,dB $[+0.32, +3.40]$; bundled A4$-$A0 = $+1.43$\,dB $[+0.43, +2.64]$;
-A4 mean $13.37$\,dB / LPIPS $0.5341$; A4$-$depth = $+0.17$\,dB $[-0.39, +0.69]$). Note that \texttt{A0} poses
-come from a single DA3 export (seeds cover trainer variance only, not pose-sampling variance), and
-\texttt{baalshamin A4 s=42} (60{,}957.6\,s) is a host-sleep outlier (median 2{,}527.8\,s).
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_3dgs_v2}
-\caption{Legacy equal-budget E08b~v2 3DGS comparison (20k iters, SH-2, 10 shared views; both arms use
-\texttt{pose\_conditioned=false} DA3 poses; non-SOTA, \texttt{e08\_3dgs\_closure} workspace no longer on disk and
-permanently non-reproducible). Included strictly as visual evidence of sparse-view failure modes.}
-\label{fig:3dgs_v2}
-\end{figure}
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e18.tex}}
-\caption{E18 3DGS quantitative ablation (non-SOTA, 3 seeds, \texttt{lpips\_alex}). E08b~v2 (20k, SH-2) kept as legacy only (non-reproducible workspace).}
-\label{tab:e18}
-\end{table}
-
-\IfFileExists{tables/table_e19_protocol.tex}{%
-\paragraph{Single-factor protocol control and 4-scene expansion (E20, rejected against $\ge2$ scenes $\ge18$\,dB).}
-To isolate why E18 \texttt{A0} (11.62\,dB) differed from legacy E08b~v2 \texttt{fountain} (13.91\,dB) and why bundled
-\texttt{A4} trailed \texttt{A3}, Table~\ref{tab:e19_protocol} and Figure~\ref{fig:e19_protocol} vary one factor at a
-time from the exact v2 schedule (20k/SH-2/warmup~700, 3 seeds). On \texttt{A0}, changing \texttt{iters} ($+0.03$\,dB),
-\texttt{SH-3} ($+0.05$\,dB), or \texttt{warmup} ($-0.06$\,dB) is noise-level—confirming that the 2.29\,dB / 0.18~SSIM
-gap came from the pose source (\texttt{points3d\_init.ply} BA poses in legacy v2 vs.\ \texttt{model.ply} DA3-unposed).
-On \texttt{A3}, \texttt{fixed\_bg} ($+0.44$\,dB, LPIPS 0.460) and \texttt{cap300k} ($+0.16$\,dB, SSIM 0.322, 1.38$\times$
-faster) both help, showing that E18 \texttt{A4} regressed due to \texttt{refine\_stop=21k} + bundled depth/SH-3
-overfitting rather than the 300k cap. Across three independent DA3 exports (\texttt{res} 392/504/560), \texttt{A0}
-varies by std 0.61\,dB (range 1.35\,dB, 4.4$\times$ trainer-seed std), confirming single-export CIs are anti-conservative.
-Expanding to four scenes with the \emph{exact same} trainer reaches \textbf{21.46$\pm$0.14\,dB / SSIM 0.736 / LPIPS
-0.159} on \texttt{heritage\_wall} (33+10 views, consistent exposure, BA med $0.26^\circ$) and \textbf{14.19$\pm$0.04\,dB
-/ SSIM 0.568 / LPIPS 0.429} on repaired \texttt{church} ($+2.85$\,dB vs.\ legacy 11.34\,dB): the undistortion bridge
-and trainer are sound, while sparse 13-view 360$^\circ$ coverage and Flickr exposure variance cap the other three scenes
-below 18\,dB (overall E20 gate: \textbf{1/4 $\ge18$\,dB, FAIL}).
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_e19_protocol}
-\caption{E20 single-factor 3DGS protocol control on \texttt{fountain} (3 seeds, \texttt{lpips\_alex}). (a)~Protocol
-shifts (\texttt{iters}, \texttt{SH}, \texttt{warmup}) are $<0.06$\,dB; legacy 13.91\,dB used BA poses. (b)~Single-factor
-\texttt{A3} recipe ablation: \texttt{fixed\_bg} ($+0.44$\,dB) and \texttt{cap300k} ($+0.16$\,dB) both help.}
-\label{fig:e19_protocol}
-\end{figure*}
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e19_protocol.tex}}
-\caption{E20 single-factor protocol/recipe attribution (\texttt{fountain}) and multi-scene / \texttt{A0}-variance expansion.}
-\label{tab:e19_protocol}
-\end{table}}{}}{}
-
-\IfFileExists{tables/table_e23_collapse_fold.tex}{%
-\subsection{Pre-registered GT-free BA-statistics collapse trigger and fold guard (E23, rejected)}
-To remove all dataset-name branching and test our fold guard live across both IMC25 and unseen ETH3D, we pre-registered
-\texttt{experiments/E23\_gt\_free\_collapse\_and\_fold\_guard.json} in standalone commit \texttt{9201858} before running
-evaluation, migrated all detection, $K=\text{all}$ repair, and BA-collapse statistics into
-\texttt{spatial\_imc.diagnostics.fold} (wired into \texttt{routed\_hybrid} via \texttt{--fold-guard}), and replaced
-sparse-delta bootstrap with exact two-sided binomial sign tests (Table~\ref{tab:e23}, Figure~\ref{fig:fold_3d}). The
-frozen collapse trigger uses strictly BA outputs ($\rho_{\text{ds}}<0.40$, or largest-model sparse support $s_{\max}<200$,
-or $\rho_{\text{ds}}<0.50 \wedge \text{share}_{\max}<0.15$). Across the 13 IMC25 collections, live fold repair lifts
-Clean~BA from 59.41 to \textbf{60.40} ($+0.99$, 2/0/11: \texttt{amy\_gardens} $15.67\to19.89$, \texttt{church}
-$53.02\to61.73$; exact sign test $p=0.50$), and adding the BA-stats collapse trigger (firing solely on \texttt{stairs}:
-$\rho_{\text{ds}}=0.333$, $\text{share}_{\max}=0.176$, $s_{\max}=436$) reaches \textbf{61.16} ($+1.75$, 3/0/10,
-$p=0.25$). Across the 3 unseen ETH3D collections, the collapse trigger achieves \textbf{0/3 false positives}, and the fold
-detector catches \texttt{eth3d\_doppelganger\_relief} zero-shot (0 FP on clean sets), yet live $K=\text{all}$ blacklisting
-(28 cross-cut edges removed) shifts \texttt{eth3d\_doppelganger\_relief} from 64.11 to \textbf{63.28} ($-0.83$:
-\texttt{clusterness} jumps $64.21\to77.78$, $+13.57$, while splitting into 4 sub-models $[27,22,20,14]$ drops \texttt{mAA}
-$64.00\to53.33$). ETH3D macro shifts $70.18\to\textbf{69.90}$ ($-0.28$, 0/1/2, $p=1.00$), combined 16-collection macro
-shifts $61.43\to\textbf{62.80}$ ($+1.37$, 3/1/12, $p=0.625$), and E23 honestly fails its pre-registered
-\texttt{total\_n\_hurt == 0} gate (\texttt{decision: rejected}). \textbf{Calibration note:} inference uses zero GT, while
-the 13 fold-detector constants were calibrated heuristically on IMC25 after E17 GT audit.
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e23_collapse_fold.tex}}
-\caption{Pre-registered E23 live evaluation of \texttt{spatial\_imc.diagnostics.fold} across all 16 collections (13 IMC25
-+ 3 unseen ETH3D), using strictly BA output statistics for collapse fallback and exact two-sided binomial sign tests
-(pre-registered \texttt{total\_n\_hurt == 0} gate failed on ETH3D \texttt{doppelganger\_relief} $-0.83$; \texttt{rejected}).}
-\label{tab:e23}
-\end{table}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_fold_3d_proof}
-\caption{Real \texttt{pycolmap} 3D camera frustums and sparse structure on \texttt{amy\_gardens} and \texttt{church}
-before (left, red $\approx180^\circ$ folded half) and after E19/E23 GT-free repair (right, coherent sub-degree blue arc).}
-\label{fig:fold_3d}
-\end{figure*}}{}
-
-\IfFileExists{tables/table_e21_ood.tex}{%
-\subsection{Zero-shot validation on unseen ETH3D collections (E21)}
-To test generalization outside IMC25 with zero retraining or threshold retuning, we construct three independent
-multi-scene collections from 10 unseen ETH3D DSLR scenes~\cite{eth3d} (294 EXIF-stripped photos, laser-scanned
-millimeter GT poses, 36 genuine cross-scene OOD distractors with 0\% same-scene leakage; Table~\ref{tab:e21},
-Figure~\ref{fig:e21_ood}). \textbf{Main OOD finding (negative):} on unseen clean DSLR scenes, the full pruned/routed
-pipeline does \emph{not} outperform 2016 COLMAP SIFT or unpruned BA—macro IMC25 is \textbf{V5 Router 70.46} and
-\textbf{V2 Clean~BA 70.18} versus \textbf{V0 SIFT 71.48} and \textbf{V1 Unpruned BA 74.96}. The IMC25-trained 5-D
-pruner ($\tau=0.45$) over-prunes clean DSLR edges ($-4.78$), and learned ALIKED+LightGlue aliases adjacent ETH Zurich
-concrete walls (\texttt{courtyard}: 58.59 vs.\ $10\times$ slower exhaustive SIFT at 92.04). Three specific mechanisms
-nevertheless transfer cleanly zero-shot: (1) all \textbf{36/36 (100\%)} genuine OOD distractors are rejected;
-(2) match-graph partitioning lifts DA3 from \textbf{24.86} to \textbf{55.19} (\textbf{+30.33}, 3/3 sets, though still
-below BA); and (3) the E19 fold detector yields its first genuine out-of-sample positive detection, catching the real
-$179.99^\circ$ \texttt{relief}/\texttt{relief\_2} doppelganger fold with zero false positives on clean unseen models.
-(On the 4-scene heterogeneous subset, V5 Router reaches 88.68 vs.\ SIFT 51.14.) Downstream \texttt{gsplat 1.5.3}
-renders (15k iters, BA+undistort+\texttt{fixed\_bg}+\texttt{cap300k}, median held-out views; non-SOTA) on three unseen
-ETH3D scenes average \textbf{18.76\,dB / SSIM 0.686 / LPIPS 0.345} (\texttt{kicker} 20.25\,dB, \texttt{courtyard}
-18.91\,dB, \texttt{delivery\_area} 17.13\,dB), alongside \texttt{heritage\_wall} at \textbf{21.99\,dB / LPIPS 0.190}.
-\begin{table}[t]
-\centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e21_ood.tex}}
-\caption{E21 zero-shot evaluation on three unseen non-IMC25 ETH3D multi-scene collections (10 scenes, 294 photos, exact official IMC25 metric vs.\ laser GT poses, 0\% distractor leakage). Main takeaway: V5 Router (70.46) and V2 Clean~BA (70.18) trail V0 SIFT (71.48) and V1 Unpruned BA (74.96).}
-\label{tab:e21}
-\end{table}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_e21_ood_results}
-\caption{E21 zero-shot 6-variant IMC25 scores across 3 unseen ETH3D collections (exact laser GT poses; ETH3D CC BY-NC-SA 4.0).}
-\label{fig:e21_ood}
-\end{figure*}}{}
+\paragraph{Repair trade-offs and E23 gate failure.}
+In E19 pose-level repair ablations, \emph{Split-BA} reduces post-repair \texttt{n\_bad} to \AmySplitBad{} on \texttt{amy\_gardens} (median \AmySplitMed{}$^\circ$) and $\le\ChurchSplitBad{}$ on \texttt{church} (\texttt{half\_g} median \ChurchHalfGMed{}$^\circ$, 100\% $<5^\circ$; \texttt{half\_b} \ChurchHalfBMed{}$^\circ$). \emph{Cross-cut Blacklist} cures \texttt{amy\_gardens} at $K=1$ (\texttt{n\_bad}=0, median \AmyBlMed{}$^\circ$), whereas \texttt{church} retains a 21-view fold until three unregistered 2-hop bridge views (\texttt{church\_00041/46/47}) are also excluded. On unseen \texttt{eth3d\_doppelganger\_relief}, although the detector identifies the $179.99^\circ$ fold zero-shot, removing \ReliefEdgesRem{} cross-cut edges splits the reconstruction into four sub-models ($[27,22,20,14]$), lifting clusterness ($64.21\to77.78$) while lowering \texttt{mAA} ($64.00\to53.33$) and shifting IMC25 from \ReliefImcBefore{} to \ReliefImcAfter{} (\ReliefImcDelta{}, ETH3D macro \EtwThreeEthFg{}, \EtwThreeEthFgDelta{}, $p=\EtwThreeEthFgP{}$). Consequently, E23 fails its pre-registered zero-regression gate (\texttt{decision: rejected}; combined 16-set macro \EtwThreeAllBase{}$\to$\EtwThreeAllColl{}, \EtwThreeAllCollDelta{}, $p=\EtwThreeAllCollP{}$).

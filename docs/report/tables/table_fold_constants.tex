@@ -1,0 +1,26 @@
+\begin{tabular}{llrlc}
+\toprule
+Sym. & Config Key (\texttt{diagnostics/fold.py}) & Value & Role & Provenance \\
+\midrule
+\multicolumn{5}{l}{\textit{Fold detector constants (13 parameters, zero GT at inference)}} \\
+$L_{\max}$ & \texttt{max\_loop\_len} & 4 & Maximum cycle length for rotation loop closure & IMC25 in-sample \\
+$M_{4}$ & \texttt{max\_l4\_cycles} & 2{,}500 & Sampled 4-cycle budget (all $L{=}3$ exact) & IMC25 in-sample \\
+$n_{\min}^{\mathrm{2v}}$ & \texttt{min\_inliers\_two\_view} & 15 & Minimum two-view inliers to compute $R^E_{ij}$ & IMC25 in-sample \\
+$e_{\mathrm{px}}$ & \texttt{reproj\_inlier\_px} & 0.7\,px & Shared 3D point reprojection threshold for $w^{\mathrm{good}}_{ij}$ & IMC25 in-sample \\
+$\theta_{\mathrm{loop}}^{\star}$ & \texttt{min\_loop\_res\_deg} & 140.0$^\circ$ & Minimum max loop residual to arm detector & IMC25 in-sample \\
+$\theta_{\mathrm{cross}}^{\star}$ & \texttt{min\_cross\_ang\_deg} & 20.0$^\circ$ & Minimum cross-cut median BA-vs-$E$ angle & IMC25 in-sample \\
+$\Delta_{\mathrm{ang}}^{\star}$ & \texttt{min\_ang\_gap\_deg} & 15.0$^\circ$ & Minimum cross-minus-intra angular gap & IMC25 in-sample \\
+$\sigma_{\mathrm{ang}}$ & \texttt{ang\_decay\_deg} & 25.0$^\circ$ & Exponential angular decay scale in $W_{ij}$ & IMC25 in-sample \\
+$\gamma_{\mathrm{unk}}$ & \texttt{unknown\_e\_factor} & 0.35 & Fallback weight factor when two-view $E$ unavailable & IMC25 in-sample \\
+$\theta_{\mathrm{bad}}$ & \texttt{bad\_edge\_ang\_deg} & 120.0$^\circ$ & Per-edge BA-vs-$E$ contradiction threshold & IMC25 in-sample \\
+$f_{\mathrm{bad}}$ & \texttt{bad\_edge\_loop\_frac} & 0.35 & Bad-loop vote fraction threshold per edge & IMC25 in-sample \\
+$\theta_{\mathrm{bad,lp}}$ & \texttt{bad\_edge\_loop\_ang\_deg} & 45.0$^\circ$ & Minimum BA-vs-$E$ angle paired with $f_{\mathrm{bad}}$ & IMC25 in-sample \\
+$n_{\min}^{\mathrm{part}}$ & \texttt{min\_partition\_size} & 5 & Lower bound on each half ($\max(n_{\min}^{\mathrm{part}},\lfloor N/6\rfloor)$) & IMC25 in-sample \\
+\midrule
+\multicolumn{5}{l}{\textit{Dataset-level BA-statistics collapse trigger (4 parameters, zero GT)}} \\
+$\rho_{\mathrm{ds}}^{\star}$ & \texttt{min\_dataset\_reg\_ratio} & 0.40 & Dataset BA registration ratio collapse floor & Pre-reg.\ E23/E24 \\
+$s_{\max}^{\star}$ & \texttt{min\_largest\_model\_sparse\_pts} & 200 & Largest BA sub-model sparse point floor & Pre-reg.\ E23/E24 \\
+$\rho_{\mathrm{part}}$ & \texttt{partial\_reg\_ratio\_ceil} & 0.50 & Partial registration ceiling paired with $\mathrm{sh}_{\max}$ & Pre-reg.\ E23/E24 \\
+$\mathrm{sh}_{\max}^{\star}$ & \texttt{min\_largest\_model\_share\_when\_partial} & 0.15 & Largest sub-model image-share floor when $\rho_{\mathrm{ds}}<0.50$ & Pre-reg.\ E23/E24 \\
+\bottomrule
+\end{tabular}

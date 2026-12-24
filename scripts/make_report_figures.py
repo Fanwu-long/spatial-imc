@@ -128,6 +128,191 @@ def fig_method() -> None:
     save(fig, "fig_method")
 
 
+def fig_fold_method() -> None:
+    """CVPR-style vector schematic: loop-closure residuals + error-weighted normalized cut + repair."""
+    fig, ax = plt.subplots(figsize=(12.6, 3.65))
+    ax.set_xlim(0, 140)
+    ax.set_ylim(0, 40)
+    ax.axis("off")
+    ax.grid(False)
+
+    RED = "#b91c1c"
+    RED_BG = "#fef2f2"
+    BLUE = "#1d4ed8"
+    BLUE_BG = "#eff6ff"
+    TEAL = "#0f766e"
+    TEAL_BG = "#f0fdfa"
+    AMBER = "#b45309"
+    AMBER_BG = "#fffbeb"
+    SLATE = "#334155"
+
+    def panel(x, y, w, h, step_num, title, fc="#ffffff", ec="#cbd5e1"):
+        ax.add_patch(
+            FancyBboxPatch(
+                (x, y), w, h,
+                boxstyle="round,pad=0.25,rounding_size=1.1",
+                fc=fc, ec=ec, lw=1.1, zorder=1,
+            )
+        )
+        # Header band
+        ax.add_patch(
+            FancyBboxPatch(
+                (x + 0.5, y + h - 4.7), w - 1.0, 4.1,
+                boxstyle="round,pad=0.1,rounding_size=0.7",
+                fc="#f8fafc", ec="none", zorder=2,
+            )
+        )
+        ax.text(
+            x + 1.4, y + h - 2.65, f"{step_num}",
+            ha="center", va="center", fontsize=7.6, weight="bold", color="white",
+            bbox=dict(boxstyle="circle,pad=0.22", fc=SLATE, ec="none"), zorder=4,
+        )
+        ax.text(
+            x + 3.4, y + h - 2.65, title,
+            ha="left", va="center", fontsize=8.3, weight="bold", color=INK, zorder=4,
+        )
+
+    def arrow(x0, y0, x1, y1, color=SLATE):
+        ax.add_patch(
+            FancyArrowPatch(
+                (x0, y0), (x1, y1),
+                arrowstyle="-|>", mutation_scale=11, lw=1.3, color=color, zorder=5,
+            )
+        )
+
+    # --- Panel 1: Input Folded BA Sub-Model ---
+    p1x, p1w = 0.6, 25.0
+    panel(p1x, 2.0, p1w, 36.2, "1", "Folded BA Sub-Model", fc="#ffffff", ec="#94a3b8")
+    # Two rigid camera halves S (blue) and T (red) welded by false edges
+    s_pts = [(5.2, 26.5), (9.0, 29.0), (11.5, 25.0), (6.8, 22.0)]
+    t_pts = [(16.5, 28.5), (21.2, 26.8), (22.0, 22.2), (17.5, 21.8)]
+    # Intra-half solid edges
+    for pts, col in ((s_pts, BLUE), (t_pts, RED)):
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                ax.plot([pts[i][0], pts[j][0]], [pts[i][1], pts[j][1]], color=col, lw=1.0, alpha=0.65, zorder=2)
+    # Cross-half false symmetric edges (dashed red/amber)
+    for a, b in ((s_pts[1], t_pts[0]), (s_pts[2], t_pts[3]), (s_pts[2], t_pts[0])):
+        ax.plot([a[0], b[0]], [a[1], b[1]], color=AMBER, lw=1.35, ls=(0, (3, 2)), zorder=3)
+    for x, y in s_pts:
+        ax.scatter([x], [y], s=42, c=BLUE, edgecolors="white", lw=0.7, zorder=4)
+    for x, y in t_pts:
+        ax.scatter([x], [y], s=42, c=RED, edgecolors="white", lw=0.7, zorder=4)
+    ax.text(6.9, 18.6, r"Half $S$ ($\approx 0^\circ$)", ha="center", va="center", fontsize=6.7, weight="bold", color=BLUE)
+    ax.text(19.6, 18.6, r"Half $T$ ($\approx 180^\circ$)", ha="center", va="center", fontsize=6.7, weight="bold", color=RED)
+    ax.text(13.1, 31.3, "false symmetric edges", ha="center", va="center", fontsize=6.8, color=AMBER, weight="bold")
+    ax.add_patch(FancyBboxPatch((2.0, 3.6), 22.2, 12.2, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc="#f8fafc", ec="#cbd5e1", lw=0.8, zorder=2))
+    ax.text(13.1, 12.4, "Largest-First Selection Bias", ha="center", va="center", fontsize=7.3, weight="bold", color=INK)
+    ax.text(13.1, 7.6, "Folded model 0 merges $|S|+|T|$\nviews -> outranks smaller clean\nsub-models on image count",
+            ha="center", va="center", fontsize=6.7, color=MUTED, linespacing=1.32)
+
+    # --- Panel 2: Loop-Closure Residuals (L <= 4) ---
+    p2x, p2w = 28.4, 27.0
+    panel(p2x, 2.0, p2w, 36.2, "2", "Loop Residuals (L <= 4)", fc="#ffffff", ec=AMBER)
+    # Clean intra-half triangle
+    tri_c = [(32.5, 29.8), (37.8, 29.8), (35.1, 24.4)]
+    for i in range(3):
+        a, b = tri_c[i], tri_c[(i + 1) % 3]
+        ax.plot([a[0], b[0]], [a[1], b[1]], color=BLUE, lw=1.3, zorder=3)
+    for (x, y), lbl in zip(tri_c, ("a", "b", "c")):
+        ax.scatter([x], [y], s=48, c=BLUE, edgecolors="white", lw=0.7, zorder=4)
+        ax.text(x, y + 1.6 if lbl != "c" else y - 1.8, lbl, ha="center", va="center", fontsize=6.9, color=INK)
+    ax.text(35.1, 20.5, r"$\theta_{\mathrm{loop}} \approx 0^\circ$", ha="center", va="center",
+            fontsize=7.3, weight="bold", color=BLUE)
+    # Cross-half 4-cycle
+    cyc_b = [(44.2, 30.0), (50.8, 30.0), (50.8, 24.4), (44.2, 24.4)]
+    ax.plot([cyc_b[0][0], cyc_b[3][0]], [cyc_b[0][1], cyc_b[3][1]], color=BLUE, lw=1.4, zorder=3)
+    ax.plot([cyc_b[1][0], cyc_b[2][0]], [cyc_b[1][1], cyc_b[2][1]], color=RED, lw=1.4, zorder=3)
+    ax.plot([cyc_b[0][0], cyc_b[1][0]], [cyc_b[0][1], cyc_b[1][1]], color=AMBER, lw=1.5, ls="--", zorder=3)
+    ax.plot([cyc_b[2][0], cyc_b[3][0]], [cyc_b[2][1], cyc_b[3][1]], color=AMBER, lw=1.5, ls="--", zorder=3)
+    for idx, (x, y) in enumerate(cyc_b):
+        c = BLUE if idx in (0, 3) else RED
+        ax.scatter([x], [y], s=48, c=c, edgecolors="white", lw=0.7, zorder=4)
+    ax.text(47.5, 20.5, r"$\theta_{\mathrm{loop}} \geq 140^\circ$", ha="center", va="center",
+            fontsize=7.3, weight="bold", color=RED)
+    # Equation box
+    ax.add_patch(FancyBboxPatch((29.8, 3.6), 24.2, 13.8, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc=AMBER_BG, ec="#f59e0b", lw=0.85, zorder=2))
+    ax.text(41.9, 14.3, r"$R_{\mathrm{cyc}} = R_{ab} R_{bc} R_{cd} R_{da}$",
+            ha="center", va="center", fontsize=7.6, color=INK, zorder=3)
+    ax.text(41.9, 10.4, r"$\theta_{\mathrm{loop}} = \arccos\!\left(\frac{\mathrm{tr}(R_{\mathrm{cyc}})-1}{2}\right)$",
+            ha="center", va="center", fontsize=7.4, color=INK, zorder=3)
+    ax.text(41.9, 5.9, "Exact all $L{=}3$ + sampled $L{=}4$ ($\\leq 2500$)\nTwo-view $R_{ij}^E$ from verified matches",
+            ha="center", va="center", fontsize=6.1, color=MUTED, linespacing=1.32, zorder=3)
+
+    # --- Panel 3: BA-vs-E Affinity Weighting ---
+    p3x, p3w = 58.2, 26.8
+    panel(p3x, 2.0, p3w, 36.2, "3", "Error-Weighted Affinity", fc="#ffffff", ec=BLUE)
+    ax.add_patch(FancyBboxPatch((59.6, 20.8), 24.0, 11.4, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc=BLUE_BG, ec="#93c5fd", lw=0.85, zorder=2))
+    ax.text(71.6, 29.0, r"$W_{ij} = w^{\mathrm{good}}_{ij}\cdot\exp\!\left(-\frac{d_{\mathrm{ang}}(R^{\mathrm{BA}}_{ij}, R^{E}_{ij})}{25^\circ}\right)$",
+            ha="center", va="center", fontsize=7.4, color=INK, zorder=3)
+    ax.text(71.6, 23.6, r"$w^{\mathrm{good}}_{ij}$: shared 3D pts ($e_{\mathrm{reproj}} < 0.7\,\mathrm{px}$)" + "\nno two-view $E$ $\\Rightarrow$ factor $0.35$",
+            ha="center", va="center", fontsize=6.1, color=MUTED, linespacing=1.35, zorder=3)
+    # Mini bar plot illustrating intra vs cross weight collapse
+    ax.add_patch(FancyBboxPatch((59.6, 3.6), 24.0, 15.2, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc="#f8fafc", ec="#cbd5e1", lw=0.8, zorder=2))
+    ax.text(71.6, 16.5, "Affinity Suppression Across Fold", ha="center", va="center", fontsize=7.1, weight="bold", color=INK)
+    # Two horizontal bars
+    ax.text(60.5, 12.2, "Intra-half", ha="left", va="center", fontsize=6.6, color=BLUE, weight="bold")
+    ax.add_patch(FancyBboxPatch((68.8, 11.0), 12.8, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4", fc=BLUE, ec="none", zorder=3))
+    ax.text(75.2, 12.15, r"$d_{\mathrm{ang}}\!\approx\!2^\circ \Rightarrow 0.92$", ha="center", va="center", fontsize=6.2, color="white", weight="bold", zorder=4)
+    ax.text(60.3, 7.2, "Cross-half", ha="left", va="center", fontsize=6.5, color=RED, weight="bold")
+    ax.add_patch(FancyBboxPatch((68.6, 6.0), 1.6, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4", fc=RED, ec="none", zorder=3))
+    ax.text(71.0, 7.15, r"$d_{\mathrm{ang}}\!\approx\!178^\circ \Rightarrow 10^{-3}$", ha="left", va="center", fontsize=6.1, color=RED, weight="bold", zorder=4)
+
+    # --- Panel 4: Weighted Normalized Cut + Gate ---
+    p4x, p4w = 87.8, 26.2
+    panel(p4x, 2.0, p4w, 36.2, "4", "Normalized Cut & Gate", fc="#ffffff", ec=TEAL)
+    # 1D Fiedler ordering visual
+    ax.plot([90.0, 111.8], [26.0, 26.0], color="#cbd5e1", lw=1.2, zorder=2)
+    f_blue = [91.5, 93.2, 95.0, 96.4, 98.1]
+    f_red = [104.2, 106.0, 107.8, 109.6]
+    ax.scatter(f_blue, [26.0] * len(f_blue), s=38, c=BLUE, zorder=4)
+    ax.scatter(f_red, [26.0] * len(f_red), s=38, c=RED, zorder=4)
+    ax.plot([101.2, 101.2], [22.0, 30.8], color=TEAL, lw=1.6, ls="--", zorder=5)
+    ax.text(101.2, 31.8, r"min conductance $\phi(S,T)$", ha="center", va="center", fontsize=6.8, weight="bold", color=TEAL)
+    ax.text(94.8, 22.7, r"$S$", ha="center", va="center", fontsize=7.4, weight="bold", color=BLUE)
+    ax.text(107.0, 22.7, r"$T$", ha="center", va="center", fontsize=7.4, weight="bold", color=RED)
+    ax.text(100.9, 19.6, r"$L_{\mathrm{sym}} = I - D^{-1/2} W D^{-1/2}$, sweep $v_1, v_2$",
+            ha="center", va="center", fontsize=6.5, color=MUTED)
+    # 3-condition verification box
+    ax.add_patch(FancyBboxPatch((89.2, 3.6), 23.4, 13.8, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc=TEAL_BG, ec=TEAL, lw=0.85, zorder=2))
+    ax.text(100.9, 14.9, "GT-Free Firing Gate (ALL 3)", ha="center", va="center", fontsize=7.1, weight="bold", color=TEAL)
+    ax.text(100.9, 9.0,
+            r"1) $\max \theta_{\mathrm{loop}} \geq 140^\circ$" + "\n"
+            + r"2) $\mathrm{med}_{\mathrm{cross}}(d_{\mathrm{ang}}) \geq 20^\circ$" + "\n"
+            + r"3) $\Delta_{\mathrm{ang}} = \mathrm{med}_{\mathrm{cross}} - \mathrm{med}_{\mathrm{intra}} \geq 15^\circ$",
+            ha="center", va="center", fontsize=6.6, color=INK, linespacing=1.42)
+
+    # --- Panel 5: Sub-Model Repair & Collapse Guard ---
+    p5x, p5w = 116.8, 22.6
+    panel(p5x, 2.0, p5w, 36.2, "5", "Repair & Collapse", fc="#ffffff", ec=SLATE)
+    ax.add_patch(FancyBboxPatch((118.2, 20.6), 19.8, 11.8, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc=BLUE_BG, ec=BLUE, lw=0.9, zorder=2))
+    ax.text(128.1, 29.8, "Fold Repair", ha="center", va="center", fontsize=7.4, weight="bold", color=BLUE)
+    ax.text(128.1, 24.7, r"Split-BA ($S$, $T$ disjoint)" + "\n" + r"or Blacklist ($K{=}\mathrm{all}$)" + "\n" + "cross-cut edges + re-BA",
+            ha="center", va="center", fontsize=6.5, color=INK, linespacing=1.32)
+    ax.add_patch(FancyBboxPatch((118.2, 3.6), 19.8, 14.6, boxstyle="round,pad=0.2,rounding_size=0.7",
+                                fc=RED_BG, ec="#ef4444", lw=0.9, zorder=2))
+    ax.text(128.1, 15.6, "BA-Stats Collapse", ha="center", va="center", fontsize=7.4, weight="bold", color=RED)
+    ax.text(128.1, 9.2, r"$\rho_{\mathrm{ds}} < 0.40$ or $s_{\max} < 200$" + "\n"
+            + r"or ($\rho_{\mathrm{ds}} < 0.50 \wedge \mathrm{sh}_{\max} < 0.15$)" + "\n"
+            + r"$\Rightarrow$ fallback to DA3",
+            ha="center", va="center", fontsize=6.35, color=INK, linespacing=1.38)
+
+    # Connecting arrows between panels
+    for x0, x1 in ((p1x + p1w + 0.2, p2x - 0.2),
+                   (p2x + p2w + 0.2, p3x - 0.2),
+                   (p3x + p3w + 0.2, p4x - 0.2),
+                   (p4x + p4w + 0.2, p5x - 0.2)):
+        arrow(x0, 20.5, x1, 20.5)
+
+    save(fig, "fig_fold_method")
+
+
 # ---------------------------------------------------------------------------- results
 def load_e09() -> dict | None:
     p = REPO / "benchmarks" / "routing_study" / "e09_routing_study.json"
@@ -556,8 +741,238 @@ def table_e15() -> None:
     print("saved table_e15.tex")
 
 
+def _load_json_opt(rel: str) -> dict | None:
+    p = REPO / rel
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def table_fold_constants() -> None:
+    """Complete table of all 13 fold-detector constants + 4 BA-collapse constants from E23 JSON."""
+    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    if not e23:
+        return
+    fc = e23["fold_detector_constants"]
+    cc = e23["collapse_criterion"]
+    rows_fold = [
+        (r"$L_{\max}$", r"\texttt{max\_loop\_len}", f"{fc['max_loop_len']}", "Maximum cycle length for rotation loop closure", "IMC25 in-sample"),
+        (r"$M_{4}$", r"\texttt{max\_l4\_cycles}", f"{fc['max_l4_cycles']:,}".replace(",", "{,}"), "Sampled 4-cycle budget (all $L{=}3$ exact)", "IMC25 in-sample"),
+        (r"$n_{\min}^{\mathrm{2v}}$", r"\texttt{min\_inliers\_two\_view}", f"{fc['min_inliers_two_view']}", "Minimum two-view inliers to compute $R^E_{ij}$", "IMC25 in-sample"),
+        (r"$e_{\mathrm{px}}$", r"\texttt{reproj\_inlier\_px}", f"{fc['reproj_inlier_px']:.1f}\\,px", "Shared 3D point reprojection threshold for $w^{\\mathrm{good}}_{ij}$", "IMC25 in-sample"),
+        (r"$\theta_{\mathrm{loop}}^{\star}$", r"\texttt{min\_loop\_res\_deg}", f"{fc['min_loop_res_deg']:.1f}$^\\circ$", "Minimum max loop residual to arm detector", "IMC25 in-sample"),
+        (r"$\theta_{\mathrm{cross}}^{\star}$", r"\texttt{min\_cross\_ang\_deg}", f"{fc['min_cross_ang_deg']:.1f}$^\\circ$", "Minimum cross-cut median BA-vs-$E$ angle", "IMC25 in-sample"),
+        (r"$\Delta_{\mathrm{ang}}^{\star}$", r"\texttt{min\_ang\_gap\_deg}", f"{fc['min_ang_gap_deg']:.1f}$^\\circ$", "Minimum cross-minus-intra angular gap", "IMC25 in-sample"),
+        (r"$\sigma_{\mathrm{ang}}$", r"\texttt{ang\_decay\_deg}", f"{fc['ang_decay_deg']:.1f}$^\\circ$", "Exponential angular decay scale in $W_{ij}$", "IMC25 in-sample"),
+        (r"$\gamma_{\mathrm{unk}}$", r"\texttt{unknown\_e\_factor}", f"{fc['unknown_e_factor']:.2f}", "Fallback weight factor when two-view $E$ unavailable", "IMC25 in-sample"),
+        (r"$\theta_{\mathrm{bad}}$", r"\texttt{bad\_edge\_ang\_deg}", f"{fc['bad_edge_ang_deg']:.1f}$^\\circ$", "Per-edge BA-vs-$E$ contradiction threshold", "IMC25 in-sample"),
+        (r"$f_{\mathrm{bad}}$", r"\texttt{bad\_edge\_loop\_frac}", f"{fc['bad_edge_loop_frac']:.2f}", "Bad-loop vote fraction threshold per edge", "IMC25 in-sample"),
+        (r"$\theta_{\mathrm{bad,lp}}$", r"\texttt{bad\_edge\_loop\_ang\_deg}", f"{fc['bad_edge_loop_ang_deg']:.1f}$^\\circ$", "Minimum BA-vs-$E$ angle paired with $f_{\\mathrm{bad}}$", "IMC25 in-sample"),
+        (r"$n_{\min}^{\mathrm{part}}$", r"\texttt{min\_partition\_size}", f"{fc['min_partition_size']}", "Lower bound on each half ($\\max(n_{\\min}^{\\mathrm{part}},\\lfloor N/6\\rfloor)$)", "IMC25 in-sample"),
+    ]
+    rows_coll = [
+        (r"$\rho_{\mathrm{ds}}^{\star}$", r"\texttt{min\_dataset\_reg\_ratio}", f"{cc['min_dataset_reg_ratio']:.2f}", "Dataset BA registration ratio collapse floor", "Pre-reg.\\ E23/E24"),
+        (r"$s_{\max}^{\star}$", r"\texttt{min\_largest\_model\_sparse\_pts}", f"{cc['min_largest_model_sparse_pts']}", "Largest BA sub-model sparse point floor", "Pre-reg.\\ E23/E24"),
+        (r"$\rho_{\mathrm{part}}$", r"\texttt{partial\_reg\_ratio\_ceil}", f"{cc['partial_reg_ratio_ceil']:.2f}", "Partial registration ceiling paired with $\\mathrm{sh}_{\\max}$", "Pre-reg.\\ E23/E24"),
+        (r"$\mathrm{sh}_{\max}^{\star}$", r"\texttt{min\_largest\_model\_share\_when\_partial}", f"{cc['min_largest_model_share_when_partial']:.2f}", "Largest sub-model image-share floor when $\\rho_{\\mathrm{ds}}<0.50$", "Pre-reg.\\ E23/E24"),
+    ]
+    lines = [
+        r"\begin{tabular}{llrlc}",
+        r"\toprule",
+        r"Sym. & Config Key (\texttt{diagnostics/fold.py}) & Value & Role & Provenance \\",
+        r"\midrule",
+        r"\multicolumn{5}{l}{\textit{Fold detector constants (13 parameters, zero GT at inference)}} \\",
+    ]
+    for sym, key, val, role, prov in rows_fold:
+        lines.append(f"{sym} & {key} & {val} & {role} & {prov} \\\\")
+    lines.append(r"\midrule")
+    lines.append(r"\multicolumn{5}{l}{\textit{Dataset-level BA-statistics collapse trigger (4 parameters, zero GT)}} \\")
+    for sym, key, val, role, prov in rows_coll:
+        lines.append(f"{sym} & {key} & {val} & {role} & {prov} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    (TAB / "table_fold_constants.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_fold_constants.tex")
+
+
+def table_macro_main(e09: dict) -> None:
+    """Claim-first main table: macro means + Delta + exact sign-test p across IMC25, ETH3D E21, External E24."""
+    e10 = _load_json_opt("benchmarks/routing_study/e10_external_baselines.json")
+    e21 = _load_json_opt("benchmarks/routing_study/e21_eth3d_ood.json")
+    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    e24 = _load_json_opt("benchmarks/routing_study/e24_external_validation.json")
+    if not (e21 and e23 and e24):
+        return
+    m09 = e09["macro_imc25"]
+    m23_i = e23["summary_imc25_13"]["macros"]
+    st23_if = e23["summary_imc25_13"]["sign_test_fold_guard_vs_v2"]
+    st23_ic = e23["summary_imc25_13"]["sign_test_collapse_router_vs_v2"]
+    m21 = e21["macro_imc25"]
+    m23_e = e23["summary_eth3d_3"]["macros"]
+    st23_ef = e23["summary_eth3d_3"]["sign_test_fold_guard_vs_v2"]
+    m24 = e24["macro_imc25"]
+    st24_v1 = e24["sign_tests"]["fg_collapse_vs_unpruned_ba"]
+    st24_sift = e24["sign_tests"]["fg_collapse_vs_sift"]
+    st24_pi = e24["sign_tests"]["pi3_part_vs_unpart"]
+    gl_imc = e10["macros"]["glomap_partitioned_clean"]["macro_all_with_null_as_zero"] if e10 else None
+
+    lines = [
+        r"\begin{tabular}{llrrrrr}",
+        r"\toprule",
+        r"Benchmark (Sets / Imgs) & Pipeline / Method & Macro IMC25 & $\Delta$ vs.\ Ref. & Ref. & W/L/T & Sign $p$ \\",
+        r"\midrule",
+        # --- IMC25 ---
+        rf"\multirow{{7}}{{*}}{{IMC25 (13 / 1{{,}}945)}} & V0 COLMAP SIFT & {m09['V0_colmap_sift']:.2f} & {m09['V0_colmap_sift']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        rf" & V1 Unpruned ALIKED+LG BA & {m09['V1_unpruned_ba']:.2f} & {m09['V1_unpruned_ba']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        rf" & V2 Clean BA (pruned, $t=1$) & {m09['V2_clean_ba']:.2f} & +0.00 & V2 & -- & -- \\",
+        rf" & V4 Partition + DA3 / GLOMAP part. & {m09['V4_always_fm']:.2f} / {gl_imc:.2f} & {m09['V4_always_fm']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        rf" & V5 Per-Cluster Router & {m09['V5_router']:.2f} & {m09['V5_router']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        rf" & V2 + Fold Guard ($K=\mathrm{{all}}$) & {m23_i['V2_fold_guarded_clean_ba']:.2f} & {st23_if['delta_mean']:+.2f} & V2 & {st23_if['n_improved']}/{st23_if['n_hurt']}/{st23_if['n_tied']} & {st23_if['exact_sign_test_p_two_sided']:.2f} \\",
+        rf" & \textbf{{V5 + Fold Guard + Collapse (E23)}} & \textbf{{{m23_i['V5_fold_guarded_collapse_router']:.2f}}} & \textbf{{{st23_ic['delta_mean']:+.2f}}} & V2 & {st23_ic['n_improved']}/{st23_ic['n_hurt']}/{st23_ic['n_tied']} & {st23_ic['exact_sign_test_p_two_sided']:.2f} \\",
+        r"\midrule",
+        # --- ETH3D OOD E21/E23 ---
+        rf"\multirow{{6}}{{*}}{{ETH3D OOD (3 / 294)}} & V0 COLMAP SIFT & {m21['V0_colmap_sift']:.2f} & {m21['V0_colmap_sift']-m21['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        rf" & \textbf{{V1 Unpruned ALIKED+LG BA}} & \textbf{{{m21['V1_unpruned_ba']:.2f}}} & \textbf{{{m21['V1_unpruned_ba']-m21['V2_clean_ba']:+.2f}}} & V2 & -- & -- \\",
+        rf" & V2 Clean BA (pruned) & {m21['V2_clean_ba']:.2f} & +0.00 & V2 & -- & -- \\",
+        rf" & V5 Router (trails SIFT \& V1) & {m21['V5_router']:.2f} & {m21['V5_router']-m21['V0_colmap_sift']:+.2f} & V0 & -- & -- \\",
+        rf" & V3 $\to$ V4 Partition + DA3 & {m21['V3_naive_da3']:.2f} $\to$ {m21['V4_partition_da3']:.2f} & {m21['V4_partition_da3']-m21['V3_naive_da3']:+.2f} & V3 & 3/0/0 & 0.25 \\",
+        rf" & V5 + Fold Guard + Collapse (E23, \textit{{rej.}}) & {m23_e['V5_fold_guarded_collapse_router']:.2f} & {st23_ef['delta_mean']:+.2f} & V2 & {st23_ef['n_improved']}/{st23_ef['n_hurt']}/{st23_ef['n_tied']} & {st23_ef['exact_sign_test_p_two_sided']:.2f} \\",
+        r"\midrule",
+        # --- Pre-Registered External E24 ---
+        rf"\multirow{{7}}{{*}}{{External E24 (5 / 464)}} & V0 COLMAP SIFT & {m24['V0_colmap_sift']:.2f} & {m24['V0_colmap_sift']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
+        rf" & V1 Unpruned ALIKED+LG BA & {m24['V1_unpruned_ba']:.2f} & +0.00 & V1 & -- & -- \\",
+        rf" & V2 Clean BA / Fold-Guarded / Coll.\ (\textit{{rej.}}) & {m24['V5_fold_guarded_collapse']:.2f} & {st24_v1['delta_mean']:+.2f} & V1 & {st24_v1['n_improved']}/{st24_v1['n_hurt']}/{st24_v1['n_tied']} & {st24_v1['exact_sign_test_p_two_sided']:.3f} \\",
+        rf" & V5 Per-Cluster Router & {m24['V5_router']:.2f} & {m24['V5_router']-m24['V2_clean_ba']:+.2f} & V2 & 0/1/4 & 1.00 \\",
+        rf" & GLOMAP 1.2.0 (clean / partitioned) & {m24['GLOMAP_clean']:.2f} / {m24['GLOMAP_partitioned']:.2f} & {m24['GLOMAP_partitioned']-m24['GLOMAP_clean']:+.2f} & GL & 0/5/0 & 0.0625 \\",
+        rf" & V4 Partition + DA3 & {m24['V4_partition_da3']:.2f} & {m24['V4_partition_da3']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
+        rf" & \textbf{{$\pi^3$ unpart.\ $\to$ partitioned}} & {m24['Pi3_unpartitioned']:.2f}$^*$ $\to$ \textbf{{{m24['Pi3_partitioned']:.2f}}} & \textbf{{{st24_pi['delta_mean']:+.2f}}} & $\pi^3$ & {st24_pi['n_improved']}/{st24_pi['n_hurt']}/{st24_pi['n_tied']} & {st24_pi['exact_sign_test_p_two_sided']:.4f} \\",
+        r"\midrule",
+        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 Fold-Guarded + Collapse vs.\ V0 SIFT: {st24_sift['delta_mean']:+.2f} (5/0/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$$\pi^3$ unpartitioned OOM on 1/5 set (scored 0.00). Per-collection rows in Appendix~A.}} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (TAB / "table_macro_main.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_macro_main.tex")
+
+
+def table_fold_summary() -> None:
+    """Aggregate fold-detection & repair table across all 21 collections (IMC25 + E21 + E24)."""
+    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    e24 = _load_json_opt("benchmarks/routing_study/e24_external_validation.json")
+    fr = _load_json_opt("benchmarks/routing_study/fold_repair.json")
+    if not (e23 and e24 and fr):
+        return
+    d_imc = e23["summary_imc25_13"]["sign_test_fold_guard_vs_v2"]["delta_mean"]
+    d_eth = e23["summary_eth3d_3"]["sign_test_fold_guard_vs_v2"]["delta_mean"]
+    lines = [
+        r"\begin{tabular}{lrrrrrr}",
+        r"\toprule",
+        r"Split & Sets & GT & Det. & FP & Coll.\ FP & $\Delta$ V2 \\",
+        r"\midrule",
+        rf"IMC25 (calib.) & 13 & 2 & 2 & 0/11 & 0/12 & {d_imc:+.2f} \\",
+        rf"ETH3D E21 (0-shot) & 3 & 1 & 1 & 0/2 & 0/3 & {d_eth:+.2f} \\",
+        r"Ext.\ E24 (pre-reg.) & 5 & 0 & 0 & 0/5 & 0/5 & +0.00 \\",
+        r"\midrule",
+        r"\textbf{Total (4 datasets)} & \textbf{21} & \textbf{3} & \textbf{3} & \textbf{0/18} & \textbf{0/20} & \textbf{3/3, 0 FP} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (TAB / "table_fold_summary.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_fold_summary.tex")
+
+
+def table_e21_ood() -> None:
+    """Appendix A per-collection E21 ETH3D table (with accurate per-row bolding)."""
+    e21 = _load_json_opt("benchmarks/routing_study/e21_eth3d_ood.json")
+    if not e21:
+        return
+    order = [
+        ("eth3d_doppelganger_relief", r"\texttt{doppelganger\_relief}"),
+        ("eth3d_architecture_courtyard", r"\texttt{architecture\_courtyard}"),
+        ("eth3d_indoor_outdoor_4scene", r"\texttt{indoor\_outdoor\_4scene}"),
+    ]
+    lines = [
+        r"\begin{tabular}{lrrrrrrrr}",
+        r"\toprule",
+        r"ETH3D Collection & $N$ & Pur. & OOD & V0 SIFT & V1 Unpr. & V2 Clean & V3$\to$V4 DA3 & V5 Router \\",
+        r"\midrule",
+    ]
+    for cid, lbl in order:
+        rec = e21["per_collection"][cid]
+        v = rec["variants"]
+        s = {k: float(v[k]["imc25"]) for k in ("V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_partition_da3", "V5_router")}
+        best = max(s["V0_colmap_sift"], s["V1_unpruned_ba"], s["V2_clean_ba"], s["V4_partition_da3"], s["V5_router"])
+        def _c(val: float) -> str:
+            t = f"{val:.1f}"
+            return rf"\textbf{{{t}}}" if abs(val - best) < 1e-6 else t
+        pur = 100.0 * float(rec["partition"]["weighted_purity"])
+        n_img = int(rec["dump_stats"]["total_images"])
+        lines.append(
+            f"{lbl} & {n_img} & {pur:.1f}\\% & 12/12 & {_c(s['V0_colmap_sift'])} & {_c(s['V1_unpruned_ba'])} & "
+            f"{_c(s['V2_clean_ba'])} & {s['V3_naive_da3']:.1f}$\\to${_c(s['V4_partition_da3'])} & {_c(s['V5_router'])} \\\\"
+        )
+    m = e21["macro_imc25"]
+    best_m = max(m["V0_colmap_sift"], m["V1_unpruned_ba"], m["V2_clean_ba"], m["V4_partition_da3"], m["V5_router"])
+    def _cm(val: float) -> str:
+        t = f"{val:.2f}"
+        return rf"\textbf{{{t}}}" if abs(val - best_m) < 1e-6 else t
+    lines += [
+        r"\midrule",
+        rf"\textbf{{Macro (3 sets)}} & 294 & {100*e21['summary']['mean_weighted_purity']:.1f}\% & \textbf{{36/36}} & "
+        rf"{_cm(m['V0_colmap_sift'])} & {_cm(m['V1_unpruned_ba'])} & {_cm(m['V2_clean_ba'])} & "
+        rf"{m['V3_naive_da3']:.2f}$\to${_cm(m['V4_partition_da3'])} & {_cm(m['V5_router'])} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (TAB / "table_e21_ood.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e21_ood.tex")
+
+
+def table_e24_per_collection() -> None:
+    """Appendix A per-collection E24 pre-registered external validation table."""
+    e24 = _load_json_opt("benchmarks/routing_study/e24_external_validation.json")
+    if not e24:
+        return
+    short_e24 = {
+        "e24_tnt_vehicles_outdoor": r"\texttt{tnt\_vehicles\_outdoor}",
+        "e24_deepblending_mip360_indoor": r"\texttt{db\_mip360\_indoor}",
+        "e24_mip360_tabletop_interior": r"\texttt{mip360\_tabletop}",
+        "e24_mip360_botanical_foliage": r"\texttt{mip360\_botanical}",
+        "e24_eth3d_unused_laser_gt": r"\texttt{eth3d\_unused\_laser}",
+    }
+    lines = [
+        r"\begin{tabular}{lrrrrrrrrr}",
+        r"\toprule",
+        r"External Collection & $N$ & V0 SIFT & V1 Unpr. & V2/FG & V5 Rtr & GL cl/pt & V4 DA3 & $\pi^3$ unp$\to$part \\",
+        r"\midrule",
+    ]
+    for cid, lbl in short_e24.items():
+        rec = e24["per_collection"][cid]
+        v = rec["variants"]
+        n_img = int(rec["dump_stats"]["total_images"])
+        vals = {k: float(v[k]["imc25"]) for k in ("V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V5_router", "GLOMAP_clean", "GLOMAP_partitioned", "V4_partition_da3", "Pi3_unpartitioned", "Pi3_partitioned")}
+        best = max(vals["V0_colmap_sift"], vals["V1_unpruned_ba"], vals["V2_clean_ba"], vals["V5_router"], vals["V4_partition_da3"], vals["Pi3_partitioned"])
+        def _c(val: float) -> str:
+            t = f"{val:.1f}"
+            return rf"\textbf{{{t}}}" if abs(val - best) < 1e-6 else t
+        pi_u = "OOM$^*$" if v["Pi3_unpartitioned"].get("error") else f"{vals['Pi3_unpartitioned']:.1f}"
+        lines.append(
+            f"{lbl} & {n_img} & {_c(vals['V0_colmap_sift'])} & {_c(vals['V1_unpruned_ba'])} & {_c(vals['V2_clean_ba'])} & "
+            f"{_c(vals['V5_router'])} & {vals['GLOMAP_clean']:.1f}/{vals['GLOMAP_partitioned']:.1f} & "
+            f"{_c(vals['V4_partition_da3'])} & {pi_u}$\\to${_c(vals['Pi3_partitioned'])} \\\\"
+        )
+    m = e24["macro_imc25"]
+    lines += [
+        r"\midrule",
+        rf"\textbf{{Macro (5 sets)}} & 464 & {m['V0_colmap_sift']:.2f} & {m['V1_unpruned_ba']:.2f} & {m['V2_clean_ba']:.2f} & "
+        rf"{m['V5_router']:.2f} & {m['GLOMAP_clean']:.2f}/{m['GLOMAP_partitioned']:.2f} & "
+        rf"{m['V4_partition_da3']:.2f} & {m['Pi3_unpartitioned']:.2f}$^*\!\to$\textbf{{{m['Pi3_partitioned']:.2f}}} \\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (TAB / "table_e24_per_collection.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e24_per_collection.tex")
+
+
 def write_macros(e09: dict) -> None:
-    """LaTeX \\newcommand macros so prose numbers are generated, never typed."""
+    """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
     rt = e09["routing"]
     per = e09["per_dataset"]
@@ -575,17 +990,17 @@ def write_macros(e09: dict) -> None:
         if not r["variants"].get("V3_naive_da3", {}).get("error")
     ]
     naive_ran_mean = float(np.mean(naive_ran_scores)) if naive_ran_scores else 0.0
-    e10_p = REPO / "benchmarks" / "routing_study" / "e10_external_baselines.json"
+    e10 = _load_json_opt("benchmarks/routing_study/e10_external_baselines.json")
     e10_chunked = (
-        json.loads(e10_p.read_text(encoding="utf-8"))["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]
-        if e10_p.is_file() else 0.0
+        e10["macros"]["da3_chunked_unpartitioned"]["macro_all_with_null_as_zero"]
+        if e10 else 0.0
     )
     all_clusters = [c for r in per.values() for c in r.get("clusters", [])]
     n_r1 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 1.0)
     n_r0 = sum(1 for c in all_clusters if c["ba_reg_ratio"] == 0.0)
     n_rp = len(all_clusters) - n_r1 - n_r0
     v4b = mac.get("V4b_always_ba_partitioned", 0.0)
-    m = {
+    m: dict[str, object] = {
         "NumDatasets": e09["n_datasets"],
         "NumImages": f"{e09['n_images']:,}".replace(",", "{,}"),
         "MacroSift": f"{mac['V0_colmap_sift']:.2f}" if mac.get("V0_colmap_sift") is not None else "--",
@@ -616,7 +1031,14 @@ def write_macros(e09: dict) -> None:
         "MeanRegret": f"{rt['mean_regret_imc25']:.2f}",
         "MaxRegret": f"{rt['max_regret_imc25']:.2f}",
         "OracleDAShare": f"{100 * rt['oracle_da3_share']:.1f}",
+        "StairsCleanBA": f"{per['stairs']['variants']['V2_clean_ba']['imc25']:.2f}",
+        "StairsRouter": f"{per['stairs']['variants']['V5_router']['imc25']:.2f}",
     }
+    if e10:
+        m["MacroGlomapPart"] = f"{e10['macros']['glomap_partitioned_clean']['macro_all_with_null_as_zero']:.2f}"
+        m["MacroGlomapClean"] = f"{e10['macros']['glomap_clean']['macro_all_with_null_as_zero']:.2f}"
+        m["MacroGlomapUnpr"] = f"{e10['macros']['glomap_unpruned']['macro_all_with_null_as_zero']:.2f}"
+        m["MacroDAPadChunked"] = f"{e10['macros']['da3_pad_chunked_partitioned']['macro_all_with_null_as_zero']:.2f}"
     lodo = e09.get("router_lodo")
     if lodo:
         tbs = lodo["tie_break_sensitivity"]
@@ -626,18 +1048,161 @@ def write_macros(e09: dict) -> None:
         m["LodoTieUni"] = f"{tbs['uniform_tie_average']:.2f}"
         m["LodoTieMed"] = f"{tbs['median']:.2f}"
         m["LodoTieLarge"] = f"{tbs['largest']:.2f}"
-    e13_p = REPO / "benchmarks" / "routing_study" / "e13_three_backend_and_wins.json"
-    if e13_p.is_file():
-        e13 = json.loads(e13_p.read_text(encoding="utf-8"))
+    e12 = _load_json_opt("benchmarks/routing_study/e12_joint_candidate.json")
+    if e12:
+        m["JointCeiling"] = f"{e12['joint_oracle_macro_imc25']:.2f}"
+        m["JointCeilingDelta"] = f"{e12['joint_vs_clean_ba_delta_mean']:+.2f}"
+    e13 = _load_json_opt("benchmarks/routing_study/e13_three_backend_and_wins.json")
+    if e13:
         m["OracleThreeBackend"] = f"{e13['three_backend_oracle']['macro_imc25']:.2f}"
         m["PartVsNaiveDADelta"] = f"{e13['positive_contributions']['partition_unlocks_da3']['delta_mean']:+.2f}"
+        m["PartVsChunkedDADelta"] = f"{e13['positive_contributions']['partition_unlocks_da3_resource_matched']['delta_mean']:+.2f}"
         m["PartVsGlomapDelta"] = f"{e13['positive_contributions']['partition_unlocks_glomap']['delta_mean']:+.2f}"
         ts = e13.get("threshold_ablation", {}).get("tradeoff_summary", {}).get("0.30")
         if ts:
             m["ThreshRecoveryMean"] = f"{ts['overpruned_3set_mean_delta_vs_t045']:+.2f}"
             m["ThreshFbkDelta"] = f"{ts['fbk_vineyard_delta_vs_t045']:+.2f}"
+    e15 = _load_json_opt("benchmarks/routing_study/e15_cluster_merge.json")
+    if e15:
+        m["EOneFiveLodo"] = f"{e15['macros']['V_merge_lodo']:.2f}"
+        m["EOneFiveDelta"] = f"{e15['lodo_vs_v4b_delta_mean']:+.2f}"
+        m["EOneFiveRescuedDelta"] = f"{e15['fragmented_5_mean_delta_vs_v2_clean_ba']:+.2f}"
+    e16 = _load_json_opt("benchmarks/routing_study/e16_cross_model_merge.json")
+    if e16:
+        m["EOneSixInSample"] = f"{e16['macros']['E16_track_a_in_sample_sim3']:.2f}"
+        m["EOneSixLodo"] = f"{e16['macros']['E16_track_a_lodo_sim3']:.2f}"
+    pa = _load_json_opt("benchmarks/routing_study/pose_audit.json")
+    if pa:
+        dist = pa["clean_ba_median_deg_distribution"]
+        m["PoseMedMin"] = f"{dist['min']:.2f}"
+        m["PoseMed"] = f"{dist['median']:.2f}"
+        m["PoseMedMax"] = f"{dist['max']:.2f}"
+        ch = pa["clean_ba_models0"]["imc2023_theather_imc2024_church"]
+        am = pa["clean_ba_models0"]["amy_gardens"]
+        m["ChurchFoldN"] = ch["n_bad_images"]
+        m["ChurchTotalN"] = ch["n_common"]
+        m["ChurchMedDeg"] = f"{ch['median_deg']:.2f}"
+        m["ChurchFracFive"] = f"{100 * ch['frac_lt_5deg']:.1f}"
+        m["AmyFoldN"] = am["n_bad_images"]
+        m["AmyTotalN"] = am["n_common"]
+        m["AmyMedDeg"] = f"{am['median_deg']:.2f}"
+        m["AmyFracFive"] = f"{100 * am['frac_lt_5deg']:.1f}"
+    fa = _load_json_opt("benchmarks/routing_study/fold_audit.json")
+    if fa:
+        m["FoldDetectedImc"] = fa["n_folded_datasets_detected"]
+        m["AmyMaxLoop"] = f"{fa['per_dataset']['amy_gardens']['max_loop_residual_deg']:.1f}"
+        m["AmyAngGap"] = f"{fa['per_dataset']['amy_gardens']['spectral']['ang_gap_deg']:.1f}"
+        m["ChurchMaxLoop"] = f"{fa['per_dataset']['imc2023_theather_imc2024_church']['max_loop_residual_deg']:.1f}"
+        m["ChurchAngGap"] = f"{fa['per_dataset']['imc2023_theather_imc2024_church']['spectral']['ang_gap_deg']:.1f}"
+    fr = _load_json_opt("benchmarks/routing_study/fold_repair.json")
+    if fr:
+        am_r = fr["per_dataset"]["amy_gardens"]["repairs"]
+        ch_r = fr["per_dataset"]["imc2023_theather_imc2024_church"]["repairs"]
+        m["AmySplitMed"] = f"{am_r['split']['half_g']['gt_audit']['median_deg']:.2f}"
+        m["AmyBlMed"] = f"{am_r['blacklist_k_sweep'][0]['top_gt_audit']['median_deg']:.2f}"
+        m["AmySplitBad"] = am_r["split"]["max_n_bad_after"]
+        m["ChurchHalfGMed"] = f"{ch_r['split']['half_g']['gt_audit']['median_deg']:.2f}"
+        m["ChurchHalfBMed"] = f"{ch_r['split']['half_b']['gt_audit']['median_deg']:.2f}"
+        m["ChurchSplitBad"] = ch_r["split"]["max_n_bad_after"]
+    e21 = _load_json_opt("benchmarks/routing_study/e21_eth3d_ood.json")
+    if e21:
+        m21 = e21["macro_imc25"]
+        s21 = e21["summary"]
+        m["EtwOneSets"] = e21["dataset_source"]["n_collections"]
+        m["EtwOneImages"] = e21["dataset_source"]["total_images"]
+        m["EtwOneSift"] = f"{m21['V0_colmap_sift']:.2f}"
+        m["EtwOneUnpr"] = f"{m21['V1_unpruned_ba']:.2f}"
+        m["EtwOneClean"] = f"{m21['V2_clean_ba']:.2f}"
+        m["EtwOneNaiveDA"] = f"{m21['V3_naive_da3']:.2f}"
+        m["EtwOnePartDA"] = f"{m21['V4_partition_da3']:.2f}"
+        m["EtwOneRouter"] = f"{m21['V5_router']:.2f}"
+        m["EtwOnePrunerDelta"] = f"{s21['v2_minus_v1_pruner_transfer']:+.2f}"
+        m["EtwOnePartDADelta"] = f"{s21['v4_minus_v3_partition_unlocks_da3']:+.2f}"
+        m["EtwOneOodRej"] = s21["total_ood_outliers_rejected"]
+        m["EtwOneOodTot"] = s21["total_ood_outliers"]
+        m["EtwOnePurity"] = f"{100 * s21['mean_weighted_purity']:.1f}"
+        rel_f = e21["per_collection"]["eth3d_doppelganger_relief"]["e19_fold_detector_audit"]["models_checked"][0]
+        m["ReliefMaxLoop"] = f"{rel_f['max_loop_residual_deg']:.2f}"
+        m["ReliefFoldPred"] = rel_f["n_folded_pred"]
+        m["ReliefTotalN"] = rel_f["n_images"]
+    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    if e23:
+        si = e23["summary_imc25_13"]
+        se = e23["summary_eth3d_3"]
+        sa = e23["summary_all_16"]
+        m["EtwThreeImcFg"] = f"{si['macros']['V2_fold_guarded_clean_ba']:.2f}"
+        m["EtwThreeImcFgDelta"] = f"{si['sign_test_fold_guard_vs_v2']['delta_mean']:+.2f}"
+        m["EtwThreeImcFgP"] = f"{si['sign_test_fold_guard_vs_v2']['exact_sign_test_p_two_sided']:.2f}"
+        m["EtwThreeImcColl"] = f"{si['macros']['V5_fold_guarded_collapse_router']:.2f}"
+        m["EtwThreeImcCollDelta"] = f"{si['sign_test_collapse_router_vs_v2']['delta_mean']:+.2f}"
+        m["EtwThreeImcCollP"] = f"{si['sign_test_collapse_router_vs_v2']['exact_sign_test_p_two_sided']:.2f}"
+        m["EtwThreeEthFg"] = f"{se['macros']['V2_fold_guarded_clean_ba']:.2f}"
+        m["EtwThreeEthFgDelta"] = f"{se['sign_test_fold_guard_vs_v2']['delta_mean']:+.2f}"
+        m["EtwThreeEthFgP"] = f"{se['sign_test_fold_guard_vs_v2']['exact_sign_test_p_two_sided']:.2f}"
+        m["EtwThreeAllBase"] = f"{sa['macros']['V2_clean_ba']:.2f}"
+        m["EtwThreeAllFg"] = f"{sa['macros']['V2_fold_guarded_clean_ba']:.2f}"
+        m["EtwThreeAllColl"] = f"{sa['macros']['V5_fold_guarded_collapse_router']:.2f}"
+        m["EtwThreeAllCollDelta"] = f"{sa['sign_test_collapse_router_vs_v2']['delta_mean']:+.2f}"
+        m["EtwThreeAllCollP"] = f"{sa['sign_test_collapse_router_vs_v2']['exact_sign_test_p_two_sided']:.3f}"
+        rel23 = e23["per_collection_eth3d"]["eth3d_doppelganger_relief"]
+        m["ReliefImcBefore"] = f"{rel23['v2_clean_ba_imc25']:.2f}"
+        m["ReliefImcAfter"] = f"{rel23['v2_fold_guarded_imc25']:.2f}"
+        m["ReliefImcDelta"] = f"{rel23['delta_fold_guard_vs_v2']:+.2f}"
+        m["ReliefEdgesRem"] = rel23["n_cross_cut_edges_removed"]
+        m["AmyImcBefore"] = f"{e23['per_dataset_imc25']['amy_gardens']['v2_clean_ba_imc25']:.2f}"
+        m["AmyImcAfter"] = f"{e23['per_dataset_imc25']['amy_gardens']['v2_fold_guarded_imc25']:.2f}"
+        m["ChurchImcBefore"] = f"{e23['per_dataset_imc25']['imc2023_theather_imc2024_church']['v2_clean_ba_imc25']:.2f}"
+        m["ChurchImcAfter"] = f"{e23['per_dataset_imc25']['imc2023_theather_imc2024_church']['v2_fold_guarded_imc25']:.2f}"
+        st23 = e23["per_dataset_imc25"]["stairs"]["ba_collapse_stats_before"]
+        m["StairsRegRatio"] = f"{st23['dataset_ba_reg_ratio']:.3f}"
+        m["StairsShareMax"] = f"{st23['largest_model_share']:.3f}"
+        m["StairsSparsePts"] = st23["largest_model_sparse_pts"]
+    e24 = _load_json_opt("benchmarks/routing_study/e24_external_validation.json")
+    if e24:
+        m24 = e24["macro_imc25"]
+        s24 = e24["summary"]
+        st24 = e24["sign_tests"]
+        m["EtwFourSets"] = s24["n_collections"]
+        m["EtwFourImages"] = s24["total_images"]
+        m["EtwFourSift"] = f"{m24['V0_colmap_sift']:.2f}"
+        m["EtwFourUnpr"] = f"{m24['V1_unpruned_ba']:.2f}"
+        m["EtwFourClean"] = f"{m24['V2_clean_ba']:.2f}"
+        m["EtwFourRouter"] = f"{m24['V5_router']:.2f}"
+        m["EtwFourGlomapClean"] = f"{m24['GLOMAP_clean']:.2f}"
+        m["EtwFourGlomapPart"] = f"{m24['GLOMAP_partitioned']:.2f}"
+        m["EtwFourPartDA"] = f"{m24['V4_partition_da3']:.2f}"
+        m["EtwFourPiUnpart"] = f"{m24['Pi3_unpartitioned']:.2f}"
+        m["EtwFourPiPart"] = f"{m24['Pi3_partitioned']:.2f}"
+        m["EtwFourPiDelta"] = f"{st24['pi3_part_vs_unpart']['delta_mean']:+.2f}"
+        m["EtwFourPiVsDA"] = f"{st24['pi3_part_vs_da3_part']['delta_mean']:+.2f}"
+        m["EtwFourFgVsSift"] = f"{st24['fg_collapse_vs_sift']['delta_mean']:+.2f}"
+        m["EtwFourFgVsUnpr"] = f"{st24['fg_collapse_vs_unpruned_ba']['delta_mean']:+.2f}"
+        m["EtwFourFgVsUnprP"] = f"{st24['fg_collapse_vs_unpruned_ba']['exact_sign_test_p_two_sided']:.3f}"
+        m["EtwFourOodRej"] = s24["total_ood_outliers_rejected"]
+        m["EtwFourOodTot"] = s24["total_ood_outliers"]
+        m["NumExternalSets"] = int((e21["dataset_source"]["n_collections"] if e21 else 0) + s24["n_collections"])
+        m["NumTotalSets"] = int(e09["n_datasets"] + m["NumExternalSets"])
+        m["NumTotalImages"] = f"{e09['n_images'] + (e21['dataset_source']['total_images'] if e21 else 0) + s24['total_images']:,}".replace(",", "{,}")
+    e18 = _load_json_opt("benchmarks/routing_study/e17_gsplat_ablation.json")
+    if e18:
+        m["EOneEightAzero"] = f"{e18['macros']['mean_A0_psnr_db']:.2f}"
+        m["EOneEightAfour"] = f"{e18['macros']['mean_A4_psnr_db']:.2f}"
+        m["EOneEightAfourLPIPS"] = f"{e18['macros']['mean_A4_lpips']:.4f}"
+        m["EOneEightDeltaAfour"] = f"{e18['paired_bootstrap']['A4_minus_A0_fountain_baalshamin']['delta_mean_db']:+.2f}"
+        m["EOneEightDeltaAthree"] = f"{e18['paired_bootstrap']['A3_minus_A0_fountain_baalshamin']['delta_mean_db']:+.2f}"
+        a3_f = e18["scenes"]["fountain"]["A3"]["psnr_mean"]
+        a3_b = e18["scenes"]["baalshamin"]["A3"]["psnr_mean"]
+        m["EOneEightAthree"] = f"{0.5 * (a3_f + a3_b):.2f}"
+    e20 = _load_json_opt("benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json")
+    if e20:
+        hw = e20["expanded_scenes_ba_undist"]["heritage_wall_43"]["summary"]
+        ch20 = e20["expanded_scenes_ba_undist"]["church_repaired_g25"]["summary"]
+        m["EtwZeroHeritagePSNR"] = f"{hw['psnr_mean_db']:.2f}"
+        m["EtwZeroHeritageLPIPS"] = f"{hw['lpips_mean']:.3f}"
+        m["EtwZeroChurchPSNR"] = f"{ch20['psnr_mean_db']:.2f}"
+        m["EtwZeroAzeroStd"] = f"{e20['a0_pose_sampling_summary']['std_psnr_db']:.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
-    print("saved macros.tex")
+    print(f"saved macros.tex ({len(m)} macros)")
 
 
 def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> None:
@@ -721,9 +1286,10 @@ def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> 
 
 def main() -> None:
     fig_method()
+    fig_fold_method()
     e09 = load_e09()
     if e09 is None or e09.get("n_datasets", 0) < 2:
-        print("E09 results not ready; only method figure generated.")
+        print("E09 results not ready; only method figures generated.")
         return
     fig_main(e09)
     fig_sweep(e09)
@@ -736,6 +1302,11 @@ def main() -> None:
     table_joint()
     table_e13()
     table_e15()
+    table_fold_constants()
+    table_macro_main(e09)
+    table_fold_summary()
+    table_e21_ood()
+    table_e24_per_collection()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

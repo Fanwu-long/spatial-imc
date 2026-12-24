@@ -1,24 +1,2 @@
-We ran each configuration five times on two collections (Table~\ref{tab:variance}). With eight threads COLMAP's
-incremental mapper is non-deterministic: on \texttt{ETs} the same pruned database produced IMC25 scores between
-59.46 and 63.16 (std 1.66). With one thread and a fixed seed all five runs were identical on both collections. The
-regression of Clean BA on \texttt{haiper} ($-3.08$) is therefore a deterministic effect of over-pruning (163 edges
-removed), not noise. All BA numbers in this report use one thread.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{lrrr}
-\toprule
-Collection & Unpruned & 8 threads (n=5) & 1 thread (n=5)\\
-\midrule
-ETs & 59.46 & $60.57\pm1.66$ & $63.16\pm0.00$\\
-haiper & 60.82 & $57.74\pm0.00$ & $57.74\pm0.00$\\
-\bottomrule
-\end{tabular}
-\caption{Clean BA determinism audit (IMC25).}
-\label{tab:variance}
-\end{table}
-
-\paragraph{Legacy v1 3DGS record.} An earlier 3-view pilot (\texttt{e08b\_gsplat\_showcase.json} top-level fields)
-measured \texttt{fountain} $+4.62$\,dB, \texttt{church} $+1.50$\,dB, and \texttt{baalshamin} $-0.84$\,dB
-(mean $12.96$ vs.\ $11.20$\,dB) and is retained strictly as read-only historical archive; the canonical v2
-equal-budget run is reported in Section~6.
+\paragraph{Single-thread BA determinism ($n=5$).}
+With 8 threads, COLMAP incremental BA varies by $\pm 1.66$ IMC25 points on \texttt{ETs} (59.46--63.16), whereas $t=1$ with seed 42 is bit-identical across all 5 repeats on both \texttt{ETs} ($63.16\pm0.00$) and \texttt{haiper} ($57.74\pm0.00$; confirming the $-3.08$ regression vs.\ unpruned 60.82 is deterministic over-pruning of 163 edges). All BA numbers in this paper use $t=1$.

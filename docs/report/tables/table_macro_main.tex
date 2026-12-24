@@ -1,0 +1,30 @@
+\begin{tabular}{llrrrrr}
+\toprule
+Benchmark (Sets / Imgs) & Pipeline / Method & Macro IMC25 & $\Delta$ vs.\ Ref. & Ref. & W/L/T & Sign $p$ \\
+\midrule
+\multirow{7}{*}{IMC25 (13 / 1{,}945)} & V0 COLMAP SIFT & 51.55 & -7.86 & V2 & -- & -- \\
+ & V1 Unpruned ALIKED+LG BA & 57.94 & -1.47 & V2 & -- & -- \\
+ & V2 Clean BA (pruned, $t=1$) & 59.41 & +0.00 & V2 & -- & -- \\
+ & V4 Partition + DA3 / GLOMAP part. & 23.06 / 44.18 & -36.35 & V2 & -- & -- \\
+ & V5 Per-Cluster Router & 58.47 & -0.94 & V2 & -- & -- \\
+ & V2 + Fold Guard ($K=\mathrm{all}$) & 60.40 & +0.99 & V2 & 2/0/11 & 0.50 \\
+ & \textbf{V5 + Fold Guard + Collapse (E23)} & \textbf{61.16} & \textbf{+1.75} & V2 & 3/0/10 & 0.25 \\
+\midrule
+\multirow{6}{*}{ETH3D OOD (3 / 294)} & V0 COLMAP SIFT & 71.48 & +1.30 & V2 & -- & -- \\
+ & \textbf{V1 Unpruned ALIKED+LG BA} & \textbf{74.96} & \textbf{+4.78} & V2 & -- & -- \\
+ & V2 Clean BA (pruned) & 70.18 & +0.00 & V2 & -- & -- \\
+ & V5 Router (trails SIFT \& V1) & 70.46 & -1.02 & V0 & -- & -- \\
+ & V3 $\to$ V4 Partition + DA3 & 24.86 $\to$ 55.19 & +30.33 & V3 & 3/0/0 & 0.25 \\
+ & V5 + Fold Guard + Collapse (E23, \textit{rej.}) & 69.90 & -0.28 & V2 & 0/1/2 & 1.00 \\
+\midrule
+\multirow{7}{*}{External E24 (5 / 464)} & V0 COLMAP SIFT & 59.77 & -19.29 & V1 & -- & -- \\
+ & V1 Unpruned ALIKED+LG BA & 79.06 & +0.00 & V1 & -- & -- \\
+ & V2 Clean BA / Fold-Guarded / Coll.\ (\textit{rej.}) & 76.33 & -2.72 & V1 & 0/4/1 & 0.125 \\
+ & V5 Per-Cluster Router & 74.16 & -2.17 & V2 & 0/1/4 & 1.00 \\
+ & GLOMAP 1.2.0 (clean / partitioned) & 28.22 / 9.86 & -18.36 & GL & 0/5/0 & 0.0625 \\
+ & V4 Partition + DA3 & 70.92 & -8.14 & V1 & -- & -- \\
+ & \textbf{$\pi^3$ unpart.\ $\to$ partitioned} & 26.41$^*$ $\to$ \textbf{81.16} & \textbf{+54.75} & $\pi^3$ & 5/0/0 & 0.0625 \\
+\midrule
+\multicolumn{7}{l}{\scriptsize E24 Fold-Guarded + Collapse vs.\ V0 SIFT: +16.56 (5/0/0, $p=0.0625$). $^*$$\pi^3$ unpartitioned OOM on 1/5 set (scored 0.00). Per-collection rows in Appendix~A.} \\
+\bottomrule
+\end{tabular}

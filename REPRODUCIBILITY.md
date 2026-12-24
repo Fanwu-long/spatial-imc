@@ -76,7 +76,7 @@ python scripts/run_routing_study.py --work-dir /data/runs/e09 --ba-threads 1 --m
 # 2. Regenerate every figure (.pdf/.png), LaTeX table (table_main.tex), and macro (macros.tex)
 python scripts/make_report_figures.py
 
-# 3. Compile the 6-page LaTeX technical report (run twice for references)
+# 3. Compile the 8-page CVPR-style LaTeX report (run twice for references)
 cd docs/report
 pdflatex -interaction=nonstopmode spatial_imc_report.tex
 pdflatex -interaction=nonstopmode spatial_imc_report.tex

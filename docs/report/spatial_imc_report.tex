@@ -1,211 +1,240 @@
-\documentclass[10pt,twocolumn]{article}
-\usepackage[a4paper,margin=0.63in,columnsep=0.25in]{geometry}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage{times}
+\usepackage[letterpaper,textwidth=6.9in,textheight=9.05in,columnsep=0.30in,top=0.88in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{caption}
-\usepackage{subcaption}
 \usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
-\setlist{nosep,leftmargin=1.2em}
-\captionsetup{font=small,labelfont=bf}
+
+% CVPR-style section headings and compact float spacing
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-10pt \@plus -2pt \@minus -2pt}{4pt \@plus 1pt}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-7pt \@plus -2pt \@minus -1pt}{3pt \@plus 1pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-5pt \@plus -1pt \@minus -1pt}{2pt \@plus 1pt}{\normalfont\small\bfseries}}
+\renewcommand\thesection{\arabic{section}.}
+\renewcommand\thesubsection{\arabic{section}.\arabic{subsection}.}
+\makeatother
+
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlist{nosep,leftmargin=1.15em}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
 \graphicspath{{figures/}}
 \input{tables/macros.tex}
-\IfFileExists{tables/macros_3dgs.tex}{\input{tables/macros_3dgs.tex}}{}
 
-\title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
-\large A Reproducible Study, Dual-Candidate Protocol, GT-Free Fold Repair,\\and Unseen OOD Validation for Unordered Multi-Scene Photo Collections}
-\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.6.0}
-\date{December 2026}
+\title{\vspace{-12pt}\textbf{\Large Rotational Pose Folds and Largest-Sub-Model Selection\\in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation}\vspace{-4pt}}
+\author{\textbf{Fanwu Long}\\[2pt]
+\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.6.0\vspace{-8pt}}
+\date{}
 
 \begin{document}
 \maketitle
+\thispagestyle{empty}
 
 \begin{abstract}
-On \NumDatasets{} IMC25 multi-scene photo collections (\NumImages{} images), pruned deterministic bundle adjustment
-(\textbf{Clean BA}, \MacroCleanBA{} macro IMC25) remains the strongest base pipeline; per-cluster routing
-(\textbf{Router}, \MacroRouter{}) acts only as a fallback when BA collapses (\texttt{stairs}: $1.10\rightarrow10.89$)
-and trails Clean BA overall (\MacroRouter{} vs.\ \MacroCleanBA{}, paired 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}],
-mean \RouterVsCleanMean{}). To make routing policies and an exhaustive/greedy oracle (\MacroOracle{}) exactly scorable
-on the unchanged official metric, we cache both deterministic single-thread BA and Depth~Anything~3 (DA3) hypotheses
-per cluster (\NumClusters{} clusters; rule agrees 74/75, \RuleAgreement\%, regret \MeanRegret{}). E09 V3 naive DA3
-scores \MacroNaive{} (7 resource-failure zeros), chunked DA3 (E10) \MacroChunkedDA{}, partitioned DA3 \MacroFM{},
-COLMAP SIFT \MacroSift{}, and unpruned ALIKED+LG BA \MacroBA{}. Given the E09 partition, the 2-backend ceiling is
-60.53 (E12) and verified Sim(3) re-merging (E15, LODO $\tau=0.65, m=80$) lifts partitioned BA from 57.71 to 58.83.
-Addressing bimodal $180^\circ$ rotational folds (\texttt{amy\_gardens}, \texttt{church}) and dataset-level BA collapse,
-our pre-registered GT-free-at-inference BA-statistics collapse criterion ($\rho_{\text{ds}}<0.40$, $s_{\max}<200$, or
-$\rho_{\text{ds}}<0.50\wedge\text{share}_{\max}<0.15$) and fold guard (\textbf{E23}, committed before execution in
-\texttt{experiments/E23\_gt\_free\_collapse\_and\_fold\_guard.json}; 13 heuristic detector constants calibrated in-sample on
-IMC25, $K=\text{all}$ blacklist; shipped in \texttt{spatial\_imc.diagnostics.fold}, CLI \texttt{--fold-guard}) lifts
-IMC25 Clean~BA to \textbf{60.40} ($+0.99$, 2/0/11, exact sign test $p=0.50$) and with BA-stats collapse rescue
-(\texttt{stairs} only) to \textbf{61.16} ($+1.75$, 3/0/10, $p=0.25$). Evaluated zero-shot on three unseen non-IMC25 ETH3D
-collections (\textbf{E21/E23}, 10 scenes, 294 photos, laser GT poses, 36/36 OOD distractors rejected), \textbf{the
-pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA} (V5 Router 70.46, V2 Clean~BA 70.18 vs.\ V0 SIFT
-71.48 and V1 Unpruned BA 74.96; pruner over-prunes clean DSLR scenes by $-4.78$); partitioning still lifts DA3 by $+30.33$
-($24.86\to55.19$), collapse triggering has 0/3 false positives, and the fold detector catches the $179.99^\circ$
-\texttt{relief}/\texttt{relief\_2} fold zero-shot—yet live $K=\text{all}$ blacklisting drops \texttt{doppelganger\_relief}
-from 64.11 to 63.28 ($-0.83$, ETH3D macro \textbf{69.90}, all-16 macro \textbf{62.80}, $p=0.625$), honestly failing
-E23's pre-registered zero-regression gate (\texttt{decision: rejected}).
+Incremental Structure-from-Motion (SfM) on unordered multi-scene photo collections suffers from a structural failure mode that edge-level matching filters fail to remove: \emph{bimodal rotational pose folds}, where repetitive or symmetric architecture welds two internally rigid camera halves at roughly opposite orientations, compounded by \emph{largest-sub-model-first selection}, which assigns overlapping cameras to the folded component over smaller consistent sub-models.
+We present an inference-time ground-truth-free diagnostic and repair pipeline that detects folded sub-models using short-cycle rotation loop residuals, bundle-adjustment-versus-essential-matrix angular disagreement, and error-weighted normalized spectral cuts, paired with cross-cut edge removal and a bundle-adjustment-statistics collapse criterion.
+Across \NumDatasets{} Image Matching Challenge collections and \NumExternalSets{} unseen external collections spanning four public benchmarks, the detector identifies all folded sub-models with zero dataset-level false positives, lifting pruned bundle adjustment from \MacroCleanBA{} to \EtwThreeImcFg{} (and \EtwThreeImcColl{} with collapse fallback).
+On unseen benchmarks, however, pre-registered acceptance gates fail because cross-cut edge removal can fragment a folded component and in-sample edge pruning over-prunes clean captures, delineating the scope of transfer.
 \end{abstract}
 
 \section{Introduction}
-Two paradigms dominate camera-pose recovery from unordered images. \emph{Incremental SfM}~\cite{colmap} with
-learned features and matchers~\cite{aliked,lightglue} reaches sub-degree rotation error on well-textured scenes, but
-it can register zero images on repetitive or textureless content. \emph{Feed-forward 3D foundation
-models}~\cite{dust3r,vggt,da3} regress poses and dense depth for any batch in seconds, but they assume the batch
-depicts a single scene; on mixed collections they produce one confidently wrong reconstruction.
+Incremental Structure-from-Motion (SfM)~\cite{colmap} paired with learned keypoints and matchers~\cite{aliked,lightglue} recovers sub-degree camera poses on well-textured scenes, yet unordered multi-scene photo collections expose a structural failure mode that pairwise match filtering does not eliminate. When symmetric facades or repetitive structures induce locally consistent false epipolar geometry~\cite{xiao2012}, incremental bundle adjustment (BA) welds two internally coherent subsets of cameras at an erroneous relative rotation near $180^\circ$ (\emph{rotational pose fold}). Standard COLMAP multi-model scoring compounds this error through \emph{largest-sub-model-first selection}: because a folded sub-model merges views from both halves, it outranks smaller consistent sub-models on registered image count and claims every overlapping camera.
 
-Practical pipelines therefore need a decision: for which subset of images should we trust bundle adjustment (BA),
-and for which should we fall back to the foundation model? This report makes that decision measurable.
+We isolate bimodal rotational pose folding coupled with largest-sub-model-first selection as a primary overlooked failure mode in multi-scene SfM, and contribute an inference-time ground-truth-free loop-residual and error-weighted normalized-cut detector with cross-cut repair, evaluated across \NumDatasets{} IMC25 collections and \NumExternalSets{} unseen external collections spanning four public benchmarks.
 
-\paragraph{Contributions.}
-\begin{itemize}
-\item \textbf{Multi-scene routing and clustering under the official IMC25 metric} (\texttt{mAA} + clusterness), evaluated
-with a \textbf{dual-candidate evaluation protocol} that caches both a deterministic BA ($t=1$) and a feed-forward
-hypothesis per cluster so any policy, threshold sweep, and the oracle are scored exactly without approximation. Unlike
-single-scene or view-graph fusion pipelines such as GLUEMAP~\cite{gluemap}, our focus is mixed-collection separation,
-failure-mode routing, and explicit honesty about when routing loses to fixed BA (\texttt{amy\_gardens}).
-\item A \textbf{verifiable, GT-free rotational fold detector} (Section~\ref{sec:limitations}, Table~\ref{tab:fold_audit})
-combining loop-closure constraints~\cite{zach2010}, BA-vs-essential-matrix disagreement, and error-weighted normalized
-cut~\cite{xiao2012}, rather than relying solely on pairwise doppelganger filtering.
-\item A \textbf{cost model and empirical criterion for ``when to trust BA''} across \NumDatasets{} IMC25 collections
-(\NumImages{} images, \NumClusters{} clusters) with paired bootstrap 95\% confidence intervals, single-thread determinism
-auditing, and honest negative results—showing that Clean BA (\MacroCleanBA{}) remains the strongest deployable baseline
-while per-cluster routing (\MacroRouter{} vs.\ \MacroCleanBA{}, 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}]) acts
-specifically as a collapse fallback (\texttt{stairs}: $1.10\rightarrow10.89$).
-\item A \textbf{reproducible production system}: lease-based at-least-once Redis job queue, stage-boundary
-cancellation, and a content-verifying experiment gate checking SHA-256 hashes and JSON-pointer metric provenance.
-\end{itemize}
+In the remainder of this paper, Section~2 situates rotational fold detection relative to classical loop-closure disambiguation and hybrid SfM systems; Section~3 diagnoses rotational folds and sub-model selection bias on IMC25; Section~4 specifies the detector, all 17 constants, repair procedures, and the BA-statistics collapse trigger; Section~5 reports macro-level results on IMC25 and two unseen external suites (ETH3D and a pre-registered 5-collection benchmark); Section~6 details calibration and sample-size limitations; and Section~7 concludes. Per-collection tables, per-cluster routing, downstream 3DGS ablations, and systems engineering details are placed in Appendices~A--D.
 
 \section{Related Work}
-\textbf{Incremental and global SfM.} COLMAP~\cite{colmap} remains the reference incremental pipeline; global
-methods~\cite{glomap} trade robustness for speed. Both depend on a clean view graph; doppelganger edges between
-look-alike structures corrupt it~\cite{doppelgangers}, producing self-consistent false epipolar geometry~\cite{xiao2012}
-that requires cycle/loop constraints to detect~\cite{zach2010}.
-\textbf{Hybrid classical + feed-forward fusion.} Most closely related is \textbf{GLUEMAP}~\cite{gluemap}, which fuses
-classical SfM and feed-forward reconstruction ($\pi^3$ backend, Doppelgangers++ filtering, local star graphs,
-rotation/similarity averaging, and augmented BA with virtual tracks) and reports SOTA across ETH3D, IMC2021, CO3Dv2,
-SMERF, and LaMAR. Crucially, GLUEMAP independently concludes that feed-forward models degrade as view-graph radius
-grows—echoing our E09/E10 findings. We therefore \emph{do not} claim ``combining classical and feed-forward
-reconstruction'' as a primary contribution; our three defensible differences are (a)~multi-scene routing and clustering
-under the official IMC25 (\texttt{mAA} + clusterness) metric, (b)~a verifiable GT-free rotational fold detector rather
-than relying solely on Doppelgangers++ avoidance, and (c)~a quantitative cost model and criterion for when to trust BA.
-(Note: $\pi^3$, VGGT, and MapAnything are not installed locally; exact probes are recorded in our JSON artifacts.)
-\textbf{Learned matching.} ALIKED~\cite{aliked} keypoints with LightGlue~\cite{lightglue} matching are a strong
-default for IMC-style data; retrieval with DINOv2~\cite{dinov2} limits the quadratic pair budget.
-\textbf{Feed-forward reconstruction.} DUSt3R~\cite{dust3r}, VGGT~\cite{vggt} and Depth~Anything~3~\cite{da3}
-predict poses and dense geometry jointly. Their failure mode on multi-scene input is the motivation of this work.
-\textbf{Benchmarks.} The Image Matching Challenge 2025~\cite{imc25} scores pose accuracy (mAA) jointly with scene
-clustering, which penalises both fragmentation and cross-scene fusion.
+\paragraph{Incremental and global SfM.}
+COLMAP~\cite{colmap} remains the reference incremental SfM pipeline, whereas global SfM systems such as GLOMAP~\cite{glomap} solve camera poses jointly for speed. Both rely on a clean view graph and typically select or merge sub-models by registered image count. Learned local features~\cite{aliked,lightglue} and visual retrieval~\cite{dinov2} raise recall on wide-baseline collections but increase exposure to repetitive visual aliases.
 
-\section{Problem Setup}
-A collection $\mathcal{I}=\{I_1,\dots,I_N\}$ contains images of $S$ unknown scenes plus outliers. A method outputs, for
-every image, either \emph{outlier} or a pair (cluster label $c_i$, pose $[R_i\,|\,t_i]$). IMC25 matches predicted
-clusters to ground-truth scenes and reports a score combining mean average accuracy of relative poses with
-clustering quality; we use the official implementation unchanged.
+\paragraph{Visual disambiguation and loop constraints.}
+Pairwise visual disambiguation methods~\cite{doppelgangers,doppelgangerspp} classify false symmetric edges before mapping, yet self-consistent epipolar geometry across repetitive facades can still bypass edge-level filters~\cite{xiao2012}. Zach et al.~\cite{zach2010} showed that chaining relative rotations along short cycles exposes inconsistent edges because valid cycles compose to the identity rotation. Our detector combines $L\le4$ rotation loop residuals with BA-versus-essential-matrix disagreement and spectral normalized cuts directly on reconstructed BA sub-models, targeting folded components after incremental mapping rather than relying solely on pre-BA pairwise pruning.
 
-\section{Method}
+\paragraph{Feed-forward and hybrid reconstruction.}
+Feed-forward geometry models~\cite{dust3r,vggt,da3,pi3} regress camera poses and dense structure in a single pass, but degrade on unordered multi-scene mixtures. GLUEMAP~\cite{gluemap} bridges classical SfM and feed-forward priors ($\pi^3$ backend, Doppelgangers++ filtering, local star graphs, and augmented BA) and observes that feed-forward models degrade with view-graph radius. Unlike GLUEMAP, which avoids ambiguity via pre-filtering on single-scene benchmarks, we focus on multi-scene IMC25 evaluation (\texttt{mAA} + clusterness) and explicit post-BA fold detection and sub-model selection diagnosis.
+
+\section{Failure Analysis: Rotational Folds and Selection Bias}
+\label{sec:failure}
+A ground-truth (GT) pose audit across all \NumDatasets{} IMC25 Clean~BA primary sub-models (\texttt{models/0}) reveals a sharply bimodal error distribution concealed by dataset-level medians. While the median of per-dataset median pairwise rotation errors is \PoseMed{}$^\circ$ (range \PoseMedMin{}$^\circ$--\PoseMedMax{}$^\circ$), two collections exhibit severe bimodal rotational folds:
+\begin{itemize}
+\item \textbf{\texttt{theater+church} (\texttt{models/0}, $n=\ChurchTotalN{}$)}: \ChurchFoldN{}/\ChurchTotalN{} cameras lie near $178^\circ$ relative to the remaining 27 views (overall median \ChurchMedDeg{}$^\circ$, only \ChurchFracFive{}\% of pairs $<5^\circ$). Removing a single global rotation per half reduces internal residuals to $1.95^\circ$ (good half) and $0.88^\circ$ (folded half).
+\item \textbf{\texttt{amy\_gardens} (\texttt{models/0}, $n=\AmyTotalN{}$)}: \AmyFoldN{}/\AmyTotalN{} cameras lie near $179^\circ$ relative to the other 23 views (median \AmyMedDeg{}$^\circ$, \AmyFracFive{}\% $<5^\circ$). Internal residuals within each rigid half are $0.29^\circ$ and $0.17^\circ$.
+\end{itemize}
+In both cases, $\det(R_{\text{pred}}^\top R_{\text{gt}})=+1$ for every camera in both halves, confirming pure $\mathrm{SO}(3)$ rotational folding rather than reflection.
+
+\paragraph{Not caused by edge pruning.}
+Unpruned ALIKED+LightGlue BA folds on the same two collections (\texttt{church}: 21/49 folded; \texttt{amy\_gardens}: 29/61 folded). Even when the 5-D monotone pruner drops 54\% of verified edges on \texttt{amy\_gardens} (394/726), the remaining self-consistent symmetric edges still fold \texttt{models/0}.
+
+\paragraph{Largest-sub-model-first selection bias.}
+Standard IMC25 scoring (\texttt{cluster\_benchmark.py}) ranks COLMAP sub-models by \texttt{(-num\_reg\_images, -num\_points3D)} and assigns each image to the highest-ranked sub-model containing it. On \texttt{amy\_gardens}, clean \texttt{model 1} (33 views, 93.9\% pairs $<10^\circ$) overlaps 20 views of folded \texttt{model 0} (42 views, 49.2\% $<10^\circ$), so largest-first selection hands all 20 overlapping cameras to the folded model. On \texttt{church}, \texttt{models/1} and \texttt{models/2} (21 views each) overlap 20/21 views of folded \texttt{model 0} and contribute only one view apiece. Figure~\ref{fig:fold_3d} visualizes the folded and repaired 3D frustum rings.
+
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{fig_method}
-\caption{Pipeline overview: verified match graph, monotone 5-D edge pruning, Tarjan bridge / spectral partitioning,
-and dual-candidate per-cluster routing between deterministic single-thread BA (Path~A) and feed-forward DA3 (Path~B).}
-\label{fig:method}
+\includegraphics[width=0.84\textwidth]{fig_fold_3d_proof}
+\caption{Reconstructed \texttt{pycolmap} camera frustums and sparse points on \texttt{amy\_gardens} and \texttt{church}. Left: folded \texttt{models/0} where two internally rigid halves (blue, red) meet at $\approx 180^\circ$. Right: repaired sub-models after GT-free cross-cut removal.}
+\label{fig:fold_3d}
 \end{figure*}
 
-\subsection{Verified match graph}
-DINOv2 global descriptors select candidate pairs; ALIKED+LightGlue matches are verified with two-view geometry,
-yielding edges $e=(i,j)$ with raw matches $m_e$ and inliers $n_e$.
+\section{Method: GT-Free Fold Detection, Repair, and Collapse Guard}
+\label{sec:method}
+Figure~\ref{fig:fold_method} outlines the inference-time GT-free diagnostic and repair pipeline implemented in \texttt{spatial\_imc/diagnostics/fold.py} and exposed via \texttt{spatial-imc reconstruct -{}-fold-guard}.
 
-\subsection{Monotone edge pruning}
-Each edge receives features $x_e\in\mathbb{R}^{d}$ (log inliers, inlier ratio, normalised min/max node degree,
-common-neighbour Jaccard). We fit a class-weighted logistic model
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_fold_method}
+\caption{GT-free rotational fold detection, error-weighted normalized cut, sub-model repair, and BA-statistics collapse trigger. All 17 constants are listed in Table~\ref{tab:constants}.}
+\label{fig:fold_method}
+\end{figure*}
+
+\subsection{Rotation Loop Residuals (\texorpdfstring{$L \le 4$}{L <= 4})}
+Given a reconstructed COLMAP sub-model $\mathcal{M}$ with registered images $V$ ($|V| \ge 10$) and verified two-view matches in \texttt{database.db}, we recover the two-view essential matrix $E_{ij}$ and relative rotation $R^E_{ij} \in \mathrm{SO}(3)$ (via RANSAC over undistorted keypoints) for every edge $(i,j)$ with at least $n_{\min}^{\mathrm{2v}}$ verified inliers. Following Zach et al.~\cite{zach2010}, we enumerate all triangles ($L=3$) exactly and sample up to $M_4$ four-cycles ($L=4$, deterministic seed 42). For each cycle $C = (v_0, \dots, v_{L-1})$, the loop residual is the geodesic angle
 \begin{equation}
-\min_{w\ge 0,\,b}\;\sum_e \omega_{y_e}\,\ell\!\left(y_e,\;w^\top \tilde{x}_e + b\right) + \tfrac{\lambda}{2}\lVert w\rVert^2,
+\theta_{\mathrm{loop}}(C) = \arccos\!\left(\frac{\mathrm{tr}\!\left(\prod_{k=0}^{L-1} R^E_{v_k v_{(k+1)\bmod L}}\right) - 1}{2}\right).
 \end{equation}
-where $\tilde{x}_e$ is standardised and $\omega$ balances classes. The non-negativity constraint encodes the prior that
-more geometric evidence never makes an edge \emph{less} likely to be correct; unconstrained fits produced physically
-meaningless negative weights on collinear features. Pruning keeps edges with $p_e\ge\tau$ and rescues the most
-probable incident edges of any node whose degree would fall below a floor (connectivity safety).
+Intra-half cycles compose close to $I$ ($\theta_{\mathrm{loop}} \approx 0^\circ$), whereas cycles traversing a $180^\circ$ fold exhibit $\theta_{\mathrm{loop}} \ge \theta_{\mathrm{loop}}^{\star}$.
 
-\subsection{Partition and routing}
-The pruned graph is split into connected components, weak bridges are cut, and oversized components are split
-spectrally ($|C|\le128$). For each cluster $C$ the router computes the BA registration ratio
-$\rho_C=|\{i\in C:\ \text{registered by a valid BA model}\}|/|C|$ and the sparse support $s_C$ of the best model, and
-routes
+\subsection{BA-vs-\texorpdfstring{$E$}{E} Disagreement and Error-Weighted Normalized Cut}
+Loop residuals alone localize inconsistent cycles but do not directly partition the camera set. For each pair $(i,j)$ sharing reconstructed 3D tracks, we compute two quantities: (i) the low-error co-visibility weight $w^{\mathrm{good}}_{ij}$, counting shared 3D points whose reprojection error in both views is below $e_{\mathrm{px}}$, and (ii) the angular discrepancy between BA poses $(R_i^{\mathrm{BA}}, R_j^{\mathrm{BA}})$ and the two-view estimate $R^E_{ij}$:
 \begin{equation}
-\text{route}(C)=\begin{cases}\text{BA (Path A)} & \rho_C\ge\rho^\star \;\wedge\; s_C\ge s^\star\\
-\text{DA3 (Path B)} & \text{otherwise}\end{cases}
+d_{\mathrm{ang}}(i,j) = \arccos\!\left(\frac{\mathrm{tr}\!\left((R_j^{\mathrm{BA}}(R_i^{\mathrm{BA}})^\top)^\top R^E_{ij}\right) - 1}{2}\right).
 \end{equation}
-with $\rho^\star=0.40$, $s^\star=200$. Path A keeps BA poses and lets pose-conditioned DA3 densify geometry; Path B uses
-unposed DA3 poses.
+We form the symmetric error-weighted affinity matrix $W \in \mathbb{R}^{|V|\times|V|}$:
+\begin{equation}
+W_{ij} = w^{\mathrm{good}}_{ij} \cdot
+\begin{cases}
+\exp\!\left(-d_{\mathrm{ang}}(i,j)/\sigma_{\mathrm{ang}}\right) & \text{if } R^E_{ij} \text{ exists},\\
+\gamma_{\mathrm{unk}} & \text{otherwise}.
+\end{cases}
+\end{equation}
+Across a $180^\circ$ fold, $d_{\mathrm{ang}} \approx 178^\circ$ suppresses cross-half affinity by $\exp(-178/25) < 10^{-3}$ while preserving intra-half affinity ($d_{\mathrm{ang}} \approx 2^\circ \Rightarrow 0.92$).
 
-\section{Experimental Protocol}
-\textbf{Data.} All \NumDatasets{} IMC25 training collections with cached ALIKED+LightGlue databases
-(\NumImages{} images, 22--225 per collection).
-\textbf{Variants.} V0 COLMAP SIFT (legacy reference); V1 unpruned ALIKED+LG BA; V2 Clean BA (pruned graph);
-V3 naive DA3 on the whole collection; V4 partition + DA3 everywhere; V5 router; V6 oracle router.
-\textbf{Determinism.} BA runs with one thread and a fixed seed. A five-repeat audit shows that eight-thread BA varies by
-up to 3.7 IMC25 points on \texttt{ETs} while single-thread BA is bit-identical (Appendix~\ref{app:variance}).
-\textbf{Oracle.} For $k\le10$ clusters we enumerate all $2^k$ assignments; otherwise greedy coordinate ascent.
-\textbf{Statistics.} Dataset-level differences are summarised by their mean, a 2{,}000-sample paired bootstrap
-95\% interval (\texttt{seed=0}), and—when most per-dataset deltas are zero (E22)—exact two-sided sign-test $p$-values.
+From the normalized graph Laplacian $L_{\mathrm{sym}} = I - D^{-1/2} W D^{-1/2}$ ($D_{ii} = \sum_j W_{ij}$), we sort nodes along the scaled Fiedler eigenvectors $D^{-1/2} v_k$ ($k \in \{1,2\}$) and sweep all split positions with $\min(|S|,|T|) \ge \max(n_{\min}^{\mathrm{part}}, \lfloor |V|/6 \rfloor)$ to minimize conductance
+\begin{equation}
+\phi(S,T) = \frac{\sum_{i\in S, j\in T} W_{ij}}{\min(\mathrm{vol}(S), \mathrm{vol}(T))}.
+\end{equation}
+Let $\mathrm{med}_{\mathrm{cross}}$ and $\mathrm{med}_{\mathrm{intra}}$ denote median $d_{\mathrm{ang}}$ over edges crossing vs.\ internal to $(S,T)$, and $\Delta_{\mathrm{ang}} = \mathrm{med}_{\mathrm{cross}} - \mathrm{med}_{\mathrm{intra}}$. The detector flags $\mathcal{M}$ as folded if and only if all three conditions hold:
+{\small\begin{equation}
+\max_C \theta_{\mathrm{loop}}(C)\!\ge\!\theta_{\mathrm{loop}}^{\star}
+\;\wedge\;
+\mathrm{med}_{\mathrm{cross}}\!\ge\!\theta_{\mathrm{cross}}^{\star}
+\;\wedge\;
+\Delta_{\mathrm{ang}}\!\ge\!\Delta_{\mathrm{ang}}^{\star}.
+\end{equation}}
 
-\section{Results}
+\subsection{Repair and BA-Statistics Collapse Criterion}
+When a sub-model is flagged, we evaluate two GT-free repair operators: (a) \emph{Split-BA}, running deterministic single-thread BA separately on $S$ and $T$, and (b) \emph{Cross-cut Blacklist ($K=\mathrm{all}$)}, deleting all verified matches in \texttt{database.db} between $S$ and $T$ and re-running deterministic BA on the full collection so consistent sub-models re-form without cross-half bridges.
+
+Separately, to replace dataset-name fallback logic with an observable GT-free rule, we define a dataset-level BA collapse criterion over three COLMAP output statistics: dataset registration ratio $\rho_{\mathrm{ds}}$, largest sub-model sparse point count $s_{\max}$, and largest sub-model image share $\mathrm{sh}_{\max}$. Collapse fallback to partitioned feed-forward reconstruction fires iff
+{\small\begin{equation}
+\rho_{\mathrm{ds}}\!<\!\rho_{\mathrm{ds}}^{\star}
+\;\vee\;
+s_{\max}\!<\!s_{\max}^{\star}
+\;\vee\;
+(\rho_{\mathrm{ds}}\!<\!\rho_{\mathrm{part}} \wedge \mathrm{sh}_{\max}\!<\!\mathrm{sh}_{\max}^{\star}).
+\end{equation}}
+Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collapse constants together with their calibration provenance.
+
 \begin{table*}[t]
-\centering\small
-\resizebox{\textwidth}{!}{\input{tables/table_main.tex}}
-\caption{IMC25 score per collection (sorted by size $N$). Bold: best non-oracle method. The oracle column is an upper
-bound for routing on the same partition, not a deployable method.}
-\label{tab:main}
+\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/table_fold_constants.tex}}
+\caption{Complete specification of all 13 fold-detector constants and 4 BA-collapse trigger constants in \texttt{spatial\_imc/diagnostics/fold.py}. Zero ground truth is used at inference; the 13 detector constants were calibrated in-sample on IMC25 train, whereas the 4 collapse constants were frozen prior to E23 and reused unchanged in E24.}
+\label{tab:constants}
 \end{table*}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_main_results}
-\caption{Per-collection IMC25 for the six pipelines evaluated on the shared partition.}
-\label{fig:main}
-\end{figure*}
-
+\section{Experiments}
+\label{sec:experiments}
 \input{sections/results_discussion.tex}
 
-\section{Systems Engineering}
-\input{sections/systems.tex}
-
-\section{Limitations and Negative Results}\label{sec:limitations}
+\section{Limitations}
+\label{sec:limitations}
 \input{sections/limitations.tex}
 
 \section{Conclusion}
+\label{sec:conclusion}
 \input{sections/conclusion.tex}
 
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0.6pt}
+\setlength{\parskip}{0pt}
+\bibitem{colmap} J.~L. Sch\"onberger and J.-M. Frahm. Structure-from-Motion Revisited. \emph{CVPR}, 2016.
+\bibitem{glomap} L.~Pan, D.~Bar\'ath, M.~Pollefeys, and J.~L. Sch\"onberger. Global Structure-from-Motion Revisited. \emph{ECCV}, 2024.
+\bibitem{aliked} X.~Zhao et al. ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation. \emph{IEEE TIM}, 2023.
+\bibitem{lightglue} P.~Lindenberger, P.-E. Sarlin, and M.~Pollefeys. LightGlue: Local Feature Matching at Light Speed. \emph{ICCV}, 2023.
+\bibitem{dinov2} M.~Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. \emph{TMLR}, 2024.
+\bibitem{dust3r} S.~Wang et al. DUSt3R: Geometric 3D Vision Made Easy. \emph{CVPR}, 2024.
+\bibitem{vggt} J.~Wang et al. VGGT: Visual Geometry Grounded Transformer. \emph{CVPR}, 2025.
+\bibitem{da3} H.~Lin et al. Depth Anything 3: Recovering the Visual Space from Any Views. \emph{ICLR}, 2026.
+\bibitem{pi3} Y.~Wang et al. $\pi^3$: Permutation-Equivariant Visual Geometry Learning. \emph{ICLR}, 2026.
+\bibitem{doppelgangers} R.~Cai et al. Doppelgangers: Learning to Disambiguate Images of Similar Structures. \emph{ICCV}, 2023.
+\bibitem{doppelgangerspp} Y.~Xiangli, R.~Cai, H.~Chen, J.~Byrne, and N.~Snavely. Doppelgangers++: Improved Visual Disambiguation with Geometric 3D Features. \emph{CVPR}, 2025.
+\bibitem{zach2010} C.~Zach, M.~Klopschitz, and M.~Pollefeys. Disambiguating Visual Relations Using Loop Constraints. \emph{CVPR}, 2010.
+\bibitem{xiao2012} J.~Xiao, J.~Chen, D.~Y. Yeung, and L.~Quan. Seeing Double Without Confusion. \emph{CVPR}, 2012.
+\bibitem{gluemap} L.~Pan, J.~L. Sch\"onberger, and M.~Pollefeys. GLUEMAP: Bridging Classical and Feed-Forward 3D Reconstruction. \emph{CVPR}, 2026.
+\bibitem{imc25} Image Matching Challenge 2025. Official competition evaluation code, 2025.
+\bibitem{eth3d} T.~Sch\"ops et al. A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos. \emph{CVPR}, 2017.
+\bibitem{tnt} A.~Knapitsch, J.~Park, Q.-Y. Zhou, and V.~Koltun. Tanks and Temples: Benchmarking Large-Scale Scene Reconstruction. \emph{SIGGRAPH}, 2017.
+\bibitem{mipnerf360} J.~T. Barron et al. Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields. \emph{CVPR}, 2022.
+\bibitem{gsplat} V.~Ye et al. gsplat: An Open-Source Library for Gaussian Splatting. \emph{JMLR}, 2025.
+\end{thebibliography}
+}
+
+\clearpage
 \appendix
-\section{BA Determinism Audit}\label{app:variance}
+\renewcommand{\arraystretch}{0.88}
+\section*{Supplementary Material (Appendices A--D)}
+\addcontentsline{toc}{section}{Supplementary Material}
+
+\section{Per-Collection Breakdown Tables}
+\label{app:per_collection}
+Tables~\ref{tab:app_imc25}--\ref{tab:app_e24} report the per-collection scores summarized in Tables~\ref{tab:macro_main} and~\ref{tab:fold_summary}.
+
+\begin{table*}[t]
+\centering\scriptsize
+\resizebox{0.96\textwidth}{!}{\input{tables/table_main.tex}}
+\caption{Per-collection IMC25 scores across all \NumDatasets{} collections (\NumImages{} images, E09, $t=1$). Bold: best non-oracle method per row.}
+\label{tab:app_imc25}
+\vspace{3pt}
+\resizebox{0.96\textwidth}{!}{\input{tables/table_fold_audit.tex}}
+\caption{Per-collection IMC25 GT-free fold audit vs.\ diagnostic GT pose audit (\texttt{pose\_audit.json}, never used in detection) and post-repair \texttt{n\_bad} counts (\texttt{fold\_repair.json}).}
+\label{tab:app_fold_audit}
+\end{table*}
+
+\begin{table*}[t]
+\centering\scriptsize
+\resizebox{0.82\textwidth}{!}{\input{tables/table_e21_ood.tex}}
+\caption{Per-collection E21 zero-shot ETH3D results (294 images, laser GT). Bold marks the highest non-oracle score per row; V5 Router (\EtwOneRouter{}) trails V0 SIFT (\EtwOneSift{}) and V1 Unpruned BA (\EtwOneUnpr{}).}
+\label{tab:app_e21}
+\vspace{3pt}
+\resizebox{0.96\textwidth}{!}{\input{tables/table_e24_per_collection.tex}}
+\caption{Per-collection E24 pre-registered external validation across 5 never-used collections (16 disjoint scenes, 464 images, 60/60 OOD distractors rejected, 100\% purity). $^*$$\pi^3$ unpartitioned encountered CUDA OOM on \texttt{db\_mip360\_indoor} (scored 0.00).}
+\label{tab:app_e24}
+\end{table*}
+
+\section{Per-Cluster Routing, Ceilings, and Sim(3) Re-Merging}
+\label{app:routing}
+Across the \NumClusters{} recovered IMC25 clusters (E09), BA registration ratio $\rho_C$ is bimodal (\NumRatioOne{} at $1.0$, \NumRatioZero{} at $0.0$, \NumRatioPartial{} partial). Per-cluster routing (\textbf{V5}, \MacroRouter{}) trails Clean~BA (\MacroCleanBA{}, paired bootstrap 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}) because match-graph fragmentation penalizes clustering prior to routing; relative to same-partition always-BA (\MacroBAPart{}), V5 gains \RouterVsBAPartDelta{} macro IMC25 entirely from \texttt{stairs} (\StairsCleanBA{}$\to$\StairsRouter{}). At $(\rho^\star,s^\star)=(0.40,200)$, \texttt{min\_pts} is inactive and the rule agrees with the per-cluster oracle (\MacroOracle{}) on 74/\NumClusters{} clusters (\RuleAgreement\%, mean regret \MeanRegret{}; sole disagreement: \texttt{church}, regret \MaxRegret{}). Under leave-one-dataset-out (LODO) threshold selection, Router scores \MacroRouterLodo{} (\LodoDropCleanBA{} vs.\ Clean~BA). Ex-post ceilings (E12/E13) show that 2-backend $\max(\text{V2},\text{V6})$ reaches \JointCeiling{} (\JointCeilingDelta{} vs.\ V2) and 3-backend $\max(\text{V2},\text{GLOMAP}_{\text{part}},\text{V6})$ reaches \OracleThreeBackend{}, while dataset-level LODO gates collapse to fixed Clean~BA (\MacroCleanBA{}). Verified 3D--3D RANSAC Sim(3) re-merging (E15, LODO $\tau=0.65, m=80$ on 13/13 folds) lifts partitioned BA from \MacroBAPart{} to \EOneFiveLodo{} (\EOneFiveDelta{}, 9/9 true merges, 0 false merges, driven on rescued Clean~BA by \texttt{amy\_gardens} $+4.21$; \texttt{lizard\_pond} $-0.18$; 3/5 unchanged). Extending Sim(3) merging across distinct BA sub-models (E16) reaches \EOneSixInSample{} in-sample but drops to \EOneSixLodo{} under strict 13-fold LODO (\texttt{decision: rejected}).
+
+\section{Downstream 3DGS Quantitative Ablation}
+\label{app:3dgs}
+All 3DGS experiments are quantitative ablations (non-SOTA / not a primary contribution). Audit of legacy E08b~v2 (20{,}000 iters, SH-2, 10 shared views, \texttt{e08\_3dgs\_closure} workspace no longer on disk) established that both arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) used unposed DA3 self-predicted cameras rather than BA poses. Controlled 3-seed (\{42,43,44\}) 30k-iter SH-3 ablations (E18) on \texttt{fountain} (13+10) and \texttt{baalshamin} (39+10; \texttt{church} excluded pre-registration with 17 train $<20$ after removing \ChurchFoldN{} folded poses) measured A0 \EOneEightAzero{}\,dB, best arm A3 (BA+undistort+pose-conditioned DA3 100k) \EOneEightAthree{}\,dB (\EOneEightDeltaAthree{}\,dB vs.\ A0), and bundled A4 \EOneEightAfour{}\,dB / LPIPS \EOneEightAfourLPIPS{} (\EOneEightDeltaAfour{}\,dB), failing all three pre-registered E18 gates (still $<15$\,dB / not usable). Single-factor protocol controls (E20) attributed the 2.29\,dB legacy gap to pose source rather than schedule, measured A0 export variance at std \EtwZeroAzeroStd{}\,dB across three DA3 exports, and reached \EtwZeroHeritagePSNR{}\,dB (LPIPS \EtwZeroHeritageLPIPS{}) on \texttt{heritage\_wall} and \EtwZeroChurchPSNR{}\,dB on repaired \texttt{church} (1/4 scenes $\ge18$\,dB, \texttt{rejected}).
+
+\section{Systems Engineering and Determinism Audit}
+\label{app:systems}
+\input{sections/systems.tex}
 \input{sections/appendix_variance.tex}
 
-\begin{thebibliography}{99}\small
-\bibitem{colmap} J.~L. Sch\"onberger and J.-M. Frahm. Structure-from-Motion Revisited. CVPR, 2016.
-\bibitem{glomap} L.~Pan, D.~Bar\'ath, M.~Pollefeys, J.~L. Sch\"onberger. Global Structure-from-Motion Revisited. ECCV, 2024.
-\bibitem{aliked} X.~Zhao et al. ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation. IEEE TIM, 2023.
-\bibitem{lightglue} P.~Lindenberger, P.-E. Sarlin, M.~Pollefeys. LightGlue: Local Feature Matching at Light Speed. ICCV, 2023.
-\bibitem{dinov2} M.~Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024.
-\bibitem{dust3r} S.~Wang et al. DUSt3R: Geometric 3D Vision Made Easy. CVPR, 2024.
-\bibitem{vggt} J.~Wang et al. VGGT: Visual Geometry Grounded Transformer. CVPR, 2025.
-\bibitem{da3} H.~Lin et al. Depth Anything 3: Recovering the Visual Space from Any Views. ICLR, 2026.
-\bibitem{doppelgangers} R.~Cai et al. Doppelgangers: Learning to Disambiguate Images of Similar Structures. ICCV, 2023.
-\bibitem{doppelgangerspp} Y.~Xiangli, R.~Cai, H.~Chen, J.~Byrne, N.~Snavely. Doppelgangers++: Improved Visual Disambiguation with Geometric 3D Features. CVPR, 2025.
-\bibitem{pi3} Y.~Wang et al. $\pi^3$: Permutation-Equivariant Visual Geometry Learning. arXiv:2507.13347 (ICLR), 2026.
-\bibitem{eth3d} T.~Sch\"ops et al. A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos. CVPR, 2017.
-\bibitem{zach2010} C.~Zach, M.~Klopschitz, M.~Pollefeys. Disambiguating Visual Relations Using Loop Constraints. CVPR, 2010.
-\bibitem{xiao2012} J.~Xiao, J.~Chen, D.~Y. Yeung, L.~Quan. Seeing Double Without Confusion. CVPR, 2012.
-\bibitem{gluemap} L.~Pan, J.~L. Sch\"onberger, M.~Pollefeys. GLUEMAP: Bridging Classical and Feed-Forward 3D Reconstruction. arXiv:2605.26103 (CVPR), 2026.
-\bibitem{imc25} Image Matching Challenge 2025. Kaggle competition and official evaluation code, 2025.
-\bibitem{3dgs} B.~Kerbl et al. 3D Gaussian Splatting for Real-Time Radiance Field Rendering. SIGGRAPH, 2023.
-\bibitem{gsplat} V.~Ye et al. gsplat: An Open-Source Library for Gaussian Splatting. JMLR, 2025.
-\end{thebibliography}
 \end{document}

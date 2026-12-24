@@ -80,7 +80,7 @@ flowchart LR
 
 所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。说明：`24/24` Spec Gate 校验 64 位 SHA-256 前缀与账本自洽（`E23` 与 `E24` 系评测前独立 commit `9201858`/`73592b5` 预注册并诚实判 `rejected`；更早 E07–E22 门槛系事后记录）。
 
-[11 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json)、[`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json) 与 [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json) 自动生成。**一句话总结**：Clean BA（`59.41`）是最强 E09 基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
+[8 页 CVPR 风格技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json)、[`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json) 与 [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json) 自动生成。**一句话总结**：Clean BA（`59.41`）是最强 E09 基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
 ### A. 全量 13 数据集受控路由研究（`E09` · 1,945 图 · 75 簇 · 官方 IMC25）
 
@@ -268,7 +268,7 @@ spatial-imc/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总
 │   ├── CASE_STUDY_church.md# church 簇 0 唯一分歧的精确整数分解报告
-│   ├── report/             # 11 页 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
+│   ├── report/             # 8 页 CVPR 风格单主张 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
 │   ├── media/              # 3 段 12s 慢速并排分屏 gsplat 对比 MP4 (共 8.0 MB)
 │   └── adr/                # 架构决策记录 (0001–0003)
 ├── REPRODUCIBILITY.md      # 完整复现手册与产物溯源表

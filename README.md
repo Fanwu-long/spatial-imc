@@ -80,7 +80,7 @@ flowchart LR
 
 Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`). Note: `24/24` Spec Gate ledgers verify 64-bit SHA-256 artifact prefixes and JSON-pointer integrity (`E23` and `E24` were pre-registered in standalone commits `9201858` and `73592b5` prior to execution and honestly marked `rejected`; earlier ledgers E07–E22 were recorded post-hoc).
 
-All figures and tables in the [11-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), [`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json), and [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json). **Bottom line**: Clean BA (`59.41`) is the strongest E09 baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
+All figures and tables in the [8-page CVPR-style PDF report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), [`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json), and [`e23_collapse_and_fold_guard.json`](benchmarks/routing_study/e23_collapse_and_fold_guard.json). **Bottom line**: Clean BA (`59.41`) is the strongest E09 baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
 ### A. 13-Dataset Controlled Routing Study (`E09` · 1,945 Images · 75 Clusters · Official IMC25)
 
@@ -270,7 +270,7 @@ spatial-imc/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
 │   ├── CASE_STUDY_church.md# Exact integer decomposition of sole rule != oracle disagreement
-│   ├── report/             # 11-page LaTeX technical report source, generated tables/macros, figures & compiled PDF
+│   ├── report/             # 8-page CVPR-style claim-first LaTeX report source, generated tables/macros, figures & compiled PDF
 │   ├── media/              # 3 slow 12s side-by-side gsplat comparison MP4s (8.0 MB total)
 │   └── adr/                # Architecture Decision Records (0001–0003)
 ├── REPRODUCIBILITY.md      # Exact commands, determinism rules, provenance map
