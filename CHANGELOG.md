@@ -3,6 +3,18 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.7.0] — 2026-12-24
+
+### Pre-Registered Repair Ablations (E25 & E26) & Audit Closure
+- **E25 Pre-Registered `Fold-Bridge` (`Pi3` Sim(3) re-unification, commit `b23825f`, `rejected`)**: Evaluated GT-free targeted `Pi3` Sim(3) re-unification strictly on fragmented fold repairs across all 21 collections (`2,703` images). Discovered that `Pi3` itself exhibits `176.73°` p90 rotational folding on symmetric ETH3D `relief` (`60%` center inliers) and `25.81°` median rotation error on `amy_gardens`; the frozen joint center+rotation rigidity gate safely rejected both merges (`0` harmful merges).
+- **E26 Pre-Registered Selective `<90°` Blacklisting (commit `59bedab`, `rejected`)**: Deleting only fold-supporting (`ang(BA,E) < 90°`) cross-cut edges while preserving opposing (`≥90°`) bridges underperformed `K=all` on both `church` (`60.35` vs. `61.73`, `-1.38`, reproducing legacy E22's exact `60.3491` and resolving the E22/E23 gap) and ETH3D `relief` (`61.68` vs. `63.28`, `-1.60`), confirming `K=all` as the strongest single-stage deletion policy.
+- **Content-Verifying Result Ledgers (`29/29` Spec Gate PASS)**: Added `E24b_external_validation_results.json`, `E25b_fold_bridge_results.json`, and `E26b_selective_blacklist_results.json` binding SHA-256 prefixes and JSON pointers without modifying immutable `E24.json`, `E25_fold_bridge_unification.json`, or `E26_selective_fold_blacklist.json`.
+
+### Architecture, Productization & Documentation Sync
+- **Single source of truth for fold diagnostics**: Deduplicated `spatial_imc/diagnostics/detect_fold_runner.py` to delegate directly to `spatial_imc/diagnostics/fold.py`; removed orphan `docs/report/tables/table_e22_fold_guarded.tex`.
+- **Full-stack `--fold-guard` productization**: Exposed `fold_guard: bool = Form(False)` on FastAPI `POST /api/reconstruct` (`routes/jobs.py` → `jobs/execution.py` → `OrchestratorConfig`) and upgraded `spatial_imc/web/static/index.html` & `app.js` from stale `v3.7` / `CGRSB` labels to `v4.7` with a live Fold Guard toggle.
+- **Library refactor, packaging & CI hardening**: Centralized paths in `spatial_imc/config.py` (`pydantic-settings`, 0 drive letters in `scripts/` & `spatial_imc/`), split `server.py` (130 L, lazy `app`) and `hybrid_pipeline.py` (54 L), sank all research scripts (`scripts/*.py` ≤ 136 L), fixed wheel `web/static/*` packaging, added `CITATION.cff`, updated `.zenodo.json` / `docs/index.html` / 8-page report PDF, expanded tests to `134` functions, and enforced 15-rule `ruff` linting in CI.
+
 ## [4.6.0] — 2026-12-24
 
 ### Fixed (Full External Audit Closure — §2.1 through §2.12)

@@ -346,6 +346,8 @@ def run_async_reconstruction(
     method: str,
     min_score: float,
     update_stage,
+    *,
+    enable_fold_guard: bool = False,
 ) -> dict[str, Any]:
     """Execute end-to-end 3D SfM/Foundation reconstruction for uploaded photos and export PLY + 3DGS."""
     from spatial_imc.reconstruction.cluster_benchmark import (
@@ -374,6 +376,7 @@ def run_async_reconstruction(
             edge_threshold=0.45,
             use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation")),
             enable_sparse_ba=(method == "routed_hybrid"),
+            enable_fold_guard=bool(enable_fold_guard),
             binary_ply=True,
             sampling_method="voxel",
             normal_mode="surface",

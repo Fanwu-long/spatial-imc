@@ -11,7 +11,9 @@ import numpy as np
 from PIL import Image
 
 from spatial_imc.diagnostics.fold import (
+    COLMAP_PAIR_ID_STRIDE,
     apply_sim3_to_w2c_poses,
+    blacklist_fold_supporting_cross_cut_edges,
     rot_angle_deg,
     unify_fragmented_fold_poses,
 )
@@ -149,6 +151,43 @@ class TestFoldBridgeUnification(unittest.TestCase):
         self.assertFalse(diag["bridge_invoked"])
         self.assertEqual(called["count"], 0)
         self.assertEqual(len(unified), 2)
+
+    def test_selective_fold_supporting_blacklist_preserves_opposing_bridges(self) -> None:
+        """Selective <90 deg blacklisting deletes fold-supporting cross-cut edges while preserving >=90 deg bridges."""
+        from contextlib import closing
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src_db = Path(tmp) / "src.db"
+            dst_db = Path(tmp) / "dst.db"
+            with closing(sqlite3.connect(str(src_db))) as con:
+                con.execute("CREATE TABLE images (image_id INTEGER PRIMARY KEY, name TEXT)")
+                con.execute("CREATE TABLE matches (pair_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.execute("CREATE TABLE two_view_geometries (pair_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.executemany("INSERT INTO images VALUES (?, ?)", [(1, "a1"), (2, "a2"), (3, "b1"), (4, "b2")])
+                pairs = [
+                    (1 * COLMAP_PAIR_ID_STRIDE + 2, "intra_a"),
+                    (1 * COLMAP_PAIR_ID_STRIDE + 3, "cross_support_15deg"),
+                    (1 * COLMAP_PAIR_ID_STRIDE + 4, "cross_oppose_168deg"),
+                    (2 * COLMAP_PAIR_ID_STRIDE + 3, "cross_unknown_e"),
+                ]
+                for pid, _ in pairs:
+                    con.execute("INSERT INTO matches VALUES (?, 20, 2, X'00')", (pid,))
+                    con.execute("INSERT INTO two_view_geometries VALUES (?, 20, 2, X'00')", (pid,))
+                con.commit()
+
+            n_rem, n_pres = blacklist_fold_supporting_cross_cut_edges(
+                src_db,
+                dst_db,
+                cuts=[({"a1", "a2"}, {"b1", "b2"})],
+                edge_ba_vs_e_deg={("a1", "b1"): 15.0, ("a1", "b2"): 168.0},
+                preserve_opposing_min_deg=90.0,
+            )
+            self.assertEqual(n_rem, 2)  # cross_support_15deg + cross_unknown_e deleted
+            self.assertEqual(n_pres, 1)  # cross_oppose_168deg preserved
+            with closing(sqlite3.connect(str(dst_db))) as con:
+                remaining = {int(r[0]) for r in con.execute("SELECT pair_id FROM two_view_geometries").fetchall()}
+            self.assertEqual(remaining, {1 * COLMAP_PAIR_ID_STRIDE + 2, 1 * COLMAP_PAIR_ID_STRIDE + 4})
 
 
 class TestWebSubmodulesAndReportingDirect(unittest.TestCase):

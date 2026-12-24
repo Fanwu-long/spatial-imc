@@ -64,6 +64,10 @@ def check_claims(root: Path = REPO) -> list[str]:
     e23 = json.loads(e23_path.read_text(encoding="utf-8")) if e23_path.is_file() else None
     e24_path = root / "benchmarks/routing_study/e24_external_validation.json"
     e24 = json.loads(e24_path.read_text(encoding="utf-8")) if e24_path.is_file() else None
+    e25_path = root / "benchmarks/routing_study/e25_fold_bridge.json"
+    e25 = json.loads(e25_path.read_text(encoding="utf-8")) if e25_path.is_file() else None
+    e26_path = root / "benchmarks/routing_study/e26_selective_blacklist.json"
+    e26 = json.loads(e26_path.read_text(encoding="utf-8")) if e26_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
@@ -137,6 +141,19 @@ def check_claims(root: Path = REPO) -> list[str]:
             required_by_doc[doc].append(("E23 ETH3D fold+collapse macro", e23_eth))
         for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E23 All-16 fold+collapse macro", e23_all))
+    if e24 is not None:
+        required_by_doc["docs/index.html"].extend([
+            ("E24 V2/FG Clean BA", _fmt2(_ptr(e24, "/macro_imc25/V2_clean_ba"))),
+            ("E24 Pi3 partitioned", _fmt2(_ptr(e24, "/macro_imc25/Pi3_partitioned"))),
+        ])
+    if e25 is not None:
+        p90_rel = _fmt2(_ptr(e25, "/per_collection_eth3d/eth3d_doppelganger_relief/bridge_diagnostics/anchor_rigidity/p90_rot_err_deg"))
+        for doc in ("docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E25 Pi3 relief p90 rot err", p90_rel))
+    if e26 is not None:
+        sel_rel = _fmt2(_ptr(e26, "/per_collection_eth3d/eth3d_doppelganger_relief/v2_selective_imc25"))
+        for doc in ("docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E26 selective relief IMC25", sel_rel))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
@@ -184,6 +201,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         "docs/report/sections/limitations.tex",
         "docs/report/sections/conclusion.tex",
         "docs/report/sections/results_discussion.tex",
+        "spatial_imc/web/static/index.html",
         "pyproject.toml",
         "benchmarks/routing_study/e10_external_baselines.json",
     ]
@@ -208,6 +226,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         (r"\bclean routed\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
         (r"\bclean arm\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
         (r"zero-hyperparameter", "inaccurate zero-hyperparameter phrasing (detector uses 13 documented heuristic constants)"),
+        (r"CGRSB \(2026 Default\)", "stale v3.7 CGRSB default label in Studio UI"),
     ]
     doc_regex_files = [
         "README.md",
@@ -215,6 +234,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         "docs/RESULTS.md",
         "REPRODUCIBILITY.md",
         "docs/index.html",
+        "spatial_imc/web/static/index.html",
         "docs/report/spatial_imc_report.tex",
         "docs/report/sections/limitations.tex",
         "docs/report/sections/conclusion.tex",
@@ -260,6 +280,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
     zenodo = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
+    citation_cff_p = root / "CITATION.cff"
+    citation_cff = citation_cff_p.read_text(encoding="utf-8") if citation_cff_p.is_file() else ""
     report_tex = (root / "docs/report/spatial_imc_report.tex").read_text(encoding="utf-8")
     ver_en = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_en)
     ver_zh = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_zh)
@@ -267,6 +289,7 @@ def check_claims(root: Path = REPO) -> list[str]:
     ver_py = re.search(r'^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"', pyproject, re.M)
     ver_cit_en = re.search(r"version\s*=\s*\{([0-9]+\.[0-9]+\.[0-9]+)\}", readme_en)
     ver_cit_zh = re.search(r"version\s*=\s*\{([0-9]+\.[0-9]+\.[0-9]+)\}", readme_zh)
+    ver_cff = re.search(r'^version:\s*"?([0-9]+\.[0-9]+\.[0-9]+)"?', citation_cff, re.M)
     ver_rpt = re.search(r"Technical Report,\s*v([0-9]+\.[0-9]+\.[0-9]+)", report_tex)
     versions = {
         "README.md badge": ver_en.group(1) if ver_en else None,
@@ -274,6 +297,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         "CHANGELOG.md": ver_cl.group(1) if ver_cl else None,
         "pyproject.toml": ver_py.group(1) if ver_py else None,
         ".zenodo.json": str(zenodo.get("version")) if zenodo.get("version") else None,
+        "CITATION.cff": ver_cff.group(1) if ver_cff else None,
         "README.md CITATION": ver_cit_en.group(1) if ver_cit_en else None,
         "README_zh.md CITATION": ver_cit_zh.group(1) if ver_cit_zh else None,
         "report title": ver_rpt.group(1) if ver_rpt else None,

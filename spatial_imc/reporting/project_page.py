@@ -677,6 +677,9 @@ def build(
     e21: dict | None = None,
     e22: dict | None = None,
     e23: dict | None = None,
+    e24: dict | None = None,
+    e25: dict | None = None,
+    e26: dict | None = None,
     ood_gs: dict | None = None,
 ) -> str:
     mac = e09["macro_imc25"]
@@ -707,8 +710,8 @@ def build(
     n_specs = len(list((REPO / "experiments").glob("*.json")))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>When to Trust Bundle Adjustment? | Spatial-IMC</title>
-<meta name="description" content="Multi-scene 3D reconstruction routing, GT-free rotational fold detection, and zero-shot OOD validation across IMC25 and ETH3D.">
+<title>Rotational Pose Folds in Multi-Scene SfM | Spatial-IMC</title>
+<meta name="description" content="GT-free rotational fold detection, cross-cut repair, and pre-registered external validation across 21 multi-scene collections (2,703 images).">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;650;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
@@ -716,8 +719,8 @@ def build(
 <nav><a href="#cases">Cases</a><a href="#ood">Unseen OOD</a><a href="#rendering">3DGS</a><a href="#folds">Folds</a><a href="#method">Method</a><a href="#results">IMC25</a><a href="#system">System</a><a href="report/spatial_imc_report.pdf">Report</a></nav></div></header>
 <main>
 <div class="hero">
-<h1>When to trust bundle adjustment?</h1>
-<p class="sub">Multi-scene separation, GT-free rotational fold detection, and dual-candidate 3D reconstruction across 13 IMC25 collections and 10 unseen ETH3D scenes.</p>
+<h1>Rotational pose folds in multi-scene SfM</h1>
+<p class="sub">GT-free loop-residual and spectral-cut fold detection, cross-cut repair, and pre-registered external validation across 21 collections (2,703 images).</p>
 <div class="actions"><a class="btn" href="report/spatial_imc_report.pdf">Read the technical report</a>
 <a href="https://github.com/Fanwu-long/spatial-imc">Code</a><a href="https://github.com/Fanwu-long/spatial-imc/tree/main/benchmarks/routing_study">Raw JSON</a><a href="#cite">Cite</a></div>
 <figure class="hero-art"><img src="assets/hero_pipeline.png" alt="Real IMC25 unordered input thumbnails, before/after match-graph pruning, and pycolmap 3D camera frustums">
@@ -725,7 +728,7 @@ def build(
 </div>
 
 <section class="col" id="abstract"><h2>Summary</h2>
-<p>On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest base pipeline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts only as a fallback when BA collapses (<code>stairs</code>: 1.10 &rarr; 10.89). Under pre-registered <b>E23</b> (<code>spatial_imc.diagnostics.fold</code>, CLI <code>--fold-guard</code>; BA-statistics collapse trigger + 13 heuristic detector constants calibrated in-sample on IMC25), IMC25 reaches <b>60.40</b> (fold guard, sign <i>p</i>=0.50) and <b>61.16</b> (+BA-stats collapse on <code>stairs</code>, 3/0/10, sign <i>p</i>=0.25), while zero-shot ETH3D shifts 70.18 &rarr; <b>69.90</b> (0/3 collapse FP, <code>doppelganger_relief</code> &minus;0.83) and combined all-16 reaches <b>62.80</b> (sign <i>p</i>=0.625, honestly <code>rejected</code> against pre-registered <code>total_n_hurt == 0</code>). Given the E09 partition, the 2-backend ceiling is <b>60.53 (+1.12)</b> (E12) and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is <b>60.75</b> (E13). Evaluated zero-shot on three unseen non-IMC25 ETH3D collections (10 scenes, 294 photos, laser GT poses, <b>E21</b>), <b>the pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA</b> (Router 70.46, Clean BA 70.18 vs. SIFT 71.48 and Unpruned BA 74.96), while 36/36 OOD distractors are rejected and partitioning lifts DA3 by +30.33.</p></section>
+<p>On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest base pipeline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts only as a fallback when BA collapses (<code>stairs</code>: 1.10 &rarr; 10.89). Under pre-registered <b>E23</b> (<code>spatial_imc.diagnostics.fold</code>, CLI <code>--fold-guard</code> and FastAPI <code>fold_guard</code>; BA-statistics collapse trigger + 13 heuristic detector constants calibrated in-sample on IMC25), IMC25 reaches <b>60.40</b> (fold guard, sign <i>p</i>=0.50) and <b>61.16</b> (+BA-stats collapse on <code>stairs</code>, 3/0/10, sign <i>p</i>=0.25), while zero-shot ETH3D shifts 70.18 &rarr; <b>69.90</b> (0/3 collapse FP, <code>doppelganger_relief</code> &minus;0.83) and combined all-16 reaches <b>62.80</b> (sign <i>p</i>=0.625, verdict <code>rejected</code> against pre-registered <code>total_n_hurt == 0</code>). Under pre-registered 5-collection external validation (<b>E24</b>, 464 images, <code>rejected</code>), <code>V2/FG/Collapse</code> scores <b>76.33</b> vs. Unpruned BA <b>79.06</b> (&minus;2.72, 0/5 fold FP), while match-graph partitioning lifts <b>&pi;<sup>3</sup></b> from <b>26.41 &rarr; 81.16 (+54.75, 5/0)</b>. Pre-registered repair ablations across all 21 sets show that <b>&pi;<sup>3</sup></b> itself folds by <b>176.73&deg;</b> p90 on symmetric ETH3D <code>relief</code> (<b>E25</b>, rejected; 0 harmful merges) and selective &lt;90&deg; cross-cut deletion drops <code>relief</code> to <b>61.68</b> and <code>church</code> to <b>60.35</b> (<b>E26</b>, rejected). Given the E09 partition, the 2-backend ceiling is <b>60.53 (+1.12)</b> (E12) and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is <b>60.75</b> (E13).</p></section>
 
 {_cases_gallery_section(e09, e21, e22)}
 
@@ -769,7 +772,7 @@ def build(
 </section>
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>{n_specs}/{n_specs}</code> ledgers, <code>E01..E22</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Note that acceptance gates on E21/E22 were authored post-hoc and certify artifact-to-claim consistency rather than pre-registered statistical significance, and CI checks JSON integrity and CPU/web unit tests rather than re-running GPU benchmarks.</p>
+<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>{n_specs}/{n_specs}</code> ledgers, <code>E01..E26b</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Ledgers E23–E26 were pre-registered in immutable commits prior to execution with paired content-verifying result ledgers (E24b/E25b/E26b); earlier ledgers E07–E22 were authored post-hoc. CI validates JSON integrity, 15-rule ruff linting, and CPU/web unit tests rather than re-running GPU benchmarks.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc &amp;&amp; cd spatial-imc
 pip install -e ".[all]"
@@ -780,16 +783,15 @@ python scripts/run_e22_fold_guarded_imc25.py   # GT-free fold-guarded IMC25 eval
 python scripts/make_report_figures.py       # regenerate figures and tables</code></pre></section>
 
 <section class="col" id="limits"><h2>Limitations</h2>
-<p>The IMC25 metric scores camera poses only, so dense geometry produced on BA-routed clusters does not change the pose score. On <code>amy_gardens</code>, per-cluster routing matches the oracle yet trails fixed Clean BA (V5=V6=10.35 vs. V2=15.67, &minus;5.32) due to over-fragmentation. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on clean unseen ETH3D DSLR scenes in E21 it slightly over-prunes V2 70.18 vs. V1 74.96). Legacy 3DGS (<code>E08b v2</code>, <code>e08_3dgs_closure</code>) is permanently non-reproducible, and the 3-seed controlled <code>E18</code> ablation failed all 3 gates (still &lt;15 dB / not usable on 13-view tourist sets). Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size; separately, Phototourism &approx;90.0&deg; pose-audit outliers have rotation axis [0, 0, &plusmn;1] (EXIF 90&deg; in-plane roll, not 4-fold 3D symmetry). Against <b>GLUEMAP</b> (Pan et al., CVPR 2026), we do not claim classical+feed-forward fusion as our main contribution; our differences are IMC25 multi-scene routing, GT-free fold detection and repair (E19/E22), and BA trust criteria. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), DA3 pad-chunked (21.05), DA3-LARGE on 5 representative sets (V4 36.88 vs. BASE 24.13, +12.75), and full 13-dataset DA3-LARGE on the E09 partition (V4 34.24 vs. BASE 23.06, +11.18, 12/13 improved, 0 errors; V5 Router 58.85 vs. Clean BA 59.41, CI [&minus;3.41, +2.78]); VGGT, MASt3R-SfM, &pi;<sup>3</sup>, and MapAnything remain skipped locally (packages not installed). Outside IMC25, <code>E14</code> was an initial 79-image sanity check (purity 0.8947, 6/24 non-OOD distractors), now superseded by <code>E21</code> (3 unseen ETH3D collections, 10 scenes, 294 photos, 0% distractor leakage, laser GT poses).</p></section>
+<p>The IMC25 metric scores camera poses only, so dense geometry produced on BA-routed clusters does not change the pose score. On <code>amy_gardens</code>, per-cluster routing matches the oracle yet trails fixed Clean BA (V5=V6=10.35 vs. V2=15.67, &minus;5.32) due to over-fragmentation. The edge pruner uses five geometric and topological features (pooled LODO ROC-AUC 0.9447, 95% CI [0.9405, 0.9490]; on the three collections with at least thirty true cross-scene edges its ROC-AUC is 0.6073, tied with a 14-D monotone GBDT at 0.6073, and on clean unseen ETH3D DSLR scenes in E21 it slightly over-prunes V2 70.18 vs. V1 74.96). Legacy 3DGS (<code>E08b v2</code>, <code>e08_3dgs_closure</code>) is permanently non-reproducible, and the 3-seed controlled <code>E18</code> ablation failed all 3 gates (still &lt;15 dB / not usable on 13-view tourist sets). Depth Anything 3 center-crops mixed portrait and landscape batches to the smallest common size; separately, Phototourism &approx;90.0&deg; pose-audit outliers have rotation axis [0, 0, &plusmn;1] (EXIF 90&deg; in-plane roll, not 4-fold 3D symmetry). Against <b>GLUEMAP</b> (Pan et al., CVPR 2026), we do not claim classical+feed-forward fusion as our main contribution; our differences are IMC25 multi-scene routing, GT-free fold detection and repair (E19/E22), and BA trust criteria. E10 adds GLOMAP 1.2.0 (28.12 unpruned / 28.88 pruned / 44.18 E09-partitioned), DA3 chunked (15.76), DA3 pad-chunked (21.05), DA3-LARGE on 5 representative sets (V4 36.88 vs. BASE 24.13, +12.75), and full 13-dataset DA3-LARGE on the E09 partition (V4 34.24 vs. BASE 23.06, +11.18, 12/13 improved, 0 errors; V5 Router 58.85 vs. Clean BA 59.41, CI [&minus;3.41, +2.78]); E24 and E25 evaluate <b>&pi;<sup>3</sup></b> across 5 never-used external collections (26.41 &rarr; <b>81.16</b> partitioned) and as a fragmented-fold bridge (where &pi;<sup>3</sup> itself exhibits <b>176.73&deg;</b> p90 error on symmetric ETH3D <code>relief</code>); VGGT, MASt3R-SfM, and MapAnything remain unbenchmarked locally. Outside IMC25, <code>E14</code> was an initial 79-image sanity check (purity 0.8947, 6/24 non-OOD distractors), superseded by <code>E21</code> (3 unseen ETH3D collections, 294 photos, laser GT) and <code>E24</code> (5 unseen external collections, 464 photos, 60/60 OOD rejected).</p></section>
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{{long2026spatialimc,
-  title   = {{When to Trust Bundle Adjustment? A Reproducible Study, Dual-Candidate
-              Evaluation Protocol, GT-Free Fold Repair, and Unseen OOD Validation
-              for Unordered Multi-Scene Photo Collections}},
+  title   = {{Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM:
+              GT-Free Detection, Repair, and External Validation}},
   author  = {{Long, Fanwu}},
   year    = {{2026}},
-  version = {{4.6.0}},
+  version = {{4.7.0}},
   url     = {{https://github.com/Fanwu-long/spatial-imc}}
 }}</code></pre></section>
 </main>
@@ -813,10 +815,27 @@ def main() -> None:
     e21 = _load("benchmarks/routing_study/e21_eth3d_ood.json")
     e22 = _load("benchmarks/routing_study/e22_fold_guarded_imc25.json")
     e23 = _load("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    e24 = _load("benchmarks/routing_study/e24_external_validation.json")
+    e25 = _load("benchmarks/routing_study/e25_fold_bridge.json")
+    e26 = _load("benchmarks/routing_study/e26_selective_blacklist.json")
     ood_gs = _load("benchmarks/routing_study/e21_ood_3dgs_showcase.json")
     out = DOCS / "index.html"
     out.write_text(
-        build(e09, gs, e10=e10, e12=e12, e13=e13, e08b=e08b, e21=e21, e22=e22, e23=e23, ood_gs=ood_gs),
+        build(
+            e09,
+            gs,
+            e10=e10,
+            e12=e12,
+            e13=e13,
+            e08b=e08b,
+            e21=e21,
+            e22=e22,
+            e23=e23,
+            e24=e24,
+            e25=e25,
+            e26=e26,
+            ood_gs=ood_gs,
+        ),
         encoding="utf-8",
     )
     print("wrote", out)

@@ -440,6 +440,8 @@ function bindEvents() {
       for (const f of files) fd.append("files", f);
       fd.append("method", document.getElementById("recon-method").value);
       fd.append("min_score", "0.25");
+      const fgEl = document.getElementById("recon-fold-guard");
+      fd.append("fold_guard", fgEl && fgEl.checked ? "true" : "false");
       const res = await fetch("/api/reconstruct", { method: "POST", body: fd });
       if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
       await refreshJobs();

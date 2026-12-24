@@ -1,0 +1,526 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E26_selective_fold_blacklist",
+  "preregistration_file": "experiments/E26_selective_fold_blacklist.json",
+  "preserve_opposing_min_deg": 90.0,
+  "summary_imc25_13": {
+    "n_collections": 13,
+    "n_images": 1945,
+    "macros": {
+      "V2_clean_ba": 59.4082,
+      "V2_fold_guarded_k_all": 60.4023,
+      "V2_selective": 60.2962,
+      "V5_selective_collapse": 61.0495
+    },
+    "sign_test_selective_vs_v2": {
+      "n_collections": 13,
+      "a_macro": 60.2962,
+      "b_macro": 59.4082,
+      "delta_mean": 0.888,
+      "n_improved": 2,
+      "n_hurt": 0,
+      "n_tied": 11,
+      "exact_sign_test_p_two_sided": 0.5
+    },
+    "sign_test_selective_vs_k_all": {
+      "n_collections": 13,
+      "a_macro": 60.2962,
+      "b_macro": 60.4023,
+      "delta_mean": -0.1061,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 12,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_collapse_vs_v2": {
+      "n_collections": 13,
+      "a_macro": 61.0495,
+      "b_macro": 59.4082,
+      "delta_mean": 1.6412,
+      "n_improved": 3,
+      "n_hurt": 0,
+      "n_tied": 10,
+      "exact_sign_test_p_two_sided": 0.25
+    }
+  },
+  "summary_eth3d_3": {
+    "n_collections": 3,
+    "n_images": 294,
+    "macros": {
+      "V2_clean_ba": 70.1807,
+      "V2_fold_guarded_k_all": 69.9046,
+      "V2_selective": 69.3709,
+      "V5_selective_collapse": 69.3709
+    },
+    "sign_test_selective_vs_v2": {
+      "n_collections": 3,
+      "a_macro": 69.3709,
+      "b_macro": 70.1807,
+      "delta_mean": -0.8098,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 2,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_vs_k_all": {
+      "n_collections": 3,
+      "a_macro": 69.3709,
+      "b_macro": 69.9046,
+      "delta_mean": -0.5337,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 2,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_collapse_vs_v2": {
+      "n_collections": 3,
+      "a_macro": 69.3709,
+      "b_macro": 70.1807,
+      "delta_mean": -0.8098,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 2,
+      "exact_sign_test_p_two_sided": 1.0
+    }
+  },
+  "summary_e24_5": {
+    "n_collections": 5,
+    "n_images": 464,
+    "macros": {
+      "V2_clean_ba": 76.3319,
+      "V2_fold_guarded_k_all": 76.3319,
+      "V2_selective": 76.3319,
+      "V5_selective_collapse": 76.3319
+    },
+    "sign_test_selective_vs_v2": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_vs_k_all": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_collapse_vs_v2": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    }
+  },
+  "summary_all_21": {
+    "n_collections": 21,
+    "n_images": 2703,
+    "macros": {
+      "V2_clean_ba": 64.9766,
+      "V2_fold_guarded_k_all": 65.5526,
+      "V2_selective": 65.4106,
+      "V5_selective_collapse": 65.8769
+    },
+    "sign_test_selective_vs_v2": {
+      "n_collections": 21,
+      "a_macro": 65.4106,
+      "b_macro": 64.9766,
+      "delta_mean": 0.434,
+      "n_improved": 2,
+      "n_hurt": 1,
+      "n_tied": 18,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_selective_vs_k_all": {
+      "n_collections": 21,
+      "a_macro": 65.4106,
+      "b_macro": 65.5526,
+      "delta_mean": -0.1419,
+      "n_improved": 0,
+      "n_hurt": 2,
+      "n_tied": 19,
+      "exact_sign_test_p_two_sided": 0.5
+    },
+    "sign_test_selective_collapse_vs_v2": {
+      "n_collections": 21,
+      "a_macro": 65.8769,
+      "b_macro": 64.9766,
+      "delta_mean": 0.9003,
+      "n_improved": 3,
+      "n_hurt": 1,
+      "n_tied": 17,
+      "exact_sign_test_p_two_sided": 0.625
+    }
+  },
+  "preregistered_gate_evaluation": [
+    {
+      "metric": "relief_selective_delta_vs_v2",
+      "op": ">",
+      "target": 0.0,
+      "actual": -2.4294,
+      "passed": false
+    },
+    {
+      "metric": "eth3d_3set_selective_delta_vs_v2",
+      "op": ">",
+      "target": 0.0,
+      "actual": -0.8098,
+      "passed": false
+    },
+    {
+      "metric": "imc25_13set_selective_macro",
+      "op": ">=",
+      "target": 60.4,
+      "actual": 60.2962,
+      "passed": false
+    },
+    {
+      "metric": "all_21_selective_vs_v2_n_hurt",
+      "op": "==",
+      "target": 0,
+      "actual": 1,
+      "passed": false
+    }
+  ],
+  "verdict": "rejected",
+  "per_dataset_imc25": {
+    "ETs": {
+      "n_images": 22,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 63.1579,
+      "v2_fold_guarded_k_all_imc25": 63.1579,
+      "v2_selective_imc25": 63.1579,
+      "v5_selective_collapse_imc25": 63.1579,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "amy_gardens": {
+      "n_images": 200,
+      "fold_detected": true,
+      "n_removed_supporting": 27,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 15.6725,
+      "v2_fold_guarded_k_all_imc25": 19.8857,
+      "v2_selective_imc25": 19.8857,
+      "v5_selective_collapse_imc25": 19.8857,
+      "delta_selective_vs_v2": 4.2132,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": {
+        "imc25": 19.8857,
+        "maa": 11.04,
+        "clusterness": 100.0,
+        "n_reg": 84,
+        "n_models": 5,
+        "model_sizes": [
+          32,
+          23,
+          15,
+          11,
+          3
+        ]
+      },
+      "elapsed_seconds": 199.411
+    },
+    "fbk_vineyard": {
+      "n_images": 163,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 54.9077,
+      "v2_fold_guarded_k_all_imc25": 54.9077,
+      "v2_selective_imc25": 54.9077,
+      "v5_selective_collapse_imc25": 54.9077,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_haiper": {
+      "n_images": 54,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 57.7382,
+      "v2_fold_guarded_k_all_imc25": 57.7382,
+      "v2_selective_imc25": 57.7382,
+      "v5_selective_collapse_imc25": 57.7382,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_heritage": {
+      "n_images": 209,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 56.1449,
+      "v2_fold_guarded_k_all_imc25": 56.1449,
+      "v2_selective_imc25": 56.1449,
+      "v5_selective_collapse_imc25": 56.1449,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_theather_imc2024_church": {
+      "n_images": 76,
+      "fold_detected": true,
+      "n_removed_supporting": 239,
+      "n_preserved_opposing_bridges": 29,
+      "v2_clean_ba_imc25": 53.0184,
+      "v2_fold_guarded_k_all_imc25": 61.7284,
+      "v2_selective_imc25": 60.3491,
+      "v5_selective_collapse_imc25": 60.3491,
+      "delta_selective_vs_v2": 7.3307,
+      "delta_selective_vs_k_all": -1.3793,
+      "metrics_after": {
+        "imc25": 60.3491,
+        "maa": 43.21,
+        "clusterness": 100.0,
+        "n_reg": 73,
+        "n_models": 2,
+        "model_sizes": [
+          48,
+          25
+        ]
+      },
+      "elapsed_seconds": 87.406
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "n_images": 138,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 75.5043,
+      "v2_fold_guarded_k_all_imc25": 75.5043,
+      "v2_selective_imc25": 75.5043,
+      "v5_selective_collapse_imc25": 75.5043,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2024_lizard_pond": {
+      "n_images": 214,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 43.771,
+      "v2_fold_guarded_k_all_imc25": 43.771,
+      "v2_selective_imc25": 43.771,
+      "v5_selective_collapse_imc25": 43.771,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_brandenburg_british_buckingham": {
+      "n_images": 225,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 86.911,
+      "v2_fold_guarded_k_all_imc25": 86.911,
+      "v2_selective_imc25": 86.911,
+      "v5_selective_collapse_imc25": 86.911,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "n_images": 168,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 84.1823,
+      "v2_fold_guarded_k_all_imc25": 84.1823,
+      "v2_selective_imc25": 84.1823,
+      "v5_selective_collapse_imc25": 84.1823,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "n_images": 225,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 90.9779,
+      "v2_fold_guarded_k_all_imc25": 90.9779,
+      "v2_selective_imc25": 90.9779,
+      "v5_selective_collapse_imc25": 90.9779,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_stpeters_stpauls": {
+      "n_images": 200,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 89.222,
+      "v2_fold_guarded_k_all_imc25": 89.222,
+      "v2_selective_imc25": 89.222,
+      "v5_selective_collapse_imc25": 89.222,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "stairs": {
+      "n_images": 51,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 1.0989,
+      "v2_fold_guarded_k_all_imc25": 1.0989,
+      "v2_selective_imc25": 1.0989,
+      "v5_selective_collapse_imc25": 10.8911,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    }
+  },
+  "per_collection_eth3d": {
+    "eth3d_architecture_courtyard": {
+      "n_images": 99,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 58.5866,
+      "v2_fold_guarded_k_all_imc25": 58.5866,
+      "v2_selective_imc25": 58.5866,
+      "v5_selective_collapse_imc25": 58.5866,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    },
+    "eth3d_doppelganger_relief": {
+      "n_images": 96,
+      "fold_detected": true,
+      "n_removed_supporting": 20,
+      "n_preserved_opposing_bridges": 8,
+      "v2_clean_ba_imc25": 64.1051,
+      "v2_fold_guarded_k_all_imc25": 63.2768,
+      "v2_selective_imc25": 61.6757,
+      "v5_selective_collapse_imc25": 61.6757,
+      "delta_selective_vs_v2": -2.4294,
+      "delta_selective_vs_k_all": -1.6011,
+      "metrics_after": {
+        "imc25": 61.6757,
+        "maa": 59.33,
+        "clusterness": 64.21,
+        "n_reg": 83,
+        "n_models": 3,
+        "model_sizes": [
+          34,
+          27,
+          22
+        ]
+      },
+      "elapsed_seconds": 51.018
+    },
+    "eth3d_indoor_outdoor_4scene": {
+      "n_images": 99,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 87.8505,
+      "v2_fold_guarded_k_all_imc25": 87.8505,
+      "v2_selective_imc25": 87.8505,
+      "v5_selective_collapse_imc25": 87.8505,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null,
+      "elapsed_seconds": 0.0
+    }
+  },
+  "per_collection_e24": {
+    "e24_deepblending_mip360_indoor": {
+      "n_images": 96,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 31.4607,
+      "v2_fold_guarded_k_all_imc25": 31.4607,
+      "v2_selective_imc25": 31.4607,
+      "v5_selective_collapse_imc25": 31.4607,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null
+    },
+    "e24_eth3d_unused_laser_gt": {
+      "n_images": 84,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 86.9955,
+      "v2_fold_guarded_k_all_imc25": 86.9955,
+      "v2_selective_imc25": 86.9955,
+      "v5_selective_collapse_imc25": 86.9955,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null
+    },
+    "e24_mip360_botanical_foliage": {
+      "n_images": 92,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 82.2511,
+      "v2_fold_guarded_k_all_imc25": 82.2511,
+      "v2_selective_imc25": 82.2511,
+      "v5_selective_collapse_imc25": 82.2511,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null
+    },
+    "e24_mip360_tabletop_interior": {
+      "n_images": 96,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 100.0,
+      "v2_fold_guarded_k_all_imc25": 100.0,
+      "v2_selective_imc25": 100.0,
+      "v5_selective_collapse_imc25": 100.0,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null
+    },
+    "e24_tnt_vehicles_outdoor": {
+      "n_images": 96,
+      "fold_detected": false,
+      "n_removed_supporting": 0,
+      "n_preserved_opposing_bridges": 0,
+      "v2_clean_ba_imc25": 80.9524,
+      "v2_fold_guarded_k_all_imc25": 80.9524,
+      "v2_selective_imc25": 80.9524,
+      "v5_selective_collapse_imc25": 80.9524,
+      "delta_selective_vs_v2": 0.0,
+      "delta_selective_vs_k_all": 0.0,
+      "metrics_after": null
+    }
+  }
+}

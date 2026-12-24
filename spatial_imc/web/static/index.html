@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spatial-IMC Studio · v3.7 Topology-Routed 3D Foundation &amp; Graph-Partitioned SfM</title>
+  <title>Spatial-IMC Studio · v4.7 Rotational Fold Guard &amp; Multi-Scene SfM</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <span class="dot"></span>
       <div>
-        <h1>Spatial-IMC Studio <small style="font-size:0.6em;opacity:0.75;">v3.7</small></h1>
-        <p class="subtitle">Depth Anything 3 (ICLR'26) · Graph-Partitioned 3D Foundation SfM · LODO Edge Pruner · 13-Scene Cluster</p>
+        <h1>Spatial-IMC Studio <small style="font-size:0.6em;opacity:0.75;">v4.7</small></h1>
+        <p class="subtitle">GT-Free Rotational Fold Guard · Clean BA · Depth Anything 3 &amp; Pi3 · Multi-Scene SfM</p>
       </div>
     </div>
     <div id="runtime-badges" class="badges">
@@ -76,8 +76,8 @@
           <div class="controls-inline">
             <select id="pc-scene"></select>
             <select id="pc-method">
-              <option value="routed_hybrid">Routed Hybrid BA+DA3 / CGRSB (2026 Default)</option>
-              <option value="graph_partitioned_da3">Graph-Partitioned DA3 (2026 Unposed · Dense)</option>
+              <option value="routed_hybrid">Routed Hybrid (Clean BA + DA3 Fallback)</option>
+              <option value="graph_partitioned_da3">Graph-Partitioned DA3 (Unposed Dense)</option>
               <option value="naive_da3">Naive Depth Anything 3 (ICLR'26 · Unpartitioned)</option>
               <option value="aliked_lightglue_pruned">ALIKED + LightGlue + LODO Pruner (2023+ML)</option>
               <option value="aliked_lightglue">ALIKED + LightGlue (2023)</option>
@@ -107,13 +107,16 @@
           </label>
           <div class="controls-inline">
             <select id="recon-method">
-              <option value="routed_hybrid">Routed Hybrid (ALIKED+BA + DA3 + CGRSB · Recommended)</option>
-              <option value="graph_da3">Graph-Partitioned DA3-BASE + CGRSB (Fast Dense GPU)</option>
+              <option value="routed_hybrid">Routed Hybrid (ALIKED+BA + DA3 Rescue · Recommended)</option>
+              <option value="graph_da3">Graph-Partitioned DA3-BASE (Fast Dense GPU)</option>
               <option value="da3_foundation">Depth Anything 3 · DA3-SMALL (Lightweight GPU)</option>
               <option value="da3_base">Depth Anything 3 · DA3-BASE (High-Res GPU)</option>
               <option value="aliked_lightglue">ALIKED + LightGlue Sparse SfM (GPU)</option>
               <option value="colmap_sift">COLMAP SIFT Classical SfM (CPU)</option>
             </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.85rem;">
+              <input type="checkbox" id="recon-fold-guard" /> Fold Guard
+            </label>
             <button type="submit" class="btn primary" id="recon-btn">Launch 3D Job</button>
           </div>
         </form>

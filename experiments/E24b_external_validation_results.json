@@ -1,0 +1,54 @@
+{
+  "id": "E24b_external_validation_results",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E24.json (frozen at commit 73592b5). Evaluates the frozen pipeline across 5 unseen external multi-scene collections (464 images, 11 baselines including GLOMAP and Pi3) against the 7 pre-registered acceptance gates.",
+  "single_change": "Zero method or parameter changes; binds the observed E24 result artifact benchmarks/routing_study/e24_external_validation.json to SHA-256 and JSON-pointer Spec Gate verification without modifying immutable E24.json.",
+  "invariants": [
+    "Immutable pre-registration ledger experiments/E24.json remains untouched since commit 73592b5",
+    "All 5 external collections contain 0 same-scene distractor leakage and 0 EXIF bytes remaining",
+    "Single-thread deterministic COLMAP BA (t=1) and frozen E09/E23 parameters throughout",
+    "Primary verdict is rejected: 6/7 pre-registered gates pass, while fg_collapse_minus_unpruned_ba = -2.7242 < 0 (V2/FG/Collapse 76.3319 vs V1 Unpruned BA 79.0561; sign test 0/4/1, p=0.125)"
+  ],
+  "split": "5 unseen external multi-scene collections (464 images across Tanks&Temples, DeepBlending, Mip-NeRF 360, unused ETH3D)",
+  "acceptance_gate": [
+    {"metric": "n_collections", "op": "==", "value": 5},
+    {"metric": "fg_collapse_minus_sift", "op": ">=", "value": 0.0},
+    {"metric": "fg_collapse_minus_unpruned_ba", "op": ">=", "value": 0.0},
+    {"metric": "pi3_partitioned_minus_unpartitioned", "op": ">=", "value": 15.0}
+  ],
+  "metrics": {
+    "n_collections": 5,
+    "v0_colmap_sift_macro": 59.7694,
+    "v1_unpruned_ba_macro": 79.0561,
+    "v2_clean_ba_macro": 76.3319,
+    "v5_fold_guarded_collapse_macro": 76.3319,
+    "fg_collapse_minus_sift": 16.5626,
+    "fg_collapse_minus_unpruned_ba": -2.7241,
+    "pi3_unpartitioned_macro": 26.4107,
+    "pi3_partitioned_macro": 81.1644,
+    "pi3_partitioned_minus_unpartitioned": 54.7537,
+    "glomap_clean_macro": 28.2199,
+    "n_folds_detected_external": 0
+  },
+  "metric_sources": {
+    "v0_colmap_sift_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/V0_colmap_sift",
+    "v1_unpruned_ba_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/V1_unpruned_ba",
+    "v2_clean_ba_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/V2_clean_ba",
+    "v5_fold_guarded_collapse_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/V5_fold_guarded_collapse",
+    "fg_collapse_minus_sift": "benchmarks/routing_study/e24_external_validation.json#/sign_tests/fg_collapse_vs_sift/delta_mean",
+    "fg_collapse_minus_unpruned_ba": "benchmarks/routing_study/e24_external_validation.json#/sign_tests/fg_collapse_vs_unpruned_ba/delta_mean",
+    "pi3_unpartitioned_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/Pi3_unpartitioned",
+    "pi3_partitioned_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/Pi3_partitioned",
+    "glomap_clean_macro": "benchmarks/routing_study/e24_external_validation.json#/macro_imc25/GLOMAP_clean"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e24_external_validation.json": "91ae1b903504bd04"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e24_external_validation.json",
+    "experiments/E24.json",
+    "scripts/run_e24_external_validation.py"
+  ]
+}

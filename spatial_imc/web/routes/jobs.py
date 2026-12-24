@@ -72,6 +72,7 @@ def build_jobs_router(
         files: list[UploadFile] = File(...),
         method: str = Form("routed_hybrid"),
         min_score: float = Form(0.25),
+        fold_guard: bool = Form(False),
     ):
         valid_recon = (
             "routed_hybrid",
@@ -151,12 +152,27 @@ def build_jobs_router(
                     "images_uri": spec.images_uri,
                 }
 
+            base_runner = _server_attr("_run_async_reconstruction")
+
+            def _runner_with_fg(
+                img_dir: Path,
+                out_dir: Path,
+                m: str,
+                ms: float,
+                cb: Any,
+                _fg: bool = bool(fold_guard),
+                _base: Any = base_runner,
+            ) -> dict[str, Any]:
+                if _fg:
+                    return _base(img_dir, out_dir, m, ms, cb, enable_fold_guard=True)
+                return _base(img_dir, out_dir, m, ms, cb)
+
             job = job_manager.submit_files(
                 staged_paths,
                 method=method,
                 min_score=min_score,
                 validate_images=True,
-                runner=_server_attr("_run_async_reconstruction"),
+                runner=_runner_with_fg,
             )
             return job.to_public_dict()
         except HTTPException:

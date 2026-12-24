@@ -1,4 +1,4 @@
-# Claim–Evidence Matrix (`v4.6.0`)
+# Claim–Evidence Matrix (`v4.7.0`)
 
 Every headline claim in the title, abstract, technical report, project page, and README maps directly to an immutable benchmark JSON pointer verified automatically by [`tests/test_claim_evidence_matrix.py`](../tests/test_claim_evidence_matrix.py) and [`scripts/audit_claims.py`](../scripts/audit_claims.py).
 
@@ -73,3 +73,8 @@ Every headline claim in the title, abstract, technical report, project page, and
 | E24 Pre-Registered External (5 unseen sets, `Pi3` unpartitioned macro) | `benchmarks/routing_study/e24_external_validation.json` | `/macro_imc25/Pi3_unpartitioned` | `26.4107` | — | `scripts/run_e24_external_validation.py` | No |
 | E24 Pre-Registered External (5 unseen sets, `Pi3` partitioned macro, +54.75) | `benchmarks/routing_study/e24_external_validation.json` | `/macro_imc25/Pi3_partitioned` | `81.1644` | sign `p=0.0625` | `scripts/run_e24_external_validation.py` | No |
 | E24 Pre-Registered External (5 unseen sets, `GLOMAP` clean macro) | `benchmarks/routing_study/e24_external_validation.json` | `/macro_imc25/GLOMAP_clean` | `28.2199` | — | `scripts/run_e24_external_validation.py` | No |
+| E25 Pre-Registered Fold-Bridge (`Pi3` Sim(3), all 21 sets, rejected) | `benchmarks/routing_study/e25_fold_bridge.json` | `/summary_all_21/macros/V2_fold_bridge` | `65.5526` | sign `p=1.00` | `scripts/run_e25_fold_bridge.py` | No |
+| E25 `Pi3` p90 rotation error on symmetric ETH3D `relief` (folds itself) | `benchmarks/routing_study/e25_fold_bridge.json` | `/per_collection_eth3d/eth3d_doppelganger_relief/bridge_diagnostics/anchor_rigidity/p90_rot_err_deg` | `176.726` | — | `scripts/run_e25_fold_bridge.py` | No |
+| E26 Pre-Registered Selective `<90 deg` blacklist (all 21 sets, rejected) | `benchmarks/routing_study/e26_selective_blacklist.json` | `/summary_all_21/macros/V2_selective` | `65.4106` | sign `p=1.00` | `scripts/run_e26_selective_blacklist.py` | No |
+| E26 Selective `<90 deg` on `church` (matches legacy E22 `60.35`, `-1.38` vs E23) | `benchmarks/routing_study/e26_selective_blacklist.json` | `/per_dataset_imc25/imc2023_theather_imc2024_church/v2_selective_imc25` | `60.3491` | — | `scripts/run_e26_selective_blacklist.py` | No |
+| E26 Selective `<90 deg` on ETH3D `relief` (`-2.43` vs V2, worse than `K=all`) | `benchmarks/routing_study/e26_selective_blacklist.json` | `/per_collection_eth3d/eth3d_doppelganger_relief/v2_selective_imc25` | `61.6757` | — | `scripts/run_e26_selective_blacklist.py` | No |

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Spatial-IMC or its rotational fold diagnostic/repair benchmarks, please cite this repository."
+title: "Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation"
+type: software
+authors:
+  - family-names: "Long"
+    given-names: "Fanwu"
+version: "4.7.0"
+date-released: "2026-12-24"
+license: MIT
+repository-code: "https://github.com/Fanwu-long/spatial-imc"
+url: "https://fanwu-long.github.io/spatial-imc/"
+keywords:
+  - 3d-reconstruction
+  - structure-from-motion
+  - bundle-adjustment
+  - rotational-fold-detection
+  - colmap
+  - glomap
+  - depth-anything-3
+  - pi3
+  - imc2025

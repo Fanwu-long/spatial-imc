@@ -1,0 +1,45 @@
+{
+  "id": "E26b_selective_blacklist_results",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E26_selective_fold_blacklist.json (commit 59bedab). Tests whether deleting only fold-supporting (<90 deg) cross-cut edges while preserving opposing (>=90 deg) bridges outperforms K=all across all 21 collections.",
+  "single_change": "Zero method changes; pins benchmarks/routing_study/e26_selective_blacklist.json to Spec Gate verification.",
+  "invariants": [
+    "Immutable pre-registration experiments/E26_selective_fold_blacklist.json untouched since commit 59bedab",
+    "Evaluated strictly with 90.0 deg geometric midpoint across all 21 collections (2,703 images)",
+    "Negative finding: preserving >=90 deg cross-cut bridges underperforms K=all on both church (60.3491 vs 61.7284, -1.3793, matching E22's 60.3491) and ETH3D relief (61.6757 vs 63.2768, -1.6011), confirming K=all strictly dominates selective <90 deg deletion",
+    "Verdict is rejected (0/4 pre-registered gates passed)"
+  ],
+  "split": "All 21 real multi-scene collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images)",
+  "acceptance_gate": [
+    {"metric": "relief_selective_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "eth3d_3set_selective_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "imc25_13set_selective_macro", "op": ">=", "value": 60.40},
+    {"metric": "all_21_selective_vs_v2_n_hurt", "op": "==", "value": 0}
+  ],
+  "metrics": {
+    "relief_selective_delta_vs_v2": -2.4294,
+    "eth3d_3set_selective_delta_vs_v2": -0.8098,
+    "imc25_13set_selective_macro": 60.2962,
+    "all_21_selective_macro": 65.4106,
+    "all_21_selective_vs_v2_n_hurt": 1,
+    "church_selective_imc25": 60.3491
+  },
+  "metric_sources": {
+    "relief_selective_delta_vs_v2": "benchmarks/routing_study/e26_selective_blacklist.json#/per_collection_eth3d/eth3d_doppelganger_relief/delta_selective_vs_v2",
+    "eth3d_3set_selective_delta_vs_v2": "benchmarks/routing_study/e26_selective_blacklist.json#/summary_eth3d_3/sign_test_selective_vs_v2/delta_mean",
+    "imc25_13set_selective_macro": "benchmarks/routing_study/e26_selective_blacklist.json#/summary_imc25_13/macros/V2_selective",
+    "all_21_selective_macro": "benchmarks/routing_study/e26_selective_blacklist.json#/summary_all_21/macros/V2_selective",
+    "all_21_selective_vs_v2_n_hurt": "benchmarks/routing_study/e26_selective_blacklist.json#/summary_all_21/sign_test_selective_vs_v2/n_hurt",
+    "church_selective_imc25": "benchmarks/routing_study/e26_selective_blacklist.json#/per_dataset_imc25/imc2023_theather_imc2024_church/v2_selective_imc25"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e26_selective_blacklist.json": "1ed190cffaa0301f"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e26_selective_blacklist.json",
+    "experiments/E26_selective_fold_blacklist.json",
+    "scripts/run_e26_selective_blacklist.py"
+  ]
+}

@@ -1,6 +1,6 @@
-# Spatial-IMC Detailed Benchmark Results (`v4.6.0`)
+# Spatial-IMC Detailed Benchmark Results (`v4.7.0`)
 
-Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`24/24` ledgers) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23` and `E24` were committed in immutable pre-registration commits `9201858` and `73592b5` prior to execution and marked `rejected`; earlier ledgers E07–E22 were recorded post-hoc).
+Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`29/29` ledgers) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`, `E24`, `E25`, and `E26` were committed in immutable pre-registration commits `9201858`, `73592b5`, `b23825f`, and `59bedab` prior to execution, with paired content-verifying result ledgers `E24b`/`E25b`/`E26b`).
 
 ![Delta IMC25 relative to Clean BA across 13 IMC25 collections](report/figures/fig_main_results.png)
 
@@ -35,6 +35,9 @@ Every headline number in this document is audited against its JSON pointer in [`
 - **Detection across 21 collections**: Detects all 3 GT-verified folds (`amy_gardens`, `church`, and unseen ETH3D `doppelganger_relief` at `179.99°`) with `0/18` dataset-level false positives and `0/20` collapse false positives.
 - **IMC25 (`E23`, 13 sets)**: Fold guard lifts Clean BA `59.41 → 60.40` (`+0.99`, `2/0/11`, `p=0.50`); adding the BA-statistics collapse trigger (`dataset_ba_reg_ratio < 0.40` OR `largest_model_sparse_pts < 200` OR `(ratio < 0.50 AND share < 0.15)`, firing solely on `stairs`: `reg=0.333`, `share=0.176`, `pts=436`) reaches **`61.16`** (`+1.75`, `3/0/10`, `p=0.25`).
 - **ETH3D OOD (`E23`, 3 sets, `rejected`)**: `0/3` false collapse triggers; live `K=all` cross-cut deletion (`28` edges) shifts `doppelganger_relief` from `64.11 → 63.28` (`-0.83`; clusterness `64.21 → 77.78`, `mAA 64.00 → 53.33`), yielding ETH3D macro **`69.90`** (`-0.28`, `0/1/2`, `p=1.00`) and all-16 macro **`62.80`** (`+1.37`, `3/1/12`, `p=0.625`), failing E23's pre-registered `total_n_hurt == 0` gate.
+- **Pre-Registered Repair Ablations (`E25` & `E26`, all 21 collections, both `rejected`)**:
+  - **E25 `Fold-Bridge` (`Pi3` Sim(3) re-unification, commit `b23825f`)**: Invoked strictly on the 2 fragmented fold repairs (`amy_gardens`, ETH3D `relief`; 0-cost no-op on the other 19 sets). Even `Pi3` itself exhibited **`176.73°` p90** rotation error (`60%` center inliers) on symmetric ETH3D `relief` and `25.81°` median rotation error (`52%` center inliers) on `amy_gardens`; the frozen joint center+rotation rigidity gate (`<=15°`, `>=70%`) safely rejected both merges (`0` harmful merges; 21-set macro stays `65.55`).
+  - **E26 Selective `<90°` cross-cut blacklisting (commit `59bedab`)**: Preserving fold-opposing (`>=90°`) cross-cut edges underperformed `K=all` on both `church` (`60.35` vs. `61.73`, `-1.38`, reproducing legacy E22's exact `60.3491` and resolving the E22/E23 gap) and ETH3D `relief` (`61.68` vs. `63.28`, `-1.60`; 21-set macro `65.41`), confirming `K=all` as the strongest single-stage deletion policy.
 
 ---
 
