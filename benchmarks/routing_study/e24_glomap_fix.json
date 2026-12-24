@@ -1,0 +1,753 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "e24_glomap_fix",
+  "source_e24_file": "benchmarks/routing_study/e24_external_validation.json",
+  "root_cause_diagnosis": {
+    "database_subsetting_bug": "Original _extract_cluster_sqlite_db copied the COLMAP 3.12+ SQLite database and deleted non-cluster rows from images/cameras, leaving non-contiguous camera_id/image_id gaps incompatible with GLOMAP 1.2.0 rig validation ('Check failed: existing_rig.RefSensorId() == rig.RefSensorId()', exit 0xC0000409).",
+    "fix_applied": "Rebuild each cluster SQLite DB cleanly via pycolmap.Database.open with contiguous 1..N camera/image IDs in ascending source image_id order (preserving exact pair_id ordering old_i1 < old_i2 => new_i1 < new_i2 and identical camera models), copying shared columns by name.",
+    "merge_submission_audit": "Verified zero cluster-label/image-name misalignment and exact accounting: registered + outliers == total_images on all 5/5 collections (0 unknown names, 0 duplicate overwrites)."
+  },
+  "summary": {
+    "n_collections": 5,
+    "before_GLOMAP_clean_macro": 28.2199,
+    "before_GLOMAP_partitioned_macro": 9.8626,
+    "after_GLOMAP_clean_macro": 28.2199,
+    "after_GLOMAP_partitioned_macro": 76.4094,
+    "delta_partitioned_vs_clean_after": 48.1895,
+    "delta_partitioned_after_minus_before": 66.5468,
+    "total_failed_clusters_after": 0,
+    "all_merge_accounting_exact": true
+  },
+  "per_collection": {
+    "e24_tnt_vehicles_outdoor": {
+      "e24_original": {
+        "GLOMAP_clean_imc25": 25.5144,
+        "GLOMAP_partitioned_imc25": 18.705
+      },
+      "GLOMAP_clean_rerun": {
+        "imc25": 25.5144,
+        "maa": 20.67,
+        "clusterness": 33.33,
+        "n_models": 1,
+        "registered": 28,
+        "status": "ok",
+        "elapsed_s": 5.55
+      },
+      "GLOMAP_partitioned_fixed": {
+        "imc25": 70.1299,
+        "maa": 54.0,
+        "clusterness": 100.0,
+        "n_reg": 70,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_models": 3,
+        "registered": 70,
+        "failed_clusters": 0,
+        "elapsed_s": 10.65
+      },
+      "merge_audit": {
+        "total_images": 96,
+        "registered_images": 70,
+        "unregistered_marked_outliers": 26,
+        "accounting_exact": true,
+        "unknown_image_names": 0,
+        "duplicate_assignments_skipped": 0,
+        "unique_cluster_labels": 3
+      },
+      "per_cluster": [
+        {
+          "cluster_idx": 0,
+          "gt_scenes": [
+            "tnt_train"
+          ],
+          "cluster_size": 28,
+          "registered": 28,
+          "n_models": 1,
+          "imc25": 76.5432,
+          "maa": 62.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 4.53,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 231,
+            "valid_ordered_pair_ids": 231,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 1,
+          "gt_scenes": [
+            "tnt_truck"
+          ],
+          "cluster_size": 28,
+          "registered": 24,
+          "n_models": 1,
+          "imc25": 57.1429,
+          "maa": 40.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 3.27,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 166,
+            "valid_ordered_pair_ids": 166,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 2,
+          "gt_scenes": [
+            "mip360_bicycle"
+          ],
+          "cluster_size": 27,
+          "registered": 18,
+          "n_models": 1,
+          "imc25": 76.9231,
+          "maa": 62.5,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 2.84,
+          "db_audit": {
+            "n_images": 27,
+            "n_cameras": 27,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 115,
+            "valid_ordered_pair_ids": 115,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        }
+      ]
+    },
+    "e24_deepblending_mip360_indoor": {
+      "e24_original": {
+        "GLOMAP_clean_imc25": 33.3333,
+        "GLOMAP_partitioned_imc25": 6.338
+      },
+      "GLOMAP_clean_rerun": {
+        "imc25": 33.3333,
+        "maa": 33.33,
+        "clusterness": 33.33,
+        "n_models": 1,
+        "registered": 28,
+        "status": "ok",
+        "elapsed_s": 4.33
+      },
+      "GLOMAP_partitioned_fixed": {
+        "imc25": 60.1399,
+        "maa": 43.0,
+        "clusterness": 100.0,
+        "n_reg": 62,
+        "status": "ok",
+        "n_clusters": 5,
+        "n_models": 5,
+        "registered": 62,
+        "failed_clusters": 0,
+        "elapsed_s": 8.16
+      },
+      "merge_audit": {
+        "total_images": 96,
+        "registered_images": 62,
+        "unregistered_marked_outliers": 34,
+        "accounting_exact": true,
+        "unknown_image_names": 0,
+        "duplicate_assignments_skipped": 0,
+        "unique_cluster_labels": 5
+      },
+      "per_cluster": [
+        {
+          "cluster_idx": 0,
+          "gt_scenes": [
+            "mip360_room"
+          ],
+          "cluster_size": 28,
+          "registered": 28,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 4.51,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 139,
+            "valid_ordered_pair_ids": 139,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 1,
+          "gt_scenes": [
+            "db_playroom"
+          ],
+          "cluster_size": 16,
+          "registered": 16,
+          "n_models": 1,
+          "imc25": 71.6049,
+          "maa": 55.77,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 1.37,
+          "db_audit": {
+            "n_images": 16,
+            "n_cameras": 16,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 30,
+            "valid_ordered_pair_ids": 30,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 2,
+          "gt_scenes": [
+            "db_drjohnson"
+          ],
+          "cluster_size": 13,
+          "registered": 5,
+          "n_models": 1,
+          "imc25": 4.878,
+          "maa": 2.5,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 0.99,
+          "db_audit": {
+            "n_images": 13,
+            "n_cameras": 13,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 25,
+            "valid_ordered_pair_ids": 25,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 3,
+          "gt_scenes": [
+            "db_drjohnson"
+          ],
+          "cluster_size": 9,
+          "registered": 9,
+          "n_models": 1,
+          "imc25": 0.0,
+          "maa": 0.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 0.74,
+          "db_audit": {
+            "n_images": 9,
+            "n_cameras": 9,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 12,
+            "valid_ordered_pair_ids": 12,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 4,
+          "gt_scenes": [
+            "db_playroom"
+          ],
+          "cluster_size": 4,
+          "registered": 4,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 0.55,
+          "db_audit": {
+            "n_images": 4,
+            "n_cameras": 4,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 6,
+            "valid_ordered_pair_ids": 6,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        }
+      ]
+    },
+    "e24_mip360_tabletop_interior": {
+      "e24_original": {
+        "GLOMAP_clean_imc25": 33.3333,
+        "GLOMAP_partitioned_imc25": 0.0
+      },
+      "GLOMAP_clean_rerun": {
+        "imc25": 33.3333,
+        "maa": 33.33,
+        "clusterness": 33.33,
+        "n_models": 1,
+        "registered": 28,
+        "status": "ok",
+        "elapsed_s": 5.36
+      },
+      "GLOMAP_partitioned_fixed": {
+        "imc25": 99.1597,
+        "maa": 98.33,
+        "clusterness": 100.0,
+        "n_reg": 84,
+        "status": "ok",
+        "n_clusters": 3,
+        "n_models": 3,
+        "registered": 84,
+        "failed_clusters": 0,
+        "elapsed_s": 15.77
+      },
+      "merge_audit": {
+        "total_images": 96,
+        "registered_images": 84,
+        "unregistered_marked_outliers": 12,
+        "accounting_exact": true,
+        "unknown_image_names": 0,
+        "duplicate_assignments_skipped": 0,
+        "unique_cluster_labels": 3
+      },
+      "per_cluster": [
+        {
+          "cluster_idx": 0,
+          "gt_scenes": [
+            "mip360_bonsai"
+          ],
+          "cluster_size": 28,
+          "registered": 28,
+          "n_models": 1,
+          "imc25": 97.4359,
+          "maa": 95.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 5.4,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 83,
+            "valid_ordered_pair_ids": 83,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 1,
+          "gt_scenes": [
+            "mip360_kitchen"
+          ],
+          "cluster_size": 28,
+          "registered": 28,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 5.53,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 129,
+            "valid_ordered_pair_ids": 129,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 2,
+          "gt_scenes": [
+            "mip360_counter"
+          ],
+          "cluster_size": 28,
+          "registered": 28,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 4.84,
+          "db_audit": {
+            "n_images": 28,
+            "n_cameras": 28,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 88,
+            "valid_ordered_pair_ids": 88,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        }
+      ]
+    },
+    "e24_mip360_botanical_foliage": {
+      "e24_original": {
+        "GLOMAP_clean_imc25": 25.0,
+        "GLOMAP_partitioned_imc25": 24.27
+      },
+      "GLOMAP_clean_rerun": {
+        "imc25": 25.0,
+        "maa": 25.0,
+        "clusterness": 25.0,
+        "n_models": 1,
+        "registered": 20,
+        "status": "ok",
+        "elapsed_s": 5.7
+      },
+      "GLOMAP_partitioned_fixed": {
+        "imc25": 90.3226,
+        "maa": 82.35,
+        "clusterness": 100.0,
+        "n_reg": 78,
+        "status": "ok",
+        "n_clusters": 5,
+        "n_models": 5,
+        "registered": 78,
+        "failed_clusters": 0,
+        "elapsed_s": 15.96
+      },
+      "merge_audit": {
+        "total_images": 92,
+        "registered_images": 78,
+        "unregistered_marked_outliers": 14,
+        "accounting_exact": true,
+        "unknown_image_names": 0,
+        "duplicate_assignments_skipped": 0,
+        "unique_cluster_labels": 5
+      },
+      "per_cluster": [
+        {
+          "cluster_idx": 0,
+          "gt_scenes": [
+            "mip360_stump"
+          ],
+          "cluster_size": 20,
+          "registered": 19,
+          "n_models": 1,
+          "imc25": 96.9697,
+          "maa": 94.12,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 3.47,
+          "db_audit": {
+            "n_images": 20,
+            "n_cameras": 20,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 62,
+            "valid_ordered_pair_ids": 62,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 1,
+          "gt_scenes": [
+            "mip360_garden"
+          ],
+          "cluster_size": 20,
+          "registered": 20,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 5.03,
+          "db_audit": {
+            "n_images": 20,
+            "n_cameras": 20,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 89,
+            "valid_ordered_pair_ids": 89,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 2,
+          "gt_scenes": [
+            "mip360_treehill"
+          ],
+          "cluster_size": 20,
+          "registered": 20,
+          "n_models": 1,
+          "imc25": 100.0,
+          "maa": 100.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 2.95,
+          "db_audit": {
+            "n_images": 20,
+            "n_cameras": 20,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 61,
+            "valid_ordered_pair_ids": 61,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 3,
+          "gt_scenes": [
+            "mip360_flowers"
+          ],
+          "cluster_size": 13,
+          "registered": 13,
+          "n_models": 1,
+          "imc25": 75.0,
+          "maa": 60.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 3.33,
+          "db_audit": {
+            "n_images": 13,
+            "n_cameras": 13,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 36,
+            "valid_ordered_pair_ids": 36,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 4,
+          "gt_scenes": [
+            "mip360_flowers"
+          ],
+          "cluster_size": 6,
+          "registered": 6,
+          "n_models": 1,
+          "imc25": 40.0,
+          "maa": 25.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 1.18,
+          "db_audit": {
+            "n_images": 6,
+            "n_cameras": 6,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 10,
+            "valid_ordered_pair_ids": 10,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        }
+      ]
+    },
+    "e24_eth3d_unused_laser_gt": {
+      "e24_original": {
+        "GLOMAP_clean_imc25": 23.9186,
+        "GLOMAP_partitioned_imc25": 0.0
+      },
+      "GLOMAP_clean_rerun": {
+        "imc25": 23.9186,
+        "maa": 18.65,
+        "clusterness": 33.33,
+        "n_models": 1,
+        "registered": 23,
+        "status": "ok",
+        "elapsed_s": 8.03
+      },
+      "GLOMAP_partitioned_fixed": {
+        "imc25": 62.2951,
+        "maa": 45.24,
+        "clusterness": 100.0,
+        "n_reg": 65,
+        "status": "ok",
+        "n_clusters": 4,
+        "n_models": 4,
+        "registered": 65,
+        "failed_clusters": 0,
+        "elapsed_s": 20.81
+      },
+      "merge_audit": {
+        "total_images": 84,
+        "registered_images": 65,
+        "unregistered_marked_outliers": 19,
+        "accounting_exact": true,
+        "unknown_image_names": 0,
+        "duplicate_assignments_skipped": 0,
+        "unique_cluster_labels": 4
+      },
+      "per_cluster": [
+        {
+          "cluster_idx": 0,
+          "gt_scenes": [
+            "eth3d_electro"
+          ],
+          "cluster_size": 23,
+          "registered": 18,
+          "n_models": 1,
+          "imc25": 20.2247,
+          "maa": 11.25,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 7.17,
+          "db_audit": {
+            "n_images": 23,
+            "n_cameras": 23,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 76,
+            "valid_ordered_pair_ids": 76,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 1,
+          "gt_scenes": [
+            "eth3d_facade"
+          ],
+          "cluster_size": 23,
+          "registered": 23,
+          "n_models": 1,
+          "imc25": 78.7879,
+          "maa": 65.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 6.0,
+          "db_audit": {
+            "n_images": 23,
+            "n_cameras": 23,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 203,
+            "valid_ordered_pair_ids": 203,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 2,
+          "gt_scenes": [
+            "eth3d_playground"
+          ],
+          "cluster_size": 21,
+          "registered": 21,
+          "n_models": 1,
+          "imc25": 84.8,
+          "maa": 73.61,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 4.95,
+          "db_audit": {
+            "n_images": 21,
+            "n_cameras": 21,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 92,
+            "valid_ordered_pair_ids": 92,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        },
+        {
+          "cluster_idx": 3,
+          "gt_scenes": [
+            "eth3d_playground"
+          ],
+          "cluster_size": 3,
+          "registered": 3,
+          "n_models": 1,
+          "imc25": 0.0,
+          "maa": 0.0,
+          "clusterness": 100.0,
+          "status": "ok",
+          "elapsed_s": 2.69,
+          "db_audit": {
+            "n_images": 3,
+            "n_cameras": 3,
+            "contiguous_image_ids": true,
+            "contiguous_camera_ids": true,
+            "n_tvg_pairs": 3,
+            "valid_ordered_pair_ids": 3,
+            "camera_models_subset_of_src": true,
+            "camera_model_ids": [
+              2
+            ],
+            "rigs_rows": 0
+          }
+        }
+      ]
+    }
+  }
+}
