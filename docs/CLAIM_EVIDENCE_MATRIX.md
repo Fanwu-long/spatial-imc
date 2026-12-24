@@ -1,4 +1,4 @@
-# Claim–Evidence Matrix (`v4.3.1`)
+# Claim–Evidence Matrix (`v4.4.0`)
 
 Every headline claim in the title, abstract, technical report, project page, and README maps directly to an immutable benchmark JSON pointer verified automatically by [`tests/test_claim_evidence_matrix.py`](../tests/test_claim_evidence_matrix.py) and [`scripts/audit_claims.py`](../scripts/audit_claims.py).
 
@@ -51,3 +51,9 @@ Every headline claim in the title, abstract, technical report, project page, and
 | E19 `church` split repair max `n_bad` (PASS <= 2) | `benchmarks/routing_study/fold_repair.json` | `/per_dataset/imc2023_theather_imc2024_church/repairs/split/max_n_bad_after` | `2` | — | `scripts/repair_fold.py` | No |
 | E19 `church` blacklist K=261 `n_bad` (2-hop bridges) | `benchmarks/routing_study/fold_repair.json` | `/per_dataset/imc2023_theather_imc2024_church/repairs/blacklist_k_sweep/6/top_gt_audit/n_bad_images` | `21` | — | `scripts/repair_fold.py` | No |
 | E19 `church` m0-only blacklist largest-model `n_bad` (3 bridge views removed) | `benchmarks/routing_study/fold_repair.json` | `/per_dataset/imc2023_theather_imc2024_church/repairs/blacklist_m0_only_2hop_removed/top_n_bad_images` | `0` | — | `scripts/repair_fold.py` | No |
+| E20 `fountain` A0 v2 ctrl PSNR (20k/SH-2/w700, 3 seeds) | `benchmarks/routing_study/e19_protocol_control.json` | `/arms/A0_v2_ctrl/summary/psnr_mean_db` | `11.7018` | — | `scripts/run_e19_protocol_control.py` | No |
+| E20 `fountain` A3 + fixed bg PSNR (largest single-factor gain, +0.44 dB) | `benchmarks/routing_study/e19_protocol_control.json` | `/arms/A3_fixed_bg/summary/psnr_mean_db` | `13.5603` | — | `scripts/run_e19_protocol_control.py` | No |
+| E20 `fountain` A3 + 300k cap PSNR (+0.16 dB, SSIM 0.322) | `benchmarks/routing_study/e19_protocol_control.json` | `/arms/A3_cap300k/summary/psnr_mean_db` | `13.2807` | — | `scripts/run_e19_protocol_control.py` | No |
+| E20 `fountain` A0 3x DA3 export pose-sampling std PSNR (dB) | `benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json` | `/a0_pose_sampling_summary/std_psnr_db` | `0.6133` | — | `scripts/run_p0b_multiscene_and_a0var.py` | No |
+| E20 repaired `church` (15+10, BA n_bad=0) mean PSNR (LPIPS 0.429) | `benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json` | `/expanded_scenes_ba_undist/church_repaired_g25/summary/psnr_mean_db` | `14.1934` | — | `scripts/run_p0b_multiscene_and_a0var.py` | No |
+| E20 `heritage_wall` (33+10, BA med 0.26 deg) mean PSNR (LPIPS 0.159) | `benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json` | `/expanded_scenes_ba_undist/heritage_wall_43/summary/psnr_mean_db` | `21.461` | — | `scripts/run_p0b_multiscene_and_a0var.py` | No |

@@ -1,0 +1,21 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Single-factor / expanded arm (3 seeds) & PSNR (dB) & $\Delta$ ctrl & SSIM & LPIPS & Pts (med) & Time (med) \\
+\midrule
+A0 \texttt{v2} ctrl (20k/SH2/w700) & 11.70$\pm$0.14 & +0.00 & 0.130 & 0.595 & 610k & 290s \\
+A0 + \texttt{iters=30k} & 11.74$\pm$0.10 & +0.03 & 0.126 & 0.602 & 717k & 539s \\
+A0 + \texttt{SH=3} & 11.75$\pm$0.06 & +0.05 & 0.130 & 0.601 & 596k & 1395s* \\
+A0 + \texttt{warmup=1000} & 11.64$\pm$0.17 & -0.06 & 0.128 & 0.597 & 615k & 234s \\
+A3 \texttt{v2} ctrl (20k/SH2/w700) & 13.12$\pm$0.17 & +0.00 & 0.306 & 0.495 & 574k & 271s \\
+A3 + fixed bg & 13.56$\pm$0.15 & +0.44 & 0.310 & 0.460 & 587k & 261s \\
+A3 + antialiased & 13.06$\pm$0.10 & -0.06 & 0.307 & 0.506 & 416k & 229s \\
+A3 + 300k cap & 13.28$\pm$0.38 & +0.16 & 0.322 & 0.479 & 300k & 196s \\
+A3 + per-view exposure & 13.22$\pm$0.29 & +0.10 & 0.311 & 0.495 & 585k & 278s \\
+\midrule
+A0 3x DA3 exports (\texttt{fountain}) & 10.66$\pm$0.61 & rng 1.35 & 0.129 & 0.656 & -- & -- \\
+Repaired \texttt{church} (15+10, BA) & 14.19$\pm$0.04 & -- & 0.568 & 0.429 & 467k & 223s \\
+\texttt{heritage\_wall} (33+10, BA) & 21.46$\pm$0.14 & -- & 0.736 & 0.159 & 3006k & 656s \\
+\midrule
+\multicolumn{7}{l}{\scriptsize Top: one factor changed/row on \texttt{fountain} vs.\ \texttt{v2} ctrl (20k/SH-2/w700). Bottom: E20 A0 3-export variance \& expanded scenes. $^*$Sleep outlier.} \\
+\bottomrule
+\end{tabular}

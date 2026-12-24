@@ -1,0 +1,1969 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E19_protocol_control",
+  "scene": "fountain",
+  "lpips_backend": "lpips_alex",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "max_side": 560,
+  "arms": {
+    "A0_v2_ctrl": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 11.7018,
+        "psnr_std_db": 0.1409,
+        "ssim_mean": 0.1297,
+        "lpips_mean": 0.5948,
+        "train_seconds_median": 290.11,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 610285
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 608317,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 282.64,
+          "test_psnr_db": 11.5864,
+          "test_ssim": 0.129,
+          "test_lpips": 0.5989,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.2194,
+              "ssim": 0.1247,
+              "lpips": 0.5677
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 13.035,
+              "ssim": 0.1112,
+              "lpips": 0.5514
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.6711,
+              "ssim": 0.1177,
+              "lpips": 0.547
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.9172,
+              "ssim": 0.133,
+              "lpips": 0.5885
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 12.0821,
+              "ssim": 0.097,
+              "lpips": 0.544
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.3516,
+              "ssim": 0.1128,
+              "lpips": 0.649
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.8084,
+              "ssim": 0.1185,
+              "lpips": 0.6727
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.9072,
+              "ssim": 0.2122,
+              "lpips": 0.6154
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.8025,
+              "ssim": 0.147,
+              "lpips": 0.5944
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 9.0693,
+              "ssim": 0.1156,
+              "lpips": 0.6593
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 617124,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 290.11,
+          "test_psnr_db": 11.9001,
+          "test_ssim": 0.1308,
+          "test_lpips": 0.5924,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.969,
+              "ssim": 0.1189,
+              "lpips": 0.5565
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.9304,
+              "ssim": 0.1096,
+              "lpips": 0.5431
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.9243,
+              "ssim": 0.1254,
+              "lpips": 0.5423
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.8235,
+              "ssim": 0.1383,
+              "lpips": 0.596
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.7071,
+              "ssim": 0.113,
+              "lpips": 0.5525
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 12.4415,
+              "ssim": 0.1243,
+              "lpips": 0.6247
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.5483,
+              "ssim": 0.1178,
+              "lpips": 0.6948
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.6447,
+              "ssim": 0.2048,
+              "lpips": 0.6178
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.1357,
+              "ssim": 0.1488,
+              "lpips": 0.5926
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 10.8764,
+              "ssim": 0.1073,
+              "lpips": 0.6038
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 610285,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 320.85,
+          "test_psnr_db": 11.6188,
+          "test_ssim": 0.1292,
+          "test_lpips": 0.5932,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.8333,
+              "ssim": 0.1152,
+              "lpips": 0.5617
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.6163,
+              "ssim": 0.1067,
+              "lpips": 0.5471
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.7405,
+              "ssim": 0.1233,
+              "lpips": 0.5404
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.8043,
+              "ssim": 0.1389,
+              "lpips": 0.5924
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.6443,
+              "ssim": 0.096,
+              "lpips": 0.5675
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.7781,
+              "ssim": 0.1084,
+              "lpips": 0.621
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 10.1019,
+              "ssim": 0.1243,
+              "lpips": 0.6628
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.5311,
+              "ssim": 0.2059,
+              "lpips": 0.6122
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.0225,
+              "ssim": 0.1513,
+              "lpips": 0.5928
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 9.1154,
+              "ssim": 0.1218,
+              "lpips": 0.6338
+            }
+          }
+        }
+      ]
+    },
+    "A0_iters30k": {
+      "config": {
+        "iters": 30000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 11.7357,
+        "psnr_std_db": 0.1008,
+        "ssim_mean": 0.1256,
+        "lpips_mean": 0.6023,
+        "train_seconds_median": 538.53,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 717630
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 714583,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 538.53,
+          "test_psnr_db": 11.6043,
+          "test_ssim": 0.125,
+          "test_lpips": 0.6054,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.9125,
+              "ssim": 0.1158,
+              "lpips": 0.5715
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.8028,
+              "ssim": 0.1053,
+              "lpips": 0.5595
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.7523,
+              "ssim": 0.1142,
+              "lpips": 0.5577
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 12.162,
+              "ssim": 0.135,
+              "lpips": 0.5977
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.6732,
+              "ssim": 0.0905,
+              "lpips": 0.5516
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.9689,
+              "ssim": 0.1102,
+              "lpips": 0.623
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.3362,
+              "ssim": 0.1174,
+              "lpips": 0.7035
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 13.4345,
+              "ssim": 0.2171,
+              "lpips": 0.611
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.6907,
+              "ssim": 0.1455,
+              "lpips": 0.6163
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 8.3096,
+              "ssim": 0.0988,
+              "lpips": 0.6623
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 727774,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 470.96,
+          "test_psnr_db": 11.8493,
+          "test_ssim": 0.1226,
+          "test_lpips": 0.5959,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.9229,
+              "ssim": 0.1134,
+              "lpips": 0.5444
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.8035,
+              "ssim": 0.1024,
+              "lpips": 0.5585
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.8256,
+              "ssim": 0.1214,
+              "lpips": 0.5356
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 12.1509,
+              "ssim": 0.1307,
+              "lpips": 0.5934
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.5497,
+              "ssim": 0.09,
+              "lpips": 0.543
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 12.2688,
+              "ssim": 0.1107,
+              "lpips": 0.6277
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.941,
+              "ssim": 0.1119,
+              "lpips": 0.6889
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 13.0525,
+              "ssim": 0.2089,
+              "lpips": 0.6252
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.6282,
+              "ssim": 0.1445,
+              "lpips": 0.6123
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 10.3496,
+              "ssim": 0.0922,
+              "lpips": 0.6304
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 717630,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 562.57,
+          "test_psnr_db": 11.7536,
+          "test_ssim": 0.1292,
+          "test_lpips": 0.6057,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.8985,
+              "ssim": 0.1105,
+              "lpips": 0.5547
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.5822,
+              "ssim": 0.1037,
+              "lpips": 0.5532
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.497,
+              "ssim": 0.1156,
+              "lpips": 0.553
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.0733,
+              "ssim": 0.1601,
+              "lpips": 0.6654
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.745,
+              "ssim": 0.0899,
+              "lpips": 0.5536
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.4776,
+              "ssim": 0.1085,
+              "lpips": 0.6399
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.463,
+              "ssim": 0.1137,
+              "lpips": 0.6865
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 13.0413,
+              "ssim": 0.2153,
+              "lpips": 0.6208
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.8161,
+              "ssim": 0.1402,
+              "lpips": 0.5978
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 11.9424,
+              "ssim": 0.134,
+              "lpips": 0.6319
+            }
+          }
+        }
+      ]
+    },
+    "A0_sh3": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 3,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 11.7528,
+        "psnr_std_db": 0.0597,
+        "ssim_mean": 0.1302,
+        "lpips_mean": 0.6013,
+        "train_seconds_median": 1395.06,
+        "train_seconds_outliers_gt3x_med": [
+          42
+        ],
+        "final_gaussians_median": 596386
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 597005,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 42876.19,
+          "test_psnr_db": 11.7667,
+          "test_ssim": 0.1295,
+          "test_lpips": 0.6008,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.0589,
+              "ssim": 0.126,
+              "lpips": 0.5609
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.6133,
+              "ssim": 0.1057,
+              "lpips": 0.5517
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.8829,
+              "ssim": 0.1209,
+              "lpips": 0.5366
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 12.1126,
+              "ssim": 0.1324,
+              "lpips": 0.6038
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.8245,
+              "ssim": 0.09,
+              "lpips": 0.5595
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.6288,
+              "ssim": 0.114,
+              "lpips": 0.6425
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.5381,
+              "ssim": 0.1252,
+              "lpips": 0.6836
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 13.5052,
+              "ssim": 0.2254,
+              "lpips": 0.6056
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.1299,
+              "ssim": 0.1556,
+              "lpips": 0.6179
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 9.373,
+              "ssim": 0.0998,
+              "lpips": 0.6458
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 596386,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 1395.06,
+          "test_psnr_db": 11.6737,
+          "test_ssim": 0.1299,
+          "test_lpips": 0.6026,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.9804,
+              "ssim": 0.1206,
+              "lpips": 0.5618
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.4439,
+              "ssim": 0.1092,
+              "lpips": 0.5588
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.8991,
+              "ssim": 0.1228,
+              "lpips": 0.5349
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.822,
+              "ssim": 0.1339,
+              "lpips": 0.6068
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.7282,
+              "ssim": 0.092,
+              "lpips": 0.5497
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.9744,
+              "ssim": 0.1097,
+              "lpips": 0.6315
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.2619,
+              "ssim": 0.1242,
+              "lpips": 0.6979
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.9804,
+              "ssim": 0.2091,
+              "lpips": 0.6175
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.4735,
+              "ssim": 0.15,
+              "lpips": 0.6153
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 10.1727,
+              "ssim": 0.1278,
+              "lpips": 0.6514
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 594428,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 882.0,
+          "test_psnr_db": 11.818,
+          "test_ssim": 0.1313,
+          "test_lpips": 0.6004,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.0623,
+              "ssim": 0.1165,
+              "lpips": 0.5616
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.7256,
+              "ssim": 0.1043,
+              "lpips": 0.5605
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.5836,
+              "ssim": 0.1206,
+              "lpips": 0.5555
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 12.1989,
+              "ssim": 0.1342,
+              "lpips": 0.6055
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.9556,
+              "ssim": 0.0903,
+              "lpips": 0.5509
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.8336,
+              "ssim": 0.1144,
+              "lpips": 0.6354
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 10.0432,
+              "ssim": 0.1153,
+              "lpips": 0.6666
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.9233,
+              "ssim": 0.2183,
+              "lpips": 0.6075
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.2361,
+              "ssim": 0.1584,
+              "lpips": 0.605
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 9.6177,
+              "ssim": 0.1405,
+              "lpips": 0.6559
+            }
+          }
+        }
+      ]
+    },
+    "A0_warmup1000": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 1000,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 11.6427,
+        "psnr_std_db": 0.1727,
+        "ssim_mean": 0.1278,
+        "lpips_mean": 0.5972,
+        "train_seconds_median": 233.94,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 615480
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 612422,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 231.23,
+          "test_psnr_db": 11.6273,
+          "test_ssim": 0.1264,
+          "test_lpips": 0.5934,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.7913,
+              "ssim": 0.1175,
+              "lpips": 0.5657
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.7347,
+              "ssim": 0.1054,
+              "lpips": 0.5548
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.6277,
+              "ssim": 0.1219,
+              "lpips": 0.5372
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.4125,
+              "ssim": 0.1293,
+              "lpips": 0.5881
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.6373,
+              "ssim": 0.0901,
+              "lpips": 0.5535
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 10.6347,
+              "ssim": 0.1119,
+              "lpips": 0.6464
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.6785,
+              "ssim": 0.1127,
+              "lpips": 0.669
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.9753,
+              "ssim": 0.216,
+              "lpips": 0.6168
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.0412,
+              "ssim": 0.1501,
+              "lpips": 0.5906
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 10.7393,
+              "ssim": 0.1091,
+              "lpips": 0.6118
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 615480,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 233.94,
+          "test_psnr_db": 11.8615,
+          "test_ssim": 0.1256,
+          "test_lpips": 0.5947,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.843,
+              "ssim": 0.1175,
+              "lpips": 0.5549
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.7672,
+              "ssim": 0.1057,
+              "lpips": 0.5617
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.62,
+              "ssim": 0.1184,
+              "lpips": 0.556
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 12.1386,
+              "ssim": 0.1366,
+              "lpips": 0.5917
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 11.7726,
+              "ssim": 0.0919,
+              "lpips": 0.5411
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.7741,
+              "ssim": 0.1119,
+              "lpips": 0.6371
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 10.0163,
+              "ssim": 0.1246,
+              "lpips": 0.68
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 12.8676,
+              "ssim": 0.2141,
+              "lpips": 0.6223
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 11.8338,
+              "ssim": 0.1383,
+              "lpips": 0.5924
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 10.9821,
+              "ssim": 0.0969,
+              "lpips": 0.6096
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "model.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 622556,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 246.49,
+          "test_psnr_db": 11.4394,
+          "test_ssim": 0.1314,
+          "test_lpips": 0.6034,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.826,
+              "ssim": 0.1193,
+              "lpips": 0.5563
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 12.4279,
+              "ssim": 0.1019,
+              "lpips": 0.5618
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 12.8856,
+              "ssim": 0.1251,
+              "lpips": 0.5359
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 11.937,
+              "ssim": 0.1359,
+              "lpips": 0.5987
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 9.7578,
+              "ssim": 0.0895,
+              "lpips": 0.5661
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.1694,
+              "ssim": 0.1117,
+              "lpips": 0.6476
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 9.6077,
+              "ssim": 0.1354,
+              "lpips": 0.718
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 13.0465,
+              "ssim": 0.2149,
+              "lpips": 0.6094
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.1425,
+              "ssim": 0.1472,
+              "lpips": 0.5929
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 9.5932,
+              "ssim": 0.1331,
+              "lpips": 0.6472
+            }
+          }
+        }
+      ]
+    },
+    "A3_v2_ctrl": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 13.118,
+        "psnr_std_db": 0.1681,
+        "ssim_mean": 0.3063,
+        "lpips_mean": 0.4954,
+        "train_seconds_median": 270.94,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 574159
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 575952,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 256.55,
+          "test_psnr_db": 12.9486,
+          "test_ssim": 0.3019,
+          "test_lpips": 0.5058,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.9208,
+              "ssim": 0.2958,
+              "lpips": 0.5144
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.7278,
+              "ssim": 0.3096,
+              "lpips": 0.4282
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 7.5509,
+              "ssim": 0.2365,
+              "lpips": 0.7857
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.2864,
+              "ssim": 0.3171,
+              "lpips": 0.4732
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.9286,
+              "ssim": 0.3154,
+              "lpips": 0.4165
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 10.5414,
+              "ssim": 0.2836,
+              "lpips": 0.6146
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.0659,
+              "ssim": 0.2722,
+              "lpips": 0.4442
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 14.8377,
+              "ssim": 0.3968,
+              "lpips": 0.4564
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.8494,
+              "ssim": 0.2932,
+              "lpips": 0.4976
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.7775,
+              "ssim": 0.2985,
+              "lpips": 0.4271
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 572115,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 270.94,
+          "test_psnr_db": 13.3472,
+          "test_ssim": 0.3064,
+          "test_lpips": 0.491,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.3878,
+              "ssim": 0.2741,
+              "lpips": 0.5392
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.5613,
+              "ssim": 0.3106,
+              "lpips": 0.4263
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 9.6669,
+              "ssim": 0.289,
+              "lpips": 0.6595
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.9729,
+              "ssim": 0.3163,
+              "lpips": 0.4671
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.9605,
+              "ssim": 0.3217,
+              "lpips": 0.4231
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 13.4627,
+              "ssim": 0.2847,
+              "lpips": 0.5374
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.3188,
+              "ssim": 0.2859,
+              "lpips": 0.4489
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.213,
+              "ssim": 0.3938,
+              "lpips": 0.4582
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.3014,
+              "ssim": 0.293,
+              "lpips": 0.5127
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.6266,
+              "ssim": 0.2947,
+              "lpips": 0.4375
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 574159,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 271.75,
+          "test_psnr_db": 13.0581,
+          "test_ssim": 0.3105,
+          "test_lpips": 0.4895,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.6151,
+              "ssim": 0.3003,
+              "lpips": 0.4811
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.5266,
+              "ssim": 0.3085,
+              "lpips": 0.4149
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.4796,
+              "ssim": 0.3055,
+              "lpips": 0.6816
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.0489,
+              "ssim": 0.3134,
+              "lpips": 0.4682
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.8286,
+              "ssim": 0.3182,
+              "lpips": 0.4241
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 13.0226,
+              "ssim": 0.2937,
+              "lpips": 0.5397
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 12.3709,
+              "ssim": 0.2754,
+              "lpips": 0.4874
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.1565,
+              "ssim": 0.3992,
+              "lpips": 0.4462
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.9132,
+              "ssim": 0.2922,
+              "lpips": 0.5172
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.619,
+              "ssim": 0.2985,
+              "lpips": 0.4341
+            }
+          }
+        }
+      ]
+    },
+    "A3_fixed_bg": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": true,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 13.5603,
+        "psnr_std_db": 0.1533,
+        "ssim_mean": 0.3099,
+        "lpips_mean": 0.4602,
+        "train_seconds_median": 260.68,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 587664
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 582787,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 274.38,
+          "test_psnr_db": 13.746,
+          "test_ssim": 0.3092,
+          "test_lpips": 0.46,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.5127,
+              "ssim": 0.2954,
+              "lpips": 0.482
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.5201,
+              "ssim": 0.3049,
+              "lpips": 0.4225
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 14.9982,
+              "ssim": 0.3582,
+              "lpips": 0.4037
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.2458,
+              "ssim": 0.304,
+              "lpips": 0.4637
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.6478,
+              "ssim": 0.3115,
+              "lpips": 0.43
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 13.0379,
+              "ssim": 0.2729,
+              "lpips": 0.5356
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.0996,
+              "ssim": 0.277,
+              "lpips": 0.4677
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.0482,
+              "ssim": 0.4038,
+              "lpips": 0.4393
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.1677,
+              "ssim": 0.2844,
+              "lpips": 0.5133
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.1822,
+              "ssim": 0.2802,
+              "lpips": 0.442
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 587664,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 260.68,
+          "test_psnr_db": 13.3706,
+          "test_ssim": 0.3098,
+          "test_lpips": 0.4647,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.2696,
+              "ssim": 0.3057,
+              "lpips": 0.4495
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.2616,
+              "ssim": 0.3018,
+              "lpips": 0.4233
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 15.014,
+              "ssim": 0.3574,
+              "lpips": 0.4022
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.4617,
+              "ssim": 0.3102,
+              "lpips": 0.4634
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.606,
+              "ssim": 0.3143,
+              "lpips": 0.4314
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 10.628,
+              "ssim": 0.2683,
+              "lpips": 0.6026
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 12.5183,
+              "ssim": 0.2767,
+              "lpips": 0.476
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.0107,
+              "ssim": 0.4014,
+              "lpips": 0.442
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.3221,
+              "ssim": 0.2829,
+              "lpips": 0.5067
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 13.6142,
+              "ssim": 0.2794,
+              "lpips": 0.4495
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 596528,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 255.86,
+          "test_psnr_db": 13.5642,
+          "test_ssim": 0.3107,
+          "test_lpips": 0.4558,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.1072,
+              "ssim": 0.3019,
+              "lpips": 0.4669
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.3789,
+              "ssim": 0.3094,
+              "lpips": 0.4133
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 14.24,
+              "ssim": 0.3521,
+              "lpips": 0.4172
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.3034,
+              "ssim": 0.3049,
+              "lpips": 0.4601
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.6204,
+              "ssim": 0.3154,
+              "lpips": 0.4154
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 12.7801,
+              "ssim": 0.2768,
+              "lpips": 0.5298
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.0129,
+              "ssim": 0.2786,
+              "lpips": 0.453
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.1124,
+              "ssim": 0.4014,
+              "lpips": 0.4377
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.3582,
+              "ssim": 0.2819,
+              "lpips": 0.5213
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 13.7281,
+              "ssim": 0.2848,
+              "lpips": 0.4433
+            }
+          }
+        }
+      ]
+    },
+    "A3_antialiased": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": true,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 13.0613,
+        "psnr_std_db": 0.105,
+        "ssim_mean": 0.3074,
+        "lpips_mean": 0.5056,
+        "train_seconds_median": 228.75,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 416112
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 414935,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 229.8,
+          "test_psnr_db": 13.1195,
+          "test_ssim": 0.3109,
+          "test_lpips": 0.5016,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.559,
+              "ssim": 0.3041,
+              "lpips": 0.4926
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.6073,
+              "ssim": 0.3125,
+              "lpips": 0.4389
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 9.2346,
+              "ssim": 0.2832,
+              "lpips": 0.7162
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.9997,
+              "ssim": 0.3137,
+              "lpips": 0.4735
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.6696,
+              "ssim": 0.3181,
+              "lpips": 0.4507
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 12.6283,
+              "ssim": 0.2917,
+              "lpips": 0.5648
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.0015,
+              "ssim": 0.294,
+              "lpips": 0.4361
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 14.8566,
+              "ssim": 0.3927,
+              "lpips": 0.4717
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.1498,
+              "ssim": 0.2992,
+              "lpips": 0.5288
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.4882,
+              "ssim": 0.2995,
+              "lpips": 0.443
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 416112,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 228.75,
+          "test_psnr_db": 13.1505,
+          "test_ssim": 0.3075,
+          "test_lpips": 0.5052,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.8322,
+              "ssim": 0.3052,
+              "lpips": 0.4875
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.702,
+              "ssim": 0.311,
+              "lpips": 0.4255
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.3721,
+              "ssim": 0.274,
+              "lpips": 0.7534
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.8376,
+              "ssim": 0.3166,
+              "lpips": 0.4772
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.9782,
+              "ssim": 0.3195,
+              "lpips": 0.435
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 13.6856,
+              "ssim": 0.2884,
+              "lpips": 0.5402
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 11.6539,
+              "ssim": 0.2622,
+              "lpips": 0.488
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.1642,
+              "ssim": 0.3986,
+              "lpips": 0.4581
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.6612,
+              "ssim": 0.2967,
+              "lpips": 0.5361
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.6178,
+              "ssim": 0.3033,
+              "lpips": 0.4506
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 418766,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 228.13,
+          "test_psnr_db": 12.9139,
+          "test_ssim": 0.3037,
+          "test_lpips": 0.51,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.6993,
+              "ssim": 0.2985,
+              "lpips": 0.4897
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.4945,
+              "ssim": 0.3107,
+              "lpips": 0.4401
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 9.3091,
+              "ssim": 0.2766,
+              "lpips": 0.7159
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.7259,
+              "ssim": 0.3104,
+              "lpips": 0.4747
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.8947,
+              "ssim": 0.3195,
+              "lpips": 0.4241
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.2509,
+              "ssim": 0.2881,
+              "lpips": 0.6043
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 11.2172,
+              "ssim": 0.2404,
+              "lpips": 0.5056
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 14.9562,
+              "ssim": 0.3916,
+              "lpips": 0.4715
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.5642,
+              "ssim": 0.2986,
+              "lpips": 0.5288
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 15.0269,
+              "ssim": 0.3031,
+              "lpips": 0.445
+            }
+          }
+        }
+      ]
+    },
+    "A3_cap300k": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": false,
+        "refine_stop_iter": null,
+        "max_gaussians": 300000,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 13.2807,
+        "psnr_std_db": 0.3835,
+        "ssim_mean": 0.3219,
+        "lpips_mean": 0.4789,
+        "train_seconds_median": 196.1,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 300000
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 300000,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 196.1,
+          "test_psnr_db": 13.4699,
+          "test_ssim": 0.322,
+          "test_lpips": 0.4721,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.5866,
+              "ssim": 0.2974,
+              "lpips": 0.52
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.5794,
+              "ssim": 0.3319,
+              "lpips": 0.4163
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 13.2488,
+              "ssim": 0.3075,
+              "lpips": 0.497
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.9428,
+              "ssim": 0.3182,
+              "lpips": 0.4624
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 13.9408,
+              "ssim": 0.3437,
+              "lpips": 0.4191
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.3721,
+              "ssim": 0.2976,
+              "lpips": 0.5591
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 14.236,
+              "ssim": 0.3086,
+              "lpips": 0.405
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 14.948,
+              "ssim": 0.4067,
+              "lpips": 0.4771
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.9001,
+              "ssim": 0.2966,
+              "lpips": 0.5194
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 13.9441,
+              "ssim": 0.3115,
+              "lpips": 0.4454
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 300000,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 195.95,
+          "test_psnr_db": 13.6264,
+          "test_ssim": 0.3281,
+          "test_lpips": 0.4638,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.4057,
+              "ssim": 0.3094,
+              "lpips": 0.4792
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 13.9889,
+              "ssim": 0.3309,
+              "lpips": 0.4153
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 14.3644,
+              "ssim": 0.3659,
+              "lpips": 0.3823
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.2318,
+              "ssim": 0.327,
+              "lpips": 0.4551
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 14.0352,
+              "ssim": 0.3447,
+              "lpips": 0.4213
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 12.8839,
+              "ssim": 0.2869,
+              "lpips": 0.5857
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 11.9125,
+              "ssim": 0.2798,
+              "lpips": 0.4791
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.4795,
+              "ssim": 0.4191,
+              "lpips": 0.4538
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.8671,
+              "ssim": 0.3079,
+              "lpips": 0.5246
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.0953,
+              "ssim": 0.3097,
+              "lpips": 0.441
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 300000,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 196.46,
+          "test_psnr_db": 12.7459,
+          "test_ssim": 0.3156,
+          "test_lpips": 0.5008,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.0127,
+              "ssim": 0.3135,
+              "lpips": 0.4651
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.3373,
+              "ssim": 0.3328,
+              "lpips": 0.4146
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.1529,
+              "ssim": 0.2483,
+              "lpips": 0.7892
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 13.9391,
+              "ssim": 0.3143,
+              "lpips": 0.4564
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 14.138,
+              "ssim": 0.3456,
+              "lpips": 0.4052
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 10.191,
+              "ssim": 0.295,
+              "lpips": 0.5844
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 12.221,
+              "ssim": 0.2949,
+              "lpips": 0.4409
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.4558,
+              "ssim": 0.4056,
+              "lpips": 0.4798
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 12.8689,
+              "ssim": 0.3013,
+              "lpips": 0.524
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.1428,
+              "ssim": 0.3053,
+              "lpips": 0.448
+            }
+          }
+        }
+      ]
+    },
+    "A3_exposure": {
+      "config": {
+        "iters": 20000,
+        "sh_degree": 2,
+        "sh_warmup": 700,
+        "fixed_bg": false,
+        "antialiased": false,
+        "exposure": true,
+        "refine_stop_iter": null,
+        "max_gaussians": null,
+        "depth_weight": 0.0
+      },
+      "summary": {
+        "n_seeds": 3,
+        "psnr_mean_db": 13.2166,
+        "psnr_std_db": 0.2863,
+        "ssim_mean": 0.3112,
+        "lpips_mean": 0.4949,
+        "train_seconds_median": 277.98,
+        "train_seconds_outliers_gt3x_med": [],
+        "final_gaussians_median": 585515
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 588986,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 279.33,
+          "test_psnr_db": 13.2837,
+          "test_ssim": 0.3112,
+          "test_lpips": 0.4944,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.4206,
+              "ssim": 0.2855,
+              "lpips": 0.5005
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.8369,
+              "ssim": 0.3136,
+              "lpips": 0.4235
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.8834,
+              "ssim": 0.2763,
+              "lpips": 0.7085
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.4175,
+              "ssim": 0.323,
+              "lpips": 0.4707
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 14.4304,
+              "ssim": 0.3255,
+              "lpips": 0.4189
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 11.5761,
+              "ssim": 0.2827,
+              "lpips": 0.5462
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 13.534,
+              "ssim": 0.2965,
+              "lpips": 0.465
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.3054,
+              "ssim": 0.4029,
+              "lpips": 0.457
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.5391,
+              "ssim": 0.304,
+              "lpips": 0.5191
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.8932,
+              "ssim": 0.3021,
+              "lpips": 0.4346
+            }
+          }
+        },
+        {
+          "seed": 43,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 581486,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 271.82,
+          "test_psnr_db": 12.8372,
+          "test_ssim": 0.3062,
+          "test_lpips": 0.5038,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 12.4151,
+              "ssim": 0.308,
+              "lpips": 0.4831
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 15.0002,
+              "ssim": 0.3126,
+              "lpips": 0.4159
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.5377,
+              "ssim": 0.2872,
+              "lpips": 0.7229
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.1432,
+              "ssim": 0.3265,
+              "lpips": 0.4748
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 14.4316,
+              "ssim": 0.3258,
+              "lpips": 0.4051
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 9.9171,
+              "ssim": 0.2282,
+              "lpips": 0.6161
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 11.4948,
+              "ssim": 0.2827,
+              "lpips": 0.4994
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 14.7994,
+              "ssim": 0.3967,
+              "lpips": 0.4622
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.0858,
+              "ssim": 0.2971,
+              "lpips": 0.5198
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.5476,
+              "ssim": 0.2974,
+              "lpips": 0.4387
+            }
+          }
+        },
+        {
+          "seed": 44,
+          "ply_file": "points3d_init.ply",
+          "init_gaussians": 100000,
+          "final_gaussians": 585515,
+          "num_train_views": 13,
+          "num_test_views": 10,
+          "train_seconds": 277.98,
+          "test_psnr_db": 13.5289,
+          "test_ssim": 0.3161,
+          "test_lpips": 0.4865,
+          "per_view": {
+            "fountain_image_000.png": {
+              "psnr_db": 11.885,
+              "ssim": 0.3013,
+              "lpips": 0.4728
+            },
+            "fountain_image_012.png": {
+              "psnr_db": 14.9621,
+              "ssim": 0.3135,
+              "lpips": 0.4164
+            },
+            "fountain_image_033.png": {
+              "psnr_db": 8.4642,
+              "ssim": 0.2856,
+              "lpips": 0.7104
+            },
+            "fountain_image_071.png": {
+              "psnr_db": 14.5611,
+              "ssim": 0.3236,
+              "lpips": 0.4523
+            },
+            "fountain_image_101.png": {
+              "psnr_db": 14.2246,
+              "ssim": 0.3275,
+              "lpips": 0.4226
+            },
+            "fountain_image_129.png": {
+              "psnr_db": 13.3287,
+              "ssim": 0.2911,
+              "lpips": 0.5458
+            },
+            "fountain_image_143.png": {
+              "psnr_db": 14.4793,
+              "ssim": 0.2982,
+              "lpips": 0.4336
+            },
+            "fountain_image_166.png": {
+              "psnr_db": 15.07,
+              "ssim": 0.4065,
+              "lpips": 0.4481
+            },
+            "fountain_image_186.png": {
+              "psnr_db": 13.7392,
+              "ssim": 0.3099,
+              "lpips": 0.519
+            },
+            "fountain_image_230.png": {
+              "psnr_db": 14.5747,
+              "ssim": 0.304,
+              "lpips": 0.4444
+            }
+          }
+        }
+      ]
+    }
+  }
+}

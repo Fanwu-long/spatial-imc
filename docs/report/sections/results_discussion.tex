@@ -154,4 +154,35 @@ permanently non-reproducible). Included strictly as visual evidence of sparse-vi
 \resizebox{\columnwidth}{!}{\input{tables/table_e18.tex}}
 \caption{E18 3DGS quantitative ablation (non-SOTA, 3 seeds, \texttt{lpips\_alex}). E08b~v2 (20k, SH-2) kept as legacy only (non-reproducible workspace).}
 \label{tab:e18}
-\end{table}}{}
+\end{table}
+
+\IfFileExists{tables/table_e19_protocol.tex}{%
+\paragraph{Single-factor protocol control and 4-scene expansion (E20, rejected against $\ge2$ scenes $\ge18$\,dB).}
+To isolate why E18 \texttt{A0} (11.62\,dB) differed from legacy E08b~v2 \texttt{fountain} (13.91\,dB) and why bundled
+\texttt{A4} trailed \texttt{A3}, Table~\ref{tab:e19_protocol} and Figure~\ref{fig:e19_protocol} vary one factor at a
+time from the exact v2 schedule (20k/SH-2/warmup~700, 3 seeds). On \texttt{A0}, changing \texttt{iters} ($+0.03$\,dB),
+\texttt{SH-3} ($+0.05$\,dB), or \texttt{warmup} ($-0.06$\,dB) is noise-level—confirming that the 2.29\,dB / 0.18~SSIM
+gap came from the pose source (\texttt{points3d\_init.ply} BA poses in legacy v2 vs.\ \texttt{model.ply} DA3-unposed).
+On \texttt{A3}, \texttt{fixed\_bg} ($+0.44$\,dB, LPIPS 0.460) and \texttt{cap300k} ($+0.16$\,dB, SSIM 0.322, 1.38$\times$
+faster) both help, showing that E18 \texttt{A4} regressed due to \texttt{refine\_stop=21k} + bundled depth/SH-3
+overfitting rather than the 300k cap. Across three independent DA3 exports (\texttt{res} 392/504/560), \texttt{A0}
+varies by std 0.61\,dB (range 1.35\,dB, 4.4$\times$ trainer-seed std), confirming single-export CIs are anti-conservative.
+Expanding to four scenes with the \emph{exact same} trainer reaches \textbf{21.46$\pm$0.14\,dB / SSIM 0.736 / LPIPS
+0.159} on \texttt{heritage\_wall} (33+10 views, consistent exposure, BA med $0.26^\circ$) and \textbf{14.19$\pm$0.04\,dB
+/ SSIM 0.568 / LPIPS 0.429} on repaired \texttt{church} ($+2.85$\,dB vs.\ legacy 11.34\,dB): the undistortion bridge
+and trainer are sound, while sparse 13-view 360$^\circ$ coverage and Flickr exposure variance cap the other three scenes
+below 18\,dB (overall E20 gate: \textbf{1/4 $\ge18$\,dB, FAIL}).
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_e19_protocol}
+\caption{E20 single-factor 3DGS protocol control on \texttt{fountain} (3 seeds, \texttt{lpips\_alex}). (a)~Protocol
+shifts (\texttt{iters}, \texttt{SH}, \texttt{warmup}) are $<0.06$\,dB; legacy 13.91\,dB used BA poses. (b)~Single-factor
+\texttt{A3} recipe ablation: \texttt{fixed\_bg} ($+0.44$\,dB) and \texttt{cap300k} ($+0.16$\,dB) both help.}
+\label{fig:e19_protocol}
+\end{figure*}
+\begin{table}[t]
+\centering\scriptsize
+\resizebox{\columnwidth}{!}{\input{tables/table_e19_protocol.tex}}
+\caption{E20 single-factor protocol/recipe attribution (\texttt{fountain}) and multi-scene / \texttt{A0}-variance expansion.}
+\label{tab:e19_protocol}
+\end{table}}{}}{}

@@ -6,10 +6,10 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.3.1-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.4.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-19%2F19%20valid%20%7C%20E07%E2%80%93E19%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-20%2F20%20valid%20%7C%20E07%E2%80%93E20%20sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 </div>
@@ -25,7 +25,7 @@
 | **增量式 SfM**（`COLMAP` + `ALIKED/LightGlue`） | 纹理好时精度可达亚度级，但遇到重复/弱纹理室内直接崩塌（`stairs`：`0/51` 注册），且仅输出稀疏点云 | **Path A**：在可靠簇上保留确定性 BA 位姿，并用位姿条件 DA3 稠密升维 |
 | **前馈 3D 大模型**（`Depth Anything 3`） | 永远不会"注册失败"，但在混拍输入下会把不相关场景强行拼成同一帧（未切图宏平均仅 **`4.78`**），且超过 ~128 图会触发 12 GB 显存上限 | **Path B**：图切分隔离后，仅在 BA 崩塌簇上作为兜底（`stairs`：`0.00 → 10.89`） |
 
-**核心结论（v4.3.1）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。给定当前切分，双后端天花板是 **`60.53`**（较 Clean BA `+1.12`，`E12`），接入分簇 GLOMAP 1.2.0 后的三后端天花板是 **`60.75`**（`E13`）：**瓶颈在切分质量与剪枝阈值，而非路由**。因此本项目真正扎实的正贡献（正面区分于 `GLUEMAP`，Pan et al., CVPR 2026）在于三点：（1）**IMC25 多场景匹配图切分与单调剪枝**，同时释放 DA3（资源对齐 vs 分块 DA3：**`+7.31`**）与 GLOMAP 1.2.0（**`+15.30`**）；（2）**100% 无 GT 旋转折叠检测与拆分修复（`E19`，`accepted`）**，检出全部两个折叠集合（`amy_gardens` `19/19 TP, 0 FP`，`split 0/0`、`blacklist K=1: 0`；`church` `20/20 TP, 2 FP`，`split 0/2 <= 2`，`100%` 召回，`0/11` 数据集级误报）；（3）**可复现、可证伪的 SHA-256 + JSON-pointer 审计评测协议**（`19/19` Spec Gate + `audit_claims.py` CI 闸门）。下游 3DGS（`E18`，`30,000` iters，`SH-3`，`3` seeds）严格定性为 **quantitative ablation（non-SOTA / not a contribution；三条 gate 全未过，`still <15 dB / not usable`）**。
+**核心结论（v4.4.0）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）仍是最强可部署基线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，也是相对同分区全 BA `V4b=57.71` 仅高 `+0.75` 的唯一来源）。给定当前切分，双后端天花板是 **`60.53`**（较 Clean BA `+1.12`，`E12`），接入分簇 GLOMAP 1.2.0 后的三后端天花板是 **`60.75`**（`E13`）：**瓶颈在切分质量与剪枝阈值，而非路由**。因此本项目真正扎实的正贡献（正面区分于 `GLUEMAP`，Pan et al., CVPR 2026）在于三点：（1）**IMC25 多场景匹配图切分与单调剪枝**，同时释放 DA3（资源对齐 vs 分块 DA3：**`+7.31`**）与 GLOMAP 1.2.0（**`+15.30`**）；（2）**100% 无 GT 旋转折叠检测与拆分修复（`E19`，`accepted`）**，检出全部两个折叠集合（`amy_gardens` `19/19 TP, 0 FP`，`split 0/0`、`blacklist K=1: 0`；`church` `20/20 TP, 2 FP`，`split 0/2 <= 2`，`100%` 召回，`0/11` 数据集级误报）；（3）**可复现、可证伪的 SHA-256 + JSON-pointer 审计评测协议**（`20/20` Spec Gate + `audit_claims.py` CI 闸门）。下游 3DGS（`E18`/`E20`，non-SOTA / not a contribution）在同一套去畸变桥与训练器下在 `heritage_wall`（`33+10`）达到 **`21.46 ± 0.14 dB / LPIPS 0.159`**、修复后 `church` 达到 **`14.19 dB / LPIPS 0.429`**（较旧 `v2` `+2.85 dB`），而 13 视角 `fountain`（最佳单因子 `fixed_bg` `13.56 dB`）与 Flickr 混画幅 `baalshamin`（`14.59 dB`）仍低于 `18 dB`（`1/4` 达标，`E20` 门禁诚实记 `rejected`）。
 
 ### 明确可验证的正贡献总表（`E13` · 配对 bootstrap 95% CI，2,000 次重采样）
 
@@ -154,7 +154,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 109 个测试函数；[web,distributed] 收集 106 个、跳过 17 个；[all] 109/109 + 19/19 Spec Gate + audit_claims + 链接核验
+python scripts/run_ci.py       # 109 个测试函数；[web,distributed] 收集 106 个、跳过 17 个；[all] 109/109 + 20/20 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -215,12 +215,12 @@ python scripts/export_to_3dgs.py \
 spatial-imc/
 ├── spatial_imc/            # 核心库（图 ML、切分、CGRSB、DA3、Sim(3)、队列、FastAPI）
 ├── models/                 # 出厂单调 5 维 LODO 边剪枝器 (edge_pruner_lodo.json)
-├── experiments/            # 19 个内容校验 Spec Gate JSON 台账 (E01–E19)
-├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E19)
-├── scripts/                # 评测、训练、折叠检测/修复、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
+├── experiments/            # 20 个内容校验 Spec Gate JSON 台账 (E01–E20)
+├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E20)
+├── scripts/                # 评测、训练、折叠检测/修复、单因子3DGS、制图、吞吐、页面生成、audit_claims、CI 与冒烟脚本
 ├── tests/                  # 109 个测试函数；[web,distributed] 收集 106 个、跳过 17 个；[all] 109/109
-├── CHANGELOG.md            # 版本变更日志（至 v4.3.1）
-├── .zenodo.json            # Zenodo 元数据配置（v4.3.1；未接入 Zenodo 自动归档前不生成 DOI）
+├── CHANGELOG.md            # 版本变更日志（至 v4.4.0）
+├── .zenodo.json            # Zenodo 元数据配置（v4.4.0；未接入 Zenodo 自动归档前不生成 DOI）
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总
@@ -242,7 +242,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.3.1},
+  version = {4.4.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

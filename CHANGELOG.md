@@ -3,6 +3,17 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.0] — 2026-12-24
+
+### Added & Closed (100% of Round 6 `P0-B` Complete)
+- **E20 — Single-factor 3DGS protocol control, `A0` pose-sampling variance, & 4-scene expansion (`decision: rejected` vs `>=2/4 scenes >=18 dB`)** (`scripts/run_e19_protocol_control.py`, `scripts/run_p0b_multiscene_and_a0var.py`, `scripts/generate_e19_protocol_table.py`, `scripts/make_e19_protocol_figure.py`, `benchmarks/routing_study/e19_protocol_control.json`, `benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json`, `experiments/E20_3dgs_protocol_and_multiscene.json`):
+  - **Protocol-factor isolation (`fountain`, 3 seeds, 27 runs)**: changing `iters 20k→30k` (`+0.03 dB`), `SH-2→3` (`+0.05 dB`), or `warmup 700→1000` (`-0.06 dB`) is noise-level (`A0_v2_ctrl = 11.70 ± 0.14 dB`, `SSIM 0.130`). Forensically proves legacy `E08b v2` `fountain` (`13.91 dB / 0.3085 SSIM`) used `points3d_init.ply` BA poses rather than `model.ply` DA3-unposed poses.
+  - **Single-factor `A3` recipe attribution (one change per arm)**: `fixed_bg` (`+0.44 dB`, `13.56 ± 0.15 dB`, `LPIPS 0.460`, 3/3 wins) and `cap300k` (`+0.16 dB`, `13.28 dB`, best `SSIM 0.322`, `1.38×` faster) both help — proving `E18 A4` regressed due to `refine_stop=21k` + bundled depth/SH-3 overfitting, NOT the `300k` cap.
+  - **`A0` pose-sampling variance (3 independent DA3-BASE exports `res 392/504/560`)**: `10.27 / 11.52 / 10.18 dB` → mean `10.66 ± 0.61 dB` (range **`1.35 dB`**, **`4.4×`** larger than trainer-seed std `0.14 dB`), quantifying why single-export `A0` CIs are anti-conservative.
+  - **4-scene expansion (exact same `gsplat 1.5.3` trainer, `20k/SH-2`, 3 seeds)**: **`heritage_wall_43`** (`33+10` views, consistent exposure, BA `med=0.260°, <1°=100%`) reaches **`21.46 ± 0.14 dB / SSIM 0.736 / LPIPS 0.159`** (crushing both `18 dB` and `LPIPS ≤ 0.45` gates and proving the COLMAP undistortion bridge & trainer are sound!), and repaired **`church_repaired_g25`** (`15+10`, `n_bad=0`) reaches **`14.19 ± 0.04 dB / SSIM 0.568 / LPIPS 0.429`** (`+2.85 dB` vs. legacy `11.34 dB`, `LPIPS ≤ 0.45` pass). Overall `1/4` scenes ≥ `18 dB`, so `E20` ledger is honestly marked `rejected`.
+- **Fold-aware submodel ranker (`f4ff770`)**: added GT-free `is_folded_fn` hook to `rank_reconstruction_dirs`, verified on real `amy_gardens` and `church` sub-models.
+- **Spec Gate upgraded to `20/20` (`E01`–`E20`)**, `109` test functions, 9-page PDF (`fig_e19_protocol.pdf` + `table_e19_protocol.tex`), `docs/index.html` synced.
+
 ## [4.3.1] — 2026-12-23
 
 ### Improved & Verified

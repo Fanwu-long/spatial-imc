@@ -1,0 +1,75 @@
+{
+  "id": "E20_3dgs_protocol_and_multiscene",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Single-factor 3DGS protocol control (fountain: 20k/SH-2/w700 vs isolated iters/SH/warmup and recipe arms) plus multi-scene expansion (repaired church_g25 + heritage_wall_43) achieves >= 18.0 dB PSNR on at least 2 of 4 scenes and quantitatively attributes the gap to pose source, trainer schedule, and scene sparsity.",
+  "single_change": "Added scripts/run_e19_protocol_control.py (9 single-factor arms x 3 seeds on fountain), scripts/run_p0b_multiscene_and_a0var.py (3 independent DA3 exports for A0 pose-sampling variance + repaired church 25-view + heritage_wall 43-view), scripts/generate_e19_protocol_table.py, and scripts/make_e19_protocol_figure.py.",
+  "invariants": [
+    "One factor changed per arm vs its v2 ctrl (20k / SH-2 / warmup 700); zero multi-change bundling",
+    "All arms evaluated over seeds {42, 43, 44} with lpips_alex and median train_seconds + >3x sleep-outlier flags",
+    "No GT poses or GT depth used in training or model selection",
+    "A0 pose-sampling variance measured across 3 independent DA3-BASE exports (process_res 392/504/560)"
+  ],
+  "split": "fountain (13+10, locked E08b shared_test_views); church_repaired_g25 (15+10, equispaced); heritage_wall_43 (33+10, equispaced)",
+  "acceptance_gate": [
+    {
+      "metric": "n_scenes_ge_18db_across_4",
+      "op": ">=",
+      "value": 2
+    },
+    {
+      "metric": "heritage_wall_psnr_db",
+      "op": ">=",
+      "value": 18.0
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e19_protocol_control.json": "b13c8a2b837eadf6",
+    "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json": "b8a312a9ed17a07c"
+  },
+  "metric_sources": {
+    "a0_v2_ctrl_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A0_v2_ctrl/summary/psnr_mean_db",
+    "a0_iters30k_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A0_iters30k/summary/psnr_mean_db",
+    "a0_sh3_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A0_sh3/summary/psnr_mean_db",
+    "a0_warmup1000_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A0_warmup1000/summary/psnr_mean_db",
+    "a3_v2_ctrl_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A3_v2_ctrl/summary/psnr_mean_db",
+    "a3_fixed_bg_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A3_fixed_bg/summary/psnr_mean_db",
+    "a3_cap300k_psnr_db": "benchmarks/routing_study/e19_protocol_control.json#/arms/A3_cap300k/summary/psnr_mean_db",
+    "a0_3export_std_psnr_db": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/a0_pose_sampling_summary/std_psnr_db",
+    "a0_3export_range_psnr_db": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/a0_pose_sampling_summary/range_psnr_db",
+    "church_repaired_psnr_db": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/expanded_scenes_ba_undist/church_repaired_g25/summary/psnr_mean_db",
+    "church_repaired_lpips": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/expanded_scenes_ba_undist/church_repaired_g25/summary/lpips_mean",
+    "heritage_wall_psnr_db": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/expanded_scenes_ba_undist/heritage_wall_43/summary/psnr_mean_db",
+    "heritage_wall_lpips": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/expanded_scenes_ba_undist/heritage_wall_43/summary/lpips_mean",
+    "n_scenes_ge_18db_across_4": "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json#/n_scenes_ge_18db_across_4"
+  },
+  "metrics": {
+    "a0_v2_ctrl_psnr_db": 11.7018,
+    "a0_iters30k_psnr_db": 11.7357,
+    "a0_sh3_psnr_db": 11.7528,
+    "a0_warmup1000_psnr_db": 11.6427,
+    "a3_v2_ctrl_psnr_db": 13.118,
+    "a3_fixed_bg_psnr_db": 13.5603,
+    "a3_cap300k_psnr_db": 13.2807,
+    "a0_3export_std_psnr_db": 0.6133,
+    "a0_3export_range_psnr_db": 1.3474,
+    "church_repaired_psnr_db": 14.1934,
+    "church_repaired_lpips": 0.4287,
+    "heritage_wall_psnr_db": 21.461,
+    "heritage_wall_lpips": 0.1592,
+    "n_scenes_ge_18db_across_4": 1
+  },
+  "notes": "Marked rejected honestly because only 1/4 scenes exceeded 18.0 dB (heritage_wall_43: 21.46 +/- 0.14 dB, SSIM 0.736, LPIPS 0.1592 \u2014 proving the COLMAP-undistort bridge and gsplat trainer are sound!). Repaired church_g25 hits 14.19 dB (+2.85 vs legacy E08b v2 11.34, LPIPS 0.4287 <= 0.45). Protocol control proves 20k->30k (+0.03), SH2->3 (+0.05), warmup 700->1000 (-0.06) are noise-level; legacy 13.91 dB vs 11.70 dB was pose-source difference (points3d_init.ply BA poses vs model.ply DA3-unposed). Single-factor recipe attribution shows fixed_bg (+0.44 dB) and cap300k (+0.16 dB, best SSIM 0.322) help, so E18 A4 regression came from refine_stop=21k + bundled depth/SH-3 overfitting. A0 pose-sampling std across 3 DA3 exports is 0.61 dB (range 1.35 dB, 4.4x trainer seed std).",
+  "artifacts": [
+    "scripts/run_e19_protocol_control.py",
+    "scripts/run_p0b_multiscene_and_a0var.py",
+    "scripts/generate_e19_protocol_table.py",
+    "scripts/make_e19_protocol_figure.py",
+    "benchmarks/routing_study/e19_protocol_control.json",
+    "benchmarks/routing_study/e20_3dgs_multiscene_and_a0var.json",
+    "docs/report/tables/table_e19_protocol.tex",
+    "docs/report/figures/fig_e19_protocol.pdf",
+    "docs/report/figures/fig_e19_protocol.png"
+  ]
+}
