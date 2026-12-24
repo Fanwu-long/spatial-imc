@@ -28,14 +28,11 @@
     "dense_lift_multiplier_haiper": 16.0,
     "dense_lift_multiplier_theater_church": 11.9
   },
+  "artifacts_pruned_note": "Heavy legacy v35/v38 visual assets (ets_3d_turntable.gif, real_examples_before_after.png, foundation_4gen_breakthrough.png, foundation_3d_pointclouds.png) pruned in visual cleanup to keep total repo media < 8 MB; summary JSON and code retained intact.",
   "artifacts": [
     "spatial_imc/foundation/da3_reconstructor.py",
     "spatial_imc/foundation/hybrid_pipeline.py",
     "spatial_imc/foundation/cgrsb.py",
-    "benchmarks/foundation_4gen/summary.json",
-    "docs/assets/ets_3d_turntable.gif",
-    "docs/assets/real_examples_before_after.png",
-    "docs/assets/foundation_4gen_breakthrough.png",
-    "docs/assets/foundation_3d_pointclouds.png"
+    "benchmarks/foundation_4gen/summary.json"
   ]
 }

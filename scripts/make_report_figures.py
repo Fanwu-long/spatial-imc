@@ -325,70 +325,127 @@ def ordered_datasets(e09: dict) -> list[str]:
 
 
 def fig_main(e09: dict) -> None:
+    """Horizontal Cleveland dot plot: Delta IMC25 relative to Clean BA (V2) across 13 IMC25 collections.
+
+    Encodings:
+      - White background, single accent #2563EB (Fold-Guarded + Collapse E23), rest grayscale.
+      - Hollow marker: OOM / resource failure (MemoryError or skipped N>128).
+      - Solid gray marker: non-OOM 0.00 score.
+      - 300 dpi PDF (+ PNG) with zero label overlap.
+    """
     per = e09["per_dataset"]
-    dss = ordered_datasets(e09)
-    # Emphasize Clean BA (actual best E09 base method); keep Router muted and Oracle subtle
-    keys = ["V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_always_fm", "V5_router", "V6_oracle"]
-    colors = {
-        "V1_unpruned_ba": "#94a3b8",
-        "V2_clean_ba": "#1d4ed8",      # strongest E09 baseline -> bold cobalt
-        "V3_naive_da3": "#fca5a5",
-        "V4_always_fm": "#f59e0b",
-        "V5_router": "#059669",        # secondary fallback -> muted emerald
-        "V6_oracle": "#cbd5e1",        # upper bound -> light neutral
+    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
+    # Sort rows by Clean BA score descending (top = easiest, bottom = collapsed stairs)
+    dss = sorted(per, key=lambda d: float(per[d]["variants"]["V2_clean_ba"]["imc25"] or 0.0))
+    y = np.arange(len(dss), dtype=float)
+
+    ACC = "#2563EB"
+    CHARCOAL = "#111827"
+    SLATE = "#4B5563"
+    GRAY_ZERO = "#9CA3AF"
+    LINE_LIGHT = "#E5E7EB"
+
+    fig, ax = plt.subplots(figsize=(9.6, 5.2), facecolor="#FFFFFF")
+    ax.set_facecolor("#FFFFFF")
+    ax.axvline(0.0, color=CHARCOAL, lw=1.1, ls="--", zorder=2)
+
+    # Horizontal subtle guide rails + row shading
+    for yi in y:
+        ax.axhline(yi, color=LINE_LIGHT, lw=0.65, zorder=1)
+
+    offsets = {
+        "E23_fg_coll": +0.19,
+        "V1_unpruned_ba": +0.06,
+        "V4_always_fm": -0.07,
+        "V3_naive_da3": -0.20,
     }
-    labels = {
-        "V1_unpruned_ba": "V1 Unpruned BA",
-        "V2_clean_ba": "V2 Clean BA (best E09 base)",
-        "V3_naive_da3": "V3 Naive DA3 (OOM* at N>128)",
-        "V4_always_fm": "V4 Partition + DA3",
-        "V5_router": "V5 Router (collapse fallback)",
-        "V6_oracle": "V6 Oracle (upper bound)",
-    }
-    x = np.arange(len(dss))
-    w = 0.132
-    fig, ax = plt.subplots(figsize=(12.2, 4.1))
-    for i, k in enumerate(keys):
-        vals = [per[d]["variants"][k]["imc25"] or 0.0 for d in dss]
-        bars = ax.bar(
-            x + (i - 2.5) * w,
-            vals,
-            w,
-            color=colors[k],
-            label=labels[k],
-            edgecolor="#1e293b" if k == "V2_clean_ba" else "white",
-            linewidth=0.7 if k == "V2_clean_ba" else 0.4,
-            hatch="///" if k == "V6_oracle" else None,
+
+    for idx, d in enumerate(dss):
+        v = per[d]["variants"]
+        v2 = float(v["V2_clean_ba"]["imc25"] or 0.0)
+        v1 = float(v["V1_unpruned_ba"]["imc25"] or 0.0)
+        v4 = float(v["V4_always_fm"]["imc25"] or 0.0)
+        v3 = float(v["V3_naive_da3"]["imc25"] or 0.0)
+        v3_err = str(v["V3_naive_da3"].get("error") or "")
+        v3_oom = bool(v3_err)
+        e23_v = float(e23["per_dataset_imc25"][d]["v5_fold_guarded_collapse_imc25"]) if e23 else float(v["V5_router"]["imc25"] or 0.0)
+
+        # Horizontal span lollipop for accent E23 when non-zero
+        d_e23 = e23_v - v2
+        if abs(d_e23) > 1e-3:
+            ax.plot([0.0, d_e23], [idx + offsets["E23_fg_coll"]] * 2, color=ACC, lw=1.6, zorder=4)
+        ax.scatter(
+            [d_e23], [idx + offsets["E23_fg_coll"]],
+            s=48, marker="o", facecolor=ACC, edgecolor="#FFFFFF", linewidth=0.7, zorder=6,
         )
-        if k == "V3_naive_da3":
-            for di, (d, b) in enumerate(zip(dss, bars)):
-                err = per[d]["variants"][k].get("error") or ""
-                if err.startswith("skipped") or "OOM" in err or "MemoryError" in err:
-                    tag = "OOM" if err.startswith("skipped") or "OOM" in err else "MEM"
-                    ax.text(
-                        b.get_x() + b.get_width() / 2.0,
-                        1.8,
-                        tag,
-                        ha="center",
-                        va="bottom",
-                        fontsize=5.6,
-                        color="#b91c1c",
-                        rotation=90,
-                        fontweight="bold",
-                    )
-    ax.set_xticks(x)
-    ax.set_xticklabels(
-        [f"{SHORT.get(d, d)}\n(N={per[d]['n_images']})" for d in dss],
-        fontsize=7.6,
-        rotation=28,
-        ha="right",
-        rotation_mode="anchor",
-    )
-    ax.set_ylabel("Official IMC25 Score (mAA + Clusterness)", fontsize=8.8)
-    ax.set_ylim(0, 102)
-    ax.grid(axis="x", visible=False)
-    ax.legend(ncol=3, fontsize=7.6, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.18))
-    save(fig, "fig_main_results")
+
+        # V1 Unpruned BA (solid gray if score == 0.0, else charcoal)
+        d_v1 = v1 - v2
+        v1_zero = abs(v1) < 1e-6
+        ax.scatter(
+            [d_v1], [idx + offsets["V1_unpruned_ba"]],
+            s=40, marker="s",
+            facecolor=GRAY_ZERO if v1_zero else CHARCOAL,
+            edgecolor=CHARCOAL if v1_zero else "#FFFFFF",
+            linewidth=0.7, zorder=5,
+        )
+
+        # V4 Partition + DA3
+        d_v4 = v4 - v2
+        v4_zero = abs(v4) < 1e-6
+        ax.scatter(
+            [d_v4], [idx + offsets["V4_always_fm"]],
+            s=40, marker="D",
+            facecolor=GRAY_ZERO if v4_zero else SLATE,
+            edgecolor="#FFFFFF", linewidth=0.6, zorder=4,
+        )
+
+        # V3 Naive DA3 (hollow marker for OOM / MemoryError, solid gray for true 0, else medium-light gray)
+        d_v3 = v3 - v2
+        if v3_oom:
+            ax.scatter(
+                [d_v3], [idx + offsets["V3_naive_da3"]],
+                s=44, marker="^", facecolor="#FFFFFF", edgecolor=SLATE, linewidth=1.25, zorder=5,
+            )
+        else:
+            v3_zero = abs(v3) < 1e-6
+            ax.scatter(
+                [d_v3], [idx + offsets["V3_naive_da3"]],
+                s=42, marker="^",
+                facecolor=GRAY_ZERO if v3_zero else "#6B7280",
+                edgecolor="#FFFFFF", linewidth=0.5, zorder=4,
+            )
+
+    y_labels = [
+        f"{SHORT.get(d, d)}  (N={per[d]['n_images']}, V2={per[d]['variants']['V2_clean_ba']['imc25']:.1f})"
+        for d in dss
+    ]
+    ax.set_yticks(y)
+    ax.set_yticklabels(y_labels, fontsize=8.4, color=INK)
+    ax.set_xlim(-98, 25)
+    ax.set_xticks([-90, -75, -60, -45, -30, -15, 0, 10, 20])
+    ax.set_xlabel(r"$\Delta$ Official IMC25 Score Relative to Clean BA (V2 = 0)", fontsize=9.2, weight="bold", color=INK)
+    ax.grid(axis="x", color=LINE_LIGHT, lw=0.7, zorder=0)
+    ax.grid(axis="y", visible=False)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#9CA3AF")
+    ax.spines["bottom"].set_color("#9CA3AF")
+
+    # Clean legend (4 methods + hollow OOM + solid gray 0-score encoding)
+    handles = [
+        ax.scatter([], [], s=48, marker="o", facecolor=ACC, edgecolor="#FFFFFF", lw=0.7, label="Fold-Guarded + Collapse (E23)"),
+        ax.scatter([], [], s=40, marker="s", facecolor=CHARCOAL, edgecolor="#FFFFFF", lw=0.7, label="V1 Unpruned BA"),
+        ax.scatter([], [], s=40, marker="D", facecolor=SLATE, edgecolor="#FFFFFF", lw=0.6, label="V4 Partition + DA3"),
+        ax.scatter([], [], s=42, marker="^", facecolor="#6B7280", edgecolor="#FFFFFF", lw=0.5, label="V3 Naive DA3 (ran)"),
+        ax.scatter([], [], s=44, marker="^", facecolor="#FFFFFF", edgecolor=SLATE, lw=1.25, label="OOM / MemoryError (hollow)"),
+        ax.scatter([], [], s=40, marker="s", facecolor=GRAY_ZERO, edgecolor=CHARCOAL, lw=0.7, label="0.00 score, non-OOM (solid gray)"),
+    ]
+    ax.legend(handles=handles, ncol=3, fontsize=7.8, frameon=False, loc="upper center", bbox_to_anchor=(0.48, 1.15))
+    fig.savefig(FIG / "fig_main_results.pdf", dpi=300, bbox_inches="tight", facecolor="#FFFFFF")
+    fig.savefig(FIG / "fig_main_results.png", dpi=240, bbox_inches="tight", facecolor="#FFFFFF")
+    plt.close(fig)
+    print("saved fig_main_results (300 dpi PDF + PNG)")
 
 
 def fig_sweep(e09: dict) -> None:

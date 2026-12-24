@@ -497,8 +497,8 @@ def _folds_section(e22: dict | None, e23: dict | None = None) -> str:
         'On <code>church</code>, three unregistered views in <code>database.db</code> '
         '(<code>church_00041</code>/<code>00046</code>/<code>00047</code>) act as 2-hop transitive bridges.</p></div>'
         '<div class="pair">'
-        '<figure><img src="assets/fold_concept_v45.jpg" alt="Conceptual schematic of 180-degree rotational fold versus loop-consistent camera arc">'
-        '<figcaption>Conceptual schematic illustration (AI diagram, not reconstructed geometry): symmetric facades induce self-consistent pairwise false matches (left) that cycle constraints expose (right).</figcaption></figure>'
+        '<figure><img src="report/figures/fig_fold_method.png" alt="GT-free rotational fold detection schematic: loop residuals, BA-vs-E affinity, normalized cut, and repair">'
+        '<figcaption>GT-free rotational fold detection pipeline: L&le;4 rotation loop residuals, BA-vs-E error-weighted affinity, spectral normalized cut, and sub-model repair.</figcaption></figure>'
         '<figure><img src="report/figures/fig_fold_3d_proof.png" alt="Real 3D camera frustums before and after GT-free fold repair on amy_gardens and church">'
         '<figcaption>Real pycolmap 3D camera frustums and sparse structure before (left, red folded halves) and after E19/E22 GT-free repair (right, sub-degree aligned blue arcs).</figcaption></figure>'
         '</div>'
@@ -720,8 +720,8 @@ def build(
 <p class="sub">Multi-scene separation, GT-free rotational fold detection, and dual-candidate 3D reconstruction across 13 IMC25 collections and 10 unseen ETH3D scenes.</p>
 <div class="actions"><a class="btn" href="report/spatial_imc_report.pdf">Read the technical report</a>
 <a href="https://github.com/Fanwu-long/spatial-imc">Code</a><a href="https://github.com/Fanwu-long/spatial-imc/tree/main/benchmarks/routing_study">Raw JSON</a><a href="#cite">Cite</a></div>
-<figure class="hero-art"><img src="assets/fig_real_hero_v46.png" alt="Real Spatial-IMC pipeline outputs: shuffled ETH3D photos, pycolmap 3D fold repair frustums, and gsplat novel-view renders">
-<figcaption>100% real pipeline outputs: (1) 99 shuffled unseen ETH3D photos + 12 genuine OOD distractors, (2) real <code>pycolmap</code> 3D camera frustums showing 180&deg; fold repair on <code>amy_gardens</code> (+4.21 IMC25), and (3) real <code>gsplat 1.5.3</code> held-out renders on unseen ETH3D <code>kicker</code> (20.25 dB) and IMC25 <code>heritage_wall</code> (21.99 dB).</figcaption></figure>
+<figure class="hero-art"><img src="assets/hero_pipeline.png" alt="Real IMC25 unordered input thumbnails, before/after match-graph pruning, and pycolmap 3D camera frustums">
+<figcaption>Real IMC25 pipeline outputs (zero AI illustration): (1) unordered multi-scene input thumbnails (<code>theater+church</code>, N=76), (2) real verified match graph before vs. after monotone 5-D pruning (858 &rarr; 713 edges), and (3) real <code>pycolmap</code> 3D camera frustums &amp; sparse point cloud (25 cameras, 3,762 pts, median 0.64&deg;).</figcaption></figure>
 </div>
 
 <section class="col" id="abstract"><h2>Summary</h2>
@@ -738,8 +738,8 @@ def build(
 <section class="wide" id="method"><div class="col"><h2>Dual-candidate routing architecture</h2>
 <p>A verified ALIKED+LightGlue match graph is pruned by a non-negative 5-D logistic model so stronger geometric evidence never lowers an edge score, then checked for 180&deg; rotational folds via <i>L</i>&le;4 cycle residuals. Reliable clusters keep sub-degree deterministic single-thread BA poses and are densified or exported through our radial-undistortion 3DGS bridge; collapsed clusters fall back to feed-forward Depth Anything 3.</p></div>
 <div class="pair">
-<figure><img src="assets/routing_arch_v45.jpg" alt="Conceptual schematic of dual-candidate routing between bundle adjustment and feed-forward transformer rescue">
-<figcaption>Conceptual schematic illustration (AI diagram, not reconstructed geometry): match graph to decision gate, separating deterministic bundle adjustment (upper blue path) from feed-forward transformer rescue (lower amber path).</figcaption></figure>
+<figure><img src="report/figures/fig_main_results.png" alt="Delta IMC25 relative to Clean BA across 13 IMC25 collections (horizontal dot plot)">
+<figcaption>Delta IMC25 score relative to Clean BA (V2 = 0) across all 13 IMC25 collections. Hollow markers indicate OOM/MemoryError resource failures; solid gray indicates non-OOM 0.00 score.</figcaption></figure>
 <figure><img src="report/figures/fig_method.png" alt="Technical pipeline block diagram">
 <figcaption>Exact dataflow evaluated in our dual-candidate protocol: both BA and DA3 hypotheses are cached per cluster so any policy or oracle is scored with the unchanged official IMC25 metric.</figcaption></figure>
 </div></section>

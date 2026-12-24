@@ -31,11 +31,11 @@
     "theater_church_pruner_gain": 8.4923,
     "lizard_pond_pruner_drop": -22.1363
   },
+  "artifacts_pruned_note": "Legacy v35 plot (docs/assets/cluster_13scenes_lodo.png) pruned in visual cleanup to keep total repo media < 8 MB; summary JSON and shipped pruner weights retained intact.",
   "artifacts": [
     "spatial_imc/graph_ml/edge_pruner.py",
     "spatial_imc/reconstruction/cluster_benchmark.py",
     "benchmarks/cluster_13scenes/cluster_13scenes_summary.json",
-    "models/edge_pruner_lodo.json",
-    "docs/assets/cluster_13scenes_lodo.png"
+    "models/edge_pruner_lodo.json"
   ]
 }

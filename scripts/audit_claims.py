@@ -62,10 +62,30 @@ def check_claims(root: Path = REPO) -> list[str]:
     e15 = json.loads(e15_path.read_text(encoding="utf-8")) if e15_path.is_file() else None
     e23_path = root / "benchmarks/routing_study/e23_collapse_and_fold_guard.json"
     e23 = json.loads(e23_path.read_text(encoding="utf-8")) if e23_path.is_file() else None
+    e24_path = root / "benchmarks/routing_study/e24_external_validation.json"
+    e24 = json.loads(e24_path.read_text(encoding="utf-8")) if e24_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
+    # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
+    core_readme_checks = [
+        ("E09 V0 SIFT", _fmt2(_ptr(e09, "/macro_imc25/V0_colmap_sift"))),
+        ("E09 V1 unpruned BA", _fmt2(_ptr(e09, "/macro_imc25/V1_unpruned_ba"))),
+        ("E09 V2 Clean BA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
+        ("E09 V5 Router", _fmt2(_ptr(e09, "/macro_imc25/V5_router"))),
+        ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
+    ]
+    if e24 is not None:
+        core_readme_checks.extend([
+            ("E24 V0 SIFT", _fmt2(_ptr(e24, "/macro_imc25/V0_colmap_sift"))),
+            ("E24 V1 unpruned BA", _fmt2(_ptr(e24, "/macro_imc25/V1_unpruned_ba"))),
+            ("E24 V2/FG Clean BA", _fmt2(_ptr(e24, "/macro_imc25/V2_clean_ba"))),
+            ("E24 Pi3 partitioned", _fmt2(_ptr(e24, "/macro_imc25/Pi3_partitioned"))),
+        ])
+
     required_by_doc: dict[str, list[tuple[str, str]]] = {
-        "README.md": [
+        "README.md": list(core_readme_checks),
+        "README_zh.md": list(core_readme_checks),
+        "docs/RESULTS.md": [
             ("E09 V0 SIFT", _fmt2(_ptr(e09, "/macro_imc25/V0_colmap_sift"))),
             ("E09 V1 unpruned BA", _fmt2(_ptr(e09, "/macro_imc25/V1_unpruned_ba"))),
             ("E09 V2 Clean BA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
@@ -77,19 +97,6 @@ def check_claims(root: Path = REPO) -> list[str]:
             ("E10 DA3 chunked", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
             ("E10 GLOMAP unpruned", _fmt2(_ptr(e10, "/macros/glomap_unpruned/macro_all_with_null_as_zero"))),
             ("E10 GLOMAP clean", _fmt2(_ptr(e10, "/macros/glomap_clean/macro_all_with_null_as_zero"))),
-            ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
-            ("E12 joint oracle", _fmt2(_ptr(e12, "/joint_oracle_macro_imc25"))),
-            ("E08b v2 delta PSNR", f"{float(_ptr(e08b, '/v2_protocol/mean_psnr_delta_db')):+.2f}"),
-        ],
-        "README_zh.md": [
-            ("E09 V0 SIFT", _fmt2(_ptr(e09, "/macro_imc25/V0_colmap_sift"))),
-            ("E09 V1 unpruned BA", _fmt2(_ptr(e09, "/macro_imc25/V1_unpruned_ba"))),
-            ("E09 V2 Clean BA", _fmt2(_ptr(e09, "/macro_imc25/V2_clean_ba"))),
-            ("E09 V3 Naive DA3", _fmt2(_ptr(e09, "/macro_imc25/V3_naive_da3"))),
-            ("E09 V4 Partition+DA3", _fmt2(_ptr(e09, "/macro_imc25/V4_always_fm"))),
-            ("E09 V5 Router", _fmt2(_ptr(e09, "/macro_imc25/V5_router"))),
-            ("E09 V6 Oracle", _fmt2(_ptr(e09, "/macro_imc25/V6_oracle"))),
-            ("E10 DA3 chunked", _fmt2(_ptr(e10, "/macros/da3_chunked_unpartitioned/macro_all_with_null_as_zero"))),
             ("E10 GLOMAP partitioned", _fmt2(_ptr(e10, "/macros/glomap_partitioned_clean/macro_all_with_null_as_zero"))),
             ("E12 joint oracle", _fmt2(_ptr(e12, "/joint_oracle_macro_imc25"))),
             ("E08b v2 delta PSNR", f"{float(_ptr(e08b, '/v2_protocol/mean_psnr_delta_db')):+.2f}"),
@@ -111,24 +118,24 @@ def check_claims(root: Path = REPO) -> list[str]:
     if e13 is not None:
         o3 = _fmt2(_ptr(e13, "/three_backend_oracle/macro_imc25"))
         rm = f"{float(_ptr(e13, '/positive_contributions/partition_unlocks_da3_resource_matched/delta_mean')):+.2f}"
-        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+        for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E13 3-backend oracle", o3))
             required_by_doc[doc].append(("E13 resource-matched V4-da3_chunked", rm))
     if e14 is not None:
         wp = _fmt4(_ptr(e14, "/partition_and_routing/weighted_purity"))
-        for doc in ("README.md", "README_zh.md"):
-            required_by_doc[doc].append(("E14 ETH3D weighted purity", wp))
+        required_by_doc["docs/RESULTS.md"].append(("E14 ETH3D weighted purity", wp))
     if e15 is not None:
         ml = _fmt2(_ptr(e15, "/macros/V_merge_lodo"))
-        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+        for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E15 LODO merge macro", ml))
     if e23 is not None:
         e23_imc = _fmt2(_ptr(e23, "/summary_imc25_13/macros/V5_fold_guarded_collapse_router"))
         e23_eth = _fmt2(_ptr(e23, "/summary_eth3d_3/macros/V5_fold_guarded_collapse_router"))
         e23_all = _fmt2(_ptr(e23, "/summary_all_16/macros/V5_fold_guarded_collapse_router"))
-        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E23 IMC25 fold+collapse macro", e23_imc))
             required_by_doc[doc].append(("E23 ETH3D fold+collapse macro", e23_eth))
+        for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E23 All-16 fold+collapse macro", e23_all))
 
     for rel, checks in required_by_doc.items():
@@ -170,6 +177,7 @@ def check_claims(root: Path = REPO) -> list[str]:
     scan_files = [
         "README.md",
         "README_zh.md",
+        "docs/RESULTS.md",
         "REPRODUCIBILITY.md",
         "docs/index.html",
         "docs/report/spatial_imc_report.tex",
@@ -204,6 +212,7 @@ def check_claims(root: Path = REPO) -> list[str]:
     doc_regex_files = [
         "README.md",
         "README_zh.md",
+        "docs/RESULTS.md",
         "REPRODUCIBILITY.md",
         "docs/index.html",
         "docs/report/spatial_imc_report.tex",
@@ -227,7 +236,7 @@ def check_claims(root: Path = REPO) -> list[str]:
     v2_s = _fmt2(e09["macro_imc25"]["V2_clean_ba"])
     clo, chi = e09["router_vs_clean_ba_delta_ci95"]
     ci_s = f"[{clo:+.2f}, {chi:+.2f}]"
-    for rel in ("README.md", "README_zh.md", "docs/index.html"):
+    for rel in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
         p = root / rel
         if not p.is_file():
             continue

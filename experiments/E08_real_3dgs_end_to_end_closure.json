@@ -44,11 +44,9 @@
     "ssim_multiplier_vs_naive_fountain3": 2.0,
     "zbuf_single_view_hits_voxel_vs_random": "16868 -> 44437 (2.63x)"
   },
+  "artifacts_pruned_note": "Legacy heavy 3DGS visual files (real_3dgs_fountain_compare.png, fountain_3dgs_flythrough.gif, demo_fountain_3dgs.mp4) pruned in visual cleanup to keep total repo media < 8 MB; SHA-256 pinned benchmark JSON and code retained intact.",
   "artifacts": [
     "scripts/train_3dgs_pytorch.py",
-    "benchmarks/foundation_4gen/e08_real_3dgs_closure.json",
-    "docs/assets/real_3dgs_fountain_compare.png",
-    "docs/assets/fountain_3dgs_flythrough.gif",
-    "docs/media/demo_fountain_3dgs.mp4"
+    "benchmarks/foundation_4gen/e08_real_3dgs_closure.json"
   ]
 }

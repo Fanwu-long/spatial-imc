@@ -71,7 +71,6 @@
     "scripts/run_e22_fold_guarded_imc25.py",
     "scripts/make_fold_3d_proof.py",
     "benchmarks/routing_study/e22_fold_guarded_imc25.json",
-    "docs/report/figures/fig_fold_3d_proof.png",
-    "docs/report/figures/fig_fold_3d_proof.pdf"
+    "docs/report/figures/fig_fold_3d_proof.png"
   ]
 }

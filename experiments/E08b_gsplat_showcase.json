@@ -66,13 +66,11 @@
     "v2_mean_clean_lpips": 0.6284,
     "v2_mean_naive_lpips": 0.7386
   },
+  "artifacts_pruned_note": "Legacy 8.15 MB side-by-side MP4 videos (docs/media/sbs_*.mp4) pruned in visual cleanup to keep total repo media < 8 MB; SHA-256 pinned benchmark JSON, scripts, and tables retained intact.",
   "artifacts": [
     "scripts/train_gsplat_compare.py",
     "scripts/finalize_gsplat_multi.py",
     "benchmarks/routing_study/e08b_gsplat_showcase.json",
-    "docs/media/sbs_fountain.mp4",
-    "docs/media/sbs_church.mp4",
-    "docs/media/sbs_baalshamin.mp4",
     "docs/report/tables/macros_3dgs.tex",
     "docs/report/tables/table_3dgs.tex"
   ]
