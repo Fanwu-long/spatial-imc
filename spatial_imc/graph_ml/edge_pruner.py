@@ -117,6 +117,67 @@ class EdgeObservation:
     same_scene: int | None = None  # Ground truth (1 = same real scene, 0 = cross-scene or outlier)
 
 
+# Frozen GT-free reference statistics computed strictly from the 13 IMC25 training match graphs
+# (never touched or tuned on ETH3D or External E24).
+IMC25_GRAPH_REFERENCE_STATS: dict[str, float] = {
+    "mean_deg_mean": 18.4381,
+    "mean_deg_std": 12.0427,
+    "log1p_med_inliers_mean": 5.0498,
+    "log1p_med_inliers_std": 1.0736,
+    "med_inlier_ratio_mean": 0.9396,
+    "med_inlier_ratio_std": 0.0648,
+}
+
+
+def compute_graph_ood_stats(
+    edges: list[EdgeObservation],
+    *,
+    num_images: int | None = None,
+    ref: dict[str, float] | None = None,
+) -> dict[str, float]:
+    """Compute strictly GT-free match-graph shift statistics relative to IMC25 train."""
+    r = IMC25_GRAPH_REFERENCE_STATS if ref is None else ref
+    if not edges:
+        return {
+            "n_edges": 0.0,
+            "n_nodes": float(num_images or 0),
+            "mean_deg": 0.0,
+            "med_inliers": 0.0,
+            "med_inlier_ratio": 0.0,
+            "z_deg": 0.0,
+            "z_log_inliers": 0.0,
+            "z_inlier_ratio": 0.0,
+            "ood_shift_z": 0.0,
+        }
+    nodes: set[str] = set()
+    inliers = np.empty(len(edges), dtype=np.float64)
+    ratios = np.empty(len(edges), dtype=np.float64)
+    for i, e in enumerate(edges):
+        nodes.add(e.image0)
+        nodes.add(e.image1)
+        inliers[i] = float(max(0, e.inliers))
+        ratios[i] = float(max(0, e.inliers)) / float(max(1, e.raw_matches))
+    n_nodes = max(len(nodes), int(num_images or 0), 1)
+    mean_deg = 2.0 * float(len(edges)) / float(n_nodes)
+    med_inl = float(np.median(inliers))
+    med_rat = float(np.median(ratios))
+    z_deg = abs(mean_deg - r["mean_deg_mean"]) / max(1e-6, r["mean_deg_std"])
+    z_log_inl = abs(float(np.log1p(med_inl)) - r["log1p_med_inliers_mean"]) / max(1e-6, r["log1p_med_inliers_std"])
+    z_rat = abs(med_rat - r["med_inlier_ratio_mean"]) / max(1e-6, r["med_inlier_ratio_std"])
+    ood_z = max(z_deg, z_log_inl, z_rat)
+    return {
+        "n_edges": float(len(edges)),
+        "n_nodes": float(n_nodes),
+        "mean_deg": round(mean_deg, 4),
+        "med_inliers": round(med_inl, 4),
+        "med_inlier_ratio": round(med_rat, 4),
+        "z_deg": round(z_deg, 4),
+        "z_log_inliers": round(z_log_inl, 4),
+        "z_inlier_ratio": round(z_rat, 4),
+        "ood_shift_z": round(ood_z, 4),
+    }
+
+
 def _compute_topology_features(edges: list[EdgeObservation]) -> list[tuple[float, float, float]]:
     """Compute per-edge graph degree & common-neighbor Jaccard within each dataset."""
     by_ds: dict[str, list[tuple[int, EdgeObservation]]] = {}
@@ -292,6 +353,54 @@ class MatchGraphEdgePruner:
     def keep_mask(self, X: np.ndarray, threshold: float | None = None) -> np.ndarray:
         th = self.threshold if threshold is None else float(threshold)
         return self.predict_proba(X) >= th
+
+    def keep_mask_ood_safe(
+        self,
+        edges: list[EdgeObservation],
+        X: np.ndarray,
+        *,
+        num_images: int | None = None,
+        base_threshold: float = 0.45,
+        relaxed_threshold: float = 0.25,
+        z_relax: float = 1.00,
+        z_skip: float = 1.50,
+        min_node_degree: int = 3,
+        min_rescue_prob: float = 0.20,
+    ) -> tuple[np.ndarray, dict[str, Any]]:
+        """OOD-safe pruning: relax ``tau`` or skip pruning when GT-free graph stats drift from IMC25."""
+        stats = compute_graph_ood_stats(edges, num_images=num_images)
+        z = float(stats["ood_shift_z"])
+        if z >= float(z_skip):
+            mode = "skip_ood"
+            eff_th = 0.0
+            mask = np.ones(len(edges), dtype=bool)
+        elif z >= float(z_relax):
+            mode = "relax_ood"
+            eff_th = float(relaxed_threshold)
+            mask = self.keep_mask_connectivity_safe(
+                edges,
+                X,
+                threshold=eff_th,
+                min_node_degree=min_node_degree,
+                min_rescue_prob=min_rescue_prob,
+            )
+        else:
+            mode = "standard"
+            eff_th = float(base_threshold)
+            mask = self.keep_mask_connectivity_safe(
+                edges,
+                X,
+                threshold=eff_th,
+                min_node_degree=min_node_degree,
+                min_rescue_prob=min_rescue_prob,
+            )
+        return mask, {
+            **stats,
+            "ood_mode": mode,
+            "effective_threshold": eff_th,
+            "edges_kept": int(mask.sum()),
+            "edges_dropped": int(len(mask) - int(mask.sum())),
+        }
 
     def keep_mask_connectivity_safe(
         self,
