@@ -1,10 +1,13 @@
-"""Diagnostic modules for geometry health, rotational folds, and BA collapse detection."""
+"""Diagnostic modules for geometry health, rotational folds, Fold-Bridge unification, and BA collapse detection."""
 from spatial_imc.diagnostics.fold import (
     BACollapseStats,
     CollapseCriterion,
     DEFAULT_COLLAPSE_CRITERION,
+    DEFAULT_FOLD_BRIDGE_CONSTANTS,
     DEFAULT_FOLD_CONSTANTS,
     FoldGuardSummary,
+    align_poses_to_reference_sim3,
+    apply_sim3_to_w2c_poses,
     blacklist_cross_cut_edges,
     compute_ba_collapse_stats,
     compute_dataset_ba_reg_ratio,
@@ -19,14 +22,18 @@ from spatial_imc.diagnostics.fold import (
     run_deterministic_ba,
     run_fold_guarded_clean_ba,
     should_fallback_dataset_collapse,
+    unify_fragmented_fold_poses,
 )
 
 __all__ = [
     "BACollapseStats",
     "CollapseCriterion",
     "DEFAULT_COLLAPSE_CRITERION",
+    "DEFAULT_FOLD_BRIDGE_CONSTANTS",
     "DEFAULT_FOLD_CONSTANTS",
     "FoldGuardSummary",
+    "align_poses_to_reference_sim3",
+    "apply_sim3_to_w2c_poses",
     "blacklist_cross_cut_edges",
     "compute_ba_collapse_stats",
     "compute_dataset_ba_reg_ratio",
@@ -41,4 +48,5 @@ __all__ = [
     "run_deterministic_ba",
     "run_fold_guarded_clean_ba",
     "should_fallback_dataset_collapse",
+    "unify_fragmented_fold_poses",
 ]

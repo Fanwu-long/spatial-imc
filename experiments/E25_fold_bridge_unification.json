@@ -1,0 +1,43 @@
+{
+  "id": "E25_fold_bridge_unification",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "GT-free Fold-Bridge (cross-cut blacklisting + targeted Pi3 Sim(3) re-unification strictly when a flagged folded BA sub-model fragments across >=2 unfolded sub-models and BOTH halves pass a joint center+rotation rigidity gate) eliminates E23's -0.83 fragmentation regression on ETH3D relief, preserves IMC25 gains (+8.71 church, +4.21 amy_gardens), and achieves zero regressions across all 21 real collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images).",
+  "single_change": "Add GT-free post-blacklist Sim(3) re-unification (spatial_imc.diagnostics.fold.unify_fragmented_fold_poses) invoked strictly on fragmented folds with frozen rigidity thresholds, keeping all E23 fold-detector and collapse constants untouched.",
+  "frozen_parameters": {
+    "edge_pruner_threshold": 0.45,
+    "ba_num_threads": 1,
+    "ba_seed": 42,
+    "bridge_backbone": "Pi3 (yyfz233/Pi3, pixel_limit=255000)",
+    "fold_bridge": {
+      "min_parent_retention_no_bridge": 0.80,
+      "min_fragment_overlap_views": 5,
+      "min_matched_views_per_fragment": 5,
+      "max_median_rot_err_deg": 15.0,
+      "min_center_inlier_ratio": 0.70,
+      "center_inlier_rel_thresh": 0.15,
+      "max_bridge_views": 96
+    }
+  },
+  "invariants": [
+    "Pre-registered and committed BEFORE executing any E25 evaluation",
+    "Zero GT poses used during detection, cross-cut repair, or Pi3 Sim(3) bridge verification",
+    "All E23 fold-detector (13 constants) and BA-collapse (4 constants) remain strictly frozen",
+    "Zero-overhead guarantee: Pi3 bridge is invoked ONLY when a flagged folded model fragments (<80% parent retention in top repaired sub-model)",
+    "All 21 real collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images) evaluated with official IMC25 scorer and exact two-sided sign tests"
+  ],
+  "split": "All 21 real multi-scene collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images)",
+  "acceptance_gate": [
+    {"metric": "relief_bridge_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "eth3d_3set_bridge_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "imc25_13set_bridge_macro", "op": ">=", "value": 60.40},
+    {"metric": "all_21_bridge_vs_v2_n_hurt", "op": "==", "value": 0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E25_fold_bridge_unification.json",
+    "spatial_imc/diagnostics/fold.py",
+    "tests/test_web_submodules_and_fold_repair.py"
+  ]
+}
