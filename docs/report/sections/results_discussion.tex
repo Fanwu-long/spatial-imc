@@ -187,31 +187,39 @@ shifts (\texttt{iters}, \texttt{SH}, \texttt{warmup}) are $<0.06$\,dB; legacy 13
 \label{tab:e19_protocol}
 \end{table}}{}}{}
 
-\IfFileExists{tables/table_e22_fold_guarded.tex}{%
-\subsection{End-to-end IMC25 lift from GT-free-at-inference fold repair (E22)}
-Wiring our fold guard (\texttt{spatial\_imc.graph\_ml.fold\_guard}, exposed via \texttt{--fold-guard}) directly into
-the 13-collection IMC25 benchmark (Table~\ref{tab:e22}, Figure~\ref{fig:fold_3d}) lifts Clean~BA from \textbf{59.41}
-to \textbf{60.30} (\textbf{+0.89}, 2/13 improved: \texttt{amy\_gardens} $15.67\to19.89$, \texttt{church}
-$53.02\to60.35$; 0/13 regressed; 11/13 identically $0.00$, exact two-sided sign test $p=0.50$). Combining the fold
-guard with the GT-free dataset-level BA-collapse trigger ($\rho_{\text{ds}}<0.40$, firing only on \texttt{stairs} at
-$\rho_{\text{ds}}=0.333$ vs.\ $\ge0.598$ on the other 12 sets, zero dataset-name hardcoding) reaches \textbf{61.05}
-(\textbf{+1.64}, 3/13 improved, 0/13 hurt, sign test $p=0.25$). \textbf{Calibration caveat:} while inference uses zero
-GT and $K=\text{all}$ removes $K$ tuning, the 9 internal detector constants (140$^\circ$, 20$^\circ$, 15$^\circ$,
-25$^\circ$, 120$^\circ$, 0.35, $L\le4$, 2{,}500 cycles, $\min\text{-part}$) were chosen heuristically after E17 GT
-audit on these 13 IMC25 sets (in-sample on IMC25); E22 acceptance gates verify artifact/JSON integrity post-hoc.
+\IfFileExists{tables/table_e23_collapse_fold.tex}{%
+\subsection{Pre-registered GT-free BA-statistics collapse trigger and fold guard (E23, rejected)}
+To remove all dataset-name branching and test our fold guard live across both IMC25 and unseen ETH3D, we pre-registered
+\texttt{experiments/E23\_gt\_free\_collapse\_and\_fold\_guard.json} in standalone commit \texttt{9201858} before running
+evaluation, migrated all detection, $K=\text{all}$ repair, and BA-collapse statistics into
+\texttt{spatial\_imc.diagnostics.fold} (wired into \texttt{routed\_hybrid} via \texttt{--fold-guard}), and replaced
+sparse-delta bootstrap with exact two-sided binomial sign tests (Table~\ref{tab:e23}, Figure~\ref{fig:fold_3d}). The
+frozen collapse trigger uses strictly BA outputs ($\rho_{\text{ds}}<0.40$, or largest-model sparse support $s_{\max}<200$,
+or $\rho_{\text{ds}}<0.50 \wedge \text{share}_{\max}<0.15$). Across the 13 IMC25 collections, live fold repair lifts
+Clean~BA from 59.41 to \textbf{60.40} ($+0.99$, 2/0/11: \texttt{amy\_gardens} $15.67\to19.89$, \texttt{church}
+$53.02\to61.73$; exact sign test $p=0.50$), and adding the BA-stats collapse trigger (firing solely on \texttt{stairs}:
+$\rho_{\text{ds}}=0.333$, $\text{share}_{\max}=0.176$, $s_{\max}=436$) reaches \textbf{61.16} ($+1.75$, 3/0/10,
+$p=0.25$). Across the 3 unseen ETH3D collections, the collapse trigger achieves \textbf{0/3 false positives}, and the fold
+detector catches \texttt{eth3d\_doppelganger\_relief} zero-shot (0 FP on clean sets), yet live $K=\text{all}$ blacklisting
+(28 cross-cut edges removed) shifts \texttt{eth3d\_doppelganger\_relief} from 64.11 to \textbf{63.28} ($-0.83$:
+\texttt{clusterness} jumps $64.21\to77.78$, $+13.57$, while splitting into 4 sub-models $[27,22,20,14]$ drops \texttt{mAA}
+$64.00\to53.33$). ETH3D macro shifts $70.18\to\textbf{69.90}$ ($-0.28$, 0/1/2, $p=1.00$), combined 16-collection macro
+shifts $61.43\to\textbf{62.80}$ ($+1.37$, 3/1/12, $p=0.625$), and E23 honestly fails its pre-registered
+\texttt{total\_n\_hurt == 0} gate (\texttt{decision: rejected}). \textbf{Calibration note:} inference uses zero GT, while
+the 13 fold-detector constants were calibrated heuristically on IMC25 after E17 GT audit.
 \begin{table}[t]
 \centering\scriptsize
-\resizebox{\columnwidth}{!}{\input{tables/table_e22_fold_guarded.tex}}
-\caption{E22 end-to-end IMC25 evaluation of the GT-free-at-inference fold guard (in-sample detector calibration;
-exact two-sided sign test reported because 10--11/13 deltas are zero; $\rho_{\text{ds}}<0.40$ collapse trigger uses
-observed BA registration ratio only).}
-\label{tab:e22}
+\resizebox{\columnwidth}{!}{\input{tables/table_e23_collapse_fold.tex}}
+\caption{Pre-registered E23 live evaluation of \texttt{spatial\_imc.diagnostics.fold} across all 16 collections (13 IMC25
++ 3 unseen ETH3D), using strictly BA output statistics for collapse fallback and exact two-sided binomial sign tests
+(pre-registered \texttt{total\_n\_hurt == 0} gate failed on ETH3D \texttt{doppelganger\_relief} $-0.83$; \texttt{rejected}).}
+\label{tab:e23}
 \end{table}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{fig_fold_3d_proof}
 \caption{Real \texttt{pycolmap} 3D camera frustums and sparse structure on \texttt{amy\_gardens} and \texttt{church}
-before (left, red $\approx180^\circ$ folded half) and after E19/E22 GT-free repair (right, coherent sub-degree blue arc).}
+before (left, red $\approx180^\circ$ folded half) and after E19/E23 GT-free repair (right, coherent sub-degree blue arc).}
 \label{fig:fold_3d}
 \end{figure*}}{}
 

@@ -60,6 +60,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     e14 = json.loads(e14_path.read_text(encoding="utf-8")) if e14_path.is_file() else None
     e15_path = root / "benchmarks/routing_study/e15_cluster_merge.json"
     e15 = json.loads(e15_path.read_text(encoding="utf-8")) if e15_path.is_file() else None
+    e23_path = root / "benchmarks/routing_study/e23_collapse_and_fold_guard.json"
+    e23 = json.loads(e23_path.read_text(encoding="utf-8")) if e23_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     required_by_doc: dict[str, list[tuple[str, str]]] = {
@@ -120,6 +122,14 @@ def check_claims(root: Path = REPO) -> list[str]:
         ml = _fmt2(_ptr(e15, "/macros/V_merge_lodo"))
         for doc in ("README.md", "README_zh.md", "docs/index.html"):
             required_by_doc[doc].append(("E15 LODO merge macro", ml))
+    if e23 is not None:
+        e23_imc = _fmt2(_ptr(e23, "/summary_imc25_13/macros/V5_fold_guarded_collapse_router"))
+        e23_eth = _fmt2(_ptr(e23, "/summary_eth3d_3/macros/V5_fold_guarded_collapse_router"))
+        e23_all = _fmt2(_ptr(e23, "/summary_all_16/macros/V5_fold_guarded_collapse_router"))
+        for doc in ("README.md", "README_zh.md", "docs/index.html"):
+            required_by_doc[doc].append(("E23 IMC25 fold+collapse macro", e23_imc))
+            required_by_doc[doc].append(("E23 ETH3D fold+collapse macro", e23_eth))
+            required_by_doc[doc].append(("E23 All-16 fold+collapse macro", e23_all))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
@@ -189,6 +199,7 @@ def check_claims(root: Path = REPO) -> list[str]:
         (r"\bmethod win\b", "overstated qualitative phrasing for E15"),
         (r"\bclean routed\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
         (r"\bclean arm\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
+        (r"zero-hyperparameter", "inaccurate zero-hyperparameter phrasing (detector uses 13 documented heuristic constants)"),
     ]
     doc_regex_files = [
         "README.md",

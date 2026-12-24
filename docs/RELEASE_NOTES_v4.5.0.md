@@ -2,9 +2,10 @@
 
 ## Highlights
 
-1. **E22 — End-to-End IMC25 Positive Lift via Zero-Hyperparameter GT-Free Fold Repair (`accepted`)**:
-   - Wiring `E19`'s 100% GT-free `L<=4` loop-constraint fold detector + `K=all` cross-cut edge removal directly into deterministic single-thread Clean BA lifts 13-collection IMC25 from **`59.41 → 60.30` (`+0.89`, 95% CI `[0.00, +2.34]`, `0/13` regressions)**: `amy_gardens` (`15.67 → 19.89`, `+4.21`), `church` (`53.02 → 60.35`, `+7.33`), all 11 clean collections untouched.
-   - Pairing the fold guard with dataset-level BA-collapse DA3 fallback (`stairs: 1.10 → 10.89`) reaches **`61.05` (`+1.64`, 95% CI `[0.00, +3.57]`, `3/13` improved, `0/13` hurt)**.
+1. **E22 — End-to-End IMC25 Evaluation of GT-Free-at-Inference Fold Repair (`accepted`; superseded by pre-registered E23)**:
+   - *(Audit erratum: originally described with inaccurate no-hyperparameter phrasing; the detector uses 13 documented heuristic constants calibrated in-sample on IMC25 after E17 GT audit with `K=all` cross-cut blacklisting, and `v4.5.0`'s `61.05` collapse branch used a hardcoded `ds == "stairs"` check — fully replaced in `E23` by the pre-registered BA-statistics collapse criterion in `spatial_imc.diagnostics.fold`, scoring `61.16` on IMC25 / `69.90` on ETH3D / `62.80` all-16, honestly `rejected` against `total_n_hurt == 0`.)*
+   - Wiring `E19`'s GT-free-at-inference `L<=4` loop-constraint fold detector + `K=all` cross-cut edge removal into deterministic single-thread Clean BA lifts 13-collection IMC25 from **`59.41 → 60.30` (`+0.89`, exact sign test `p = 0.50`, `0/13` regressions)**: `amy_gardens` (`15.67 → 19.89`, `+4.21`), `church` (`53.02 → 60.35`, `+7.33`), all 11 clean collections untouched.
+   - Historical `v4.5.0` dataset-level fallback (`stairs: 1.10 → 10.89`) was superseded by E23's pre-registered BA-statistics trigger (`61.16` IMC25, `69.90` ETH3D, `62.80` all-16).
 
 2. **E21 — Zero-Shot Validation on 3 Unseen Non-IMC25 ETH3D Collections (`accepted`)**:
    - 10 unseen ETH3D DSLR scenes, 294 EXIF-stripped shuffled photos, laser-scanned millimeter GT poses, and `36` genuine cross-scene OOD distractors (`0%` same-scene leakage), evaluated with exact official IMC25 `metric.py` and **zero retraining/retuning**:

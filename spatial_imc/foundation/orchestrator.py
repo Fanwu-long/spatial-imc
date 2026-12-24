@@ -104,6 +104,8 @@ class SparseFrontendOutput:
     ba_sparse_points_by_model: dict[str, int] = field(default_factory=dict)
     pruned_edge_probs: dict[tuple[str, str], float] = field(default_factory=dict)
     pruner_applied: bool = False
+    fold_guard_summary: dict[str, Any] | None = None
+    collapse_fallback_triggered: bool = False
     warnings: list[str] = field(default_factory=list)
 
 
@@ -240,9 +242,11 @@ def _run_default_sparse_frontend(
                 pruned_work_dir=work_dir / "sparse_clean_ba",
                 drop_pairs=drop_pairs,
             )
+            fold_guard_summary: dict[str, Any] | None = None
+            collapse_triggered = False
             if cfg.enable_fold_guard:
                 try:
-                    from spatial_imc.graph_ml.fold_guard import run_fold_guarded_clean_ba
+                    from spatial_imc.diagnostics.fold import run_fold_guarded_clean_ba
 
                     fg = run_fold_guarded_clean_ba(
                         clean_db_path=work_dir / "sparse_clean_ba" / "database.db",
@@ -252,15 +256,34 @@ def _run_default_sparse_frontend(
                         total_images=len(image_names),
                         num_threads=1,
                     )
+                    collapse_triggered = bool(fg.collapse_fallback_triggered)
+                    fold_guard_summary = {
+                        "checked_models": list(fg.checked_models),
+                        "flagged_models": list(fg.flagged_models),
+                        "fold_detected": fg.fold_detected,
+                        "n_folded_pred": fg.n_folded_pred,
+                        "n_cross_cut_edges_removed": fg.n_cross_cut_edges_removed,
+                        "collapse_fallback_triggered": collapse_triggered,
+                        "ba_collapse_stats": fg.ba_collapse_stats.to_dict(),
+                    }
                     if fg.fold_detected and fg.repaired_models_dir:
                         models_dir = Path(fg.repaired_models_dir)
                         warnings.append(
                             f"Fold guard repaired detected 180-deg fold ({fg.n_folded_pred} views, "
                             f"{fg.n_cross_cut_edges_removed} cross-cut edges blacklisted)."
                         )
+                    if collapse_triggered:
+                        warnings.append(
+                            "GT-free BA collapse criterion triggered "
+                            f"({'; '.join(fg.ba_collapse_stats.trigger_reasons)}); "
+                            "bypassing BA poses for Path B unposed DA3 rescue."
+                        )
                 except Exception as exc:
                     warnings.append(f"Fold guard skipped ({type(exc).__name__}: {exc}).")
-            ba_poses, ba_model_ids, ba_pts, ba_model_pts = extract_ba_poses_with_model_counts(models_dir)
+            if collapse_triggered:
+                ba_poses, ba_model_ids, ba_pts, ba_model_pts = {}, {}, 0, {}
+            else:
+                ba_poses, ba_model_ids, ba_pts, ba_model_pts = extract_ba_poses_with_model_counts(models_dir)
             edge_weights: dict[tuple[str, str], float] = {}
             for e in edge_obs:
                 key = (e.image0, e.image1) if e.image0 < e.image1 else (e.image1, e.image0)
@@ -280,6 +303,8 @@ def _run_default_sparse_frontend(
                 ba_sparse_points_by_model=ba_model_pts,
                 pruned_edge_probs=pruned_weights,
                 pruner_applied=cleaned_before_ba,
+                fold_guard_summary=fold_guard_summary,
+                collapse_fallback_triggered=collapse_triggered,
                 warnings=warnings,
             )
         except Exception as exc:
@@ -643,6 +668,8 @@ def run_end_to_end_routed_hybrid(
         "num_outliers": len(partition.outliers),
         "sim3_fusion_reports": sim3_fusion_reports,
         "fused_ply_path": fused_ply_path,
+        "fold_guard": frontend.fold_guard_summary,
+        "collapse_fallback_triggered": frontend.collapse_fallback_triggered,
         "capture_qa": capture_qa,
         "warnings": frontend.warnings,
     }

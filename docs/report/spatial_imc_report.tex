@@ -38,16 +38,20 @@ per cluster (\NumClusters{} clusters; rule agrees 74/75, \RuleAgreement\%, regre
 scores \MacroNaive{} (7 resource-failure zeros), chunked DA3 (E10) \MacroChunkedDA{}, partitioned DA3 \MacroFM{},
 COLMAP SIFT \MacroSift{}, and unpruned ALIKED+LG BA \MacroBA{}. Given the E09 partition, the 2-backend ceiling is
 60.53 (E12) and verified Sim(3) re-merging (E15, LODO $\tau=0.65, m=80$) lifts partitioned BA from 57.71 to 58.83.
-Addressing bimodal $180^\circ$ rotational folds (\texttt{amy\_gardens}, \texttt{church}), our GT-free-at-inference
-fold guard (\textbf{E19/E22}, 9 heuristic constants calibrated in-sample on IMC25, $K=\text{all}$ cross-cut blacklist;
-shipped in \texttt{spatial\_imc.graph\_ml.fold\_guard}) lifts Clean~BA to \textbf{60.30} ($+0.89$, 2/13 improved, 0 hurt;
-exact two-sided sign test $p=0.50$); adding a GT-free dataset-level collapse trigger ($\rho_{\text{ds}}<0.40$, firing
-only on \texttt{stairs} at 0.333) reaches \textbf{61.05} ($+1.64$, 3/13 improved, $p=0.25$). Evaluated zero-shot on
-three unseen non-IMC25 ETH3D collections (\textbf{E21}, 10 scenes, 294 photos, laser GT poses, 36/36 OOD distractors
-rejected), \textbf{the pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA} (V5 Router 70.46,
-V2 Clean~BA 70.18 vs.\ V0 SIFT 71.48 and V1 Unpruned BA 74.96; pruner over-prunes clean DSLR scenes by $-4.78$), while
-partitioning still lifts DA3 by $+30.33$ ($24.86\to55.19$) and the fold detector catches a genuine $179.99^\circ$
-\texttt{relief}/\texttt{relief\_2} doppelganger fold out-of-sample with zero false positives on clean models.
+Addressing bimodal $180^\circ$ rotational folds (\texttt{amy\_gardens}, \texttt{church}) and dataset-level BA collapse,
+our pre-registered GT-free-at-inference BA-statistics collapse criterion ($\rho_{\text{ds}}<0.40$, $s_{\max}<200$, or
+$\rho_{\text{ds}}<0.50\wedge\text{share}_{\max}<0.15$) and fold guard (\textbf{E23}, committed before execution in
+\texttt{experiments/E23\_gt\_free\_collapse\_and\_fold\_guard.json}; 13 heuristic detector constants calibrated in-sample on
+IMC25, $K=\text{all}$ blacklist; shipped in \texttt{spatial\_imc.diagnostics.fold}, CLI \texttt{--fold-guard}) lifts
+IMC25 Clean~BA to \textbf{60.40} ($+0.99$, 2/0/11, exact sign test $p=0.50$) and with BA-stats collapse rescue
+(\texttt{stairs} only) to \textbf{61.16} ($+1.75$, 3/0/10, $p=0.25$). Evaluated zero-shot on three unseen non-IMC25 ETH3D
+collections (\textbf{E21/E23}, 10 scenes, 294 photos, laser GT poses, 36/36 OOD distractors rejected), \textbf{the
+pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA} (V5 Router 70.46, V2 Clean~BA 70.18 vs.\ V0 SIFT
+71.48 and V1 Unpruned BA 74.96; pruner over-prunes clean DSLR scenes by $-4.78$); partitioning still lifts DA3 by $+30.33$
+($24.86\to55.19$), collapse triggering has 0/3 false positives, and the fold detector catches the $179.99^\circ$
+\texttt{relief}/\texttt{relief\_2} fold zero-shot—yet live $K=\text{all}$ blacklisting drops \texttt{doppelganger\_relief}
+from 64.11 to 63.28 ($-0.83$, ETH3D macro \textbf{69.90}, all-16 macro \textbf{62.80}, $p=0.625$), honestly failing
+E23's pre-registered zero-regression gate (\texttt{decision: rejected}).
 \end{abstract}
 
 \section{Introduction}

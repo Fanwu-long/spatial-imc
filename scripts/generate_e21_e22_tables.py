@@ -73,6 +73,44 @@ def main() -> None:
     p22.write_text("\n".join(lines2) + "\n", encoding="utf-8")
     print("wrote", p22)
 
+    # E23 Pre-Registered 16-Collection (13 IMC25 + 3 ETH3D) BA-Stats Collapse & Fold Guard table
+    e23_path = REPO / "benchmarks/routing_study/e23_collapse_and_fold_guard.json"
+    if e23_path.is_file():
+        e23 = json.loads(e23_path.read_text(encoding="utf-8"))
+        s_imc = e23["summary_imc25_13"]
+        s_eth = e23["summary_eth3d_3"]
+        s_all = e23["summary_all_16"]
+        lines3 = [
+            r"\begin{tabular}{lrrrrrr}",
+            r"\toprule",
+            r"Split / Policy (Pre-Reg.\ E23, $t=1$) & V2 BA & FG BA & FG+Coll. & $\Delta$ V2 & Sign $p$ & W/L/T \\",
+            r"\midrule",
+            f"IMC25 (13 sets, 1{{,}}945 imgs) & {s_imc['macros']['V2_clean_ba']:.2f} & "
+            f"{s_imc['macros']['V2_fold_guarded_clean_ba']:.2f} & "
+            f"\\textbf{{{s_imc['macros']['V5_fold_guarded_collapse_router']:.2f}}} & "
+            f"{s_imc['sign_test_collapse_router_vs_v2']['delta_mean']:+.2f} & "
+            f"{s_imc['sign_test_collapse_router_vs_v2']['exact_sign_test_p_two_sided']:.2f} & "
+            f"{s_imc['sign_test_collapse_router_vs_v2']['n_improved']}/{s_imc['sign_test_collapse_router_vs_v2']['n_hurt']}/{s_imc['sign_test_collapse_router_vs_v2']['n_tied']} \\\\",
+            f"ETH3D OOD (3 sets, 294 imgs) & {s_eth['macros']['V2_clean_ba']:.2f} & "
+            f"{s_eth['macros']['V2_fold_guarded_clean_ba']:.2f} & "
+            f"{s_eth['macros']['V5_fold_guarded_collapse_router']:.2f} & "
+            f"{s_eth['sign_test_collapse_router_vs_v2']['delta_mean']:+.2f} & "
+            f"{s_eth['sign_test_collapse_router_vs_v2']['exact_sign_test_p_two_sided']:.2f} & "
+            f"{s_eth['sign_test_collapse_router_vs_v2']['n_improved']}/{s_eth['sign_test_collapse_router_vs_v2']['n_hurt']}/{s_eth['sign_test_collapse_router_vs_v2']['n_tied']} \\\\",
+            r"\midrule",
+            f"\\textbf{{All 16 Collections (2{{,}}239 imgs)}} & {s_all['macros']['V2_clean_ba']:.2f} & "
+            f"{s_all['macros']['V2_fold_guarded_clean_ba']:.2f} & "
+            f"\\textbf{{{s_all['macros']['V5_fold_guarded_collapse_router']:.2f}}} & "
+            f"{s_all['sign_test_collapse_router_vs_v2']['delta_mean']:+.2f} & "
+            f"{s_all['sign_test_collapse_router_vs_v2']['exact_sign_test_p_two_sided']:.3f} & "
+            f"{s_all['sign_test_collapse_router_vs_v2']['n_improved']}/{s_all['sign_test_collapse_router_vs_v2']['n_hurt']}/{s_all['sign_test_collapse_router_vs_v2']['n_tied']} \\\\",
+            r"\bottomrule",
+            r"\end{tabular}",
+        ]
+        p23 = TBL_DIR / "table_e23_collapse_fold.tex"
+        p23.write_text("\n".join(lines3) + "\n", encoding="utf-8")
+        print("wrote", p23)
+
 
 if __name__ == "__main__":
     main()

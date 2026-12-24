@@ -47,7 +47,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from spatial_imc.graph_ml.fold_guard import (  # noqa: E402
+from spatial_imc.diagnostics.fold import (  # noqa: E402
     DEFAULT_FOLD_CONSTANTS,
     should_fallback_dataset_collapse,
 )

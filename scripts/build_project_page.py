@@ -432,39 +432,60 @@ def _interactive_3dgs_section(ood_gs: dict | None, e08b: dict | None) -> str:
     return f'<section class="wide" id="rendering">{slider_html}{legacy_html}</section>'
 
 
-def _folds_section(e22: dict | None) -> str:
-    e22_tbl = ""
-    if e22:
-        m = e22["macros"]
-        ba_b = e22["paired_bootstrap"]["fold_guarded_ba_vs_v2_clean_ba"]
-        rt_b = e22["paired_bootstrap"]["fold_guarded_collapse_router_vs_v2_clean_ba"]
-        amy = e22["per_dataset"]["amy_gardens"]
-        ch = e22["per_dataset"]["imc2023_theather_imc2024_church"]
-        e22_tbl = (
-            '<div class="col" style="margin-top:34px"><h3>End-to-end IMC25 lift from fold repair (E22, in-sample calibration)</h3>'
-            '<p>Wiring our GT-free-at-inference fold guard (<code>spatial_imc.graph_ml.fold_guard</code>, exposed via '
-            '<code>spatial-imc reconstruct --fold-guard</code>; 9 heuristic detector constants calibrated in-sample after E17 '
-            'GT inspection on these 13 IMC25 sets; <code>K=all</code> cross-cut edge blacklist) lifts Clean BA from '
-            f'<b>{m["V2_clean_ba"]:.2f} to {m["V2_fold_guarded_clean_ba"]:.2f} ({ba_b["delta_mean"]:+.2f})</b> with '
-            f'<b>0/13 regressions</b> (<code>amy_gardens</code> {amy["v2_clean_ba_imc25"]:.2f} &rarr; '
+def _folds_section(e22: dict | None, e23: dict | None = None) -> str:
+    e23_tbl = ""
+    if e23:
+        s_imc = e23["summary_imc25_13"]
+        s_eth = e23["summary_eth3d_3"]
+        s_all = e23["summary_all_16"]
+        st_imc_fg = s_imc["sign_test_fold_guard_vs_v2"]
+        st_imc_c = s_imc["sign_test_collapse_router_vs_v2"]
+        st_eth_c = s_eth["sign_test_collapse_router_vs_v2"]
+        st_all_c = s_all["sign_test_collapse_router_vs_v2"]
+        amy = e23["per_dataset_imc25"]["amy_gardens"]
+        ch = e23["per_dataset_imc25"]["imc2023_theather_imc2024_church"]
+        rel = e23["per_collection_eth3d"]["eth3d_doppelganger_relief"]
+        e23_tbl = (
+            '<div class="col" style="margin-top:34px"><h3>Pre-registered GT-free BA-statistics collapse trigger &amp; fold guard (E23, rejected)</h3>'
+            '<p>Pre-registered in standalone commit <code>9201858</code> prior to execution and migrated into '
+            '<code>spatial_imc.diagnostics.fold</code> (CLI <code>--fold-guard</code>), E23 evaluates our 13-constant '
+            'fold detector (in-sample calibrated on IMC25; zero GT at inference; <code>K=all</code> blacklist) plus a '
+            'strictly BA-statistics collapse trigger (<code>reg_ratio &lt; 0.40</code>, or <code>sparse_pts &lt; 200</code>, '
+            'or <code>reg_ratio &lt; 0.50 &amp; largest_share &lt; 0.15</code>) live across <b>all 16 collections '
+            '(13 IMC25 + 3 unseen ETH3D)</b> using exact two-sided binomial sign tests. On IMC25 (13 sets), live fold '
+            f'repair lifts Clean BA from <b>{s_imc["macros"]["V2_clean_ba"]:.2f} to {s_imc["macros"]["V2_fold_guarded_clean_ba"]:.2f} '
+            f'({st_imc_fg["delta_mean"]:+.2f}</b>; <code>amy_gardens</code> {amy["v2_clean_ba_imc25"]:.2f} &rarr; '
             f'{amy["v2_fold_guarded_imc25"]:.2f}, <code>church</code> {ch["v2_clean_ba_imc25"]:.2f} &rarr; '
-            f'{ch["v2_fold_guarded_imc25"]:.2f}; 11/13 unchanged, exact two-sided sign test <i>p</i>={ba_b["sign_test_p_two_sided"]:.2f}). '
-            'Adding a GT-free dataset-level BA-collapse trigger (<code>dataset_ba_reg_ratio &lt; 0.40</code>, firing only on '
-            '<code>stairs</code> at 0.333 vs. &ge;0.598 on all other 12 sets; zero dataset-name hardcoding) reaches '
-            f'<b>{m["V5_fold_guarded_collapse_router"]:.2f} ({rt_b["delta_mean"]:+.2f}</b>, 3/13 improved, 0/13 hurt, '
-            f'sign test <i>p</i>={rt_b["sign_test_p_two_sided"]:.2f}).</p></div>'
+            f'{ch["v2_fold_guarded_imc25"]:.2f}; sign <i>p</i>={st_imc_fg["exact_sign_test_p_two_sided"]:.2f}), and adding the '
+            f'BA-stats collapse trigger (firing solely on <code>stairs</code>) reaches <b>{s_imc["macros"]["V5_fold_guarded_collapse_router"]:.2f} '
+            f'({st_imc_c["delta_mean"]:+.2f}</b>, 3/0/10, sign <i>p</i>={st_imc_c["exact_sign_test_p_two_sided"]:.2f}). '
+            'On the 3 unseen ETH3D collections, collapse triggering has <b>0/3 false positives</b>, yet live <code>K=all</code> '
+            f'blacklisting shifts <code>eth3d_doppelganger_relief</code> from {rel["v2_clean_ba_imc25"]:.2f} to '
+            f'<b>{rel["v2_fold_guarded_imc25"]:.2f} ({rel["delta_fold_guard_vs_v2"]:+.2f})</b> (ETH3D macro '
+            f'<b>{s_eth["macros"]["V5_fold_guarded_collapse_router"]:.2f}</b>, all-16 macro <b>{s_all["macros"]["V5_fold_guarded_collapse_router"]:.2f}</b>, '
+            f'sign <i>p</i>={st_all_c["exact_sign_test_p_two_sided"]:.3f}) &mdash; failing E23&rsquo;s pre-registered '
+            '<code>total_n_hurt == 0</code> gate (<code>decision: rejected</code>).</p></div>'
             '<div class="tbl-wrap" style="max-width:980px;margin:18px auto 8px"><table>'
-            '<thead><tr><th>Pipeline (13 IMC25 collections, t=1 BA)</th><th>Macro IMC25</th><th>&Delta; vs. Clean BA</th><th>Exact sign p</th><th>Win / Loss / Tie</th><th>GT-free trigger</th></tr></thead>'
+            '<thead><tr><th>Split (Pre-Reg. E23, t=1 BA)</th><th>V2 Clean BA</th><th>FG Clean BA</th><th>FG + BA-Stats Collapse</th><th>&Delta; vs. V2</th><th>Exact sign p</th><th>Win / Loss / Tie</th></tr></thead>'
             '<tbody>'
-            f'<tr><td>V2 Clean BA (E09 baseline)</td><td>{m["V2_clean_ba"]:.2f}</td><td>+0.00</td><td>-</td><td>-</td><td>none</td></tr>'
-            f'<tr><td>V2 + E22 Fold Guard (K=all, in-sample cal.)</td><td class="pos">{m["V2_fold_guarded_clean_ba"]:.2f}</td>'
-            f'<td class="pos">{ba_b["delta_mean"]:+.2f}</td><td>{ba_b["sign_test_p_two_sided"]:.2f}</td>'
-            f'<td>{ba_b["n_improved"]} / {ba_b["n_hurt"]} / {ba_b["n_tied"]}</td><td>fold detector</td></tr>'
-            f'<tr><td>V2 + E22 Fold Guard + Collapse DA3</td><td class="pos">{m["V5_fold_guarded_collapse_router"]:.2f}</td>'
-            f'<td class="pos">{rt_b["delta_mean"]:+.2f}</td><td>{rt_b["sign_test_p_two_sided"]:.2f}</td>'
-            f'<td>{rt_b["n_improved"]} / {rt_b["n_hurt"]} / {rt_b["n_tied"]}</td><td>reg_ratio &lt; 0.40</td></tr>'
+            f'<tr><td>IMC25 (13 sets, 1,945 imgs)</td><td>{s_imc["macros"]["V2_clean_ba"]:.2f}</td>'
+            f'<td class="pos">{s_imc["macros"]["V2_fold_guarded_clean_ba"]:.2f}</td>'
+            f'<td class="pos">{s_imc["macros"]["V5_fold_guarded_collapse_router"]:.2f}</td>'
+            f'<td class="pos">{st_imc_c["delta_mean"]:+.2f}</td><td>{st_imc_c["exact_sign_test_p_two_sided"]:.2f}</td>'
+            f'<td>{st_imc_c["n_improved"]} / {st_imc_c["n_hurt"]} / {st_imc_c["n_tied"]}</td></tr>'
+            f'<tr><td>Unseen ETH3D OOD (3 sets, 294 imgs)</td><td>{s_eth["macros"]["V2_clean_ba"]:.2f}</td>'
+            f'<td>{s_eth["macros"]["V2_fold_guarded_clean_ba"]:.2f}</td>'
+            f'<td>{s_eth["macros"]["V5_fold_guarded_collapse_router"]:.2f}</td>'
+            f'<td>{st_eth_c["delta_mean"]:+.2f}</td><td>{st_eth_c["exact_sign_test_p_two_sided"]:.2f}</td>'
+            f'<td>{st_eth_c["n_improved"]} / {st_eth_c["n_hurt"]} / {st_eth_c["n_tied"]}</td></tr>'
+            f'<tr><td><b>Combined All-16 (2,239 imgs; rejected)</b></td><td>{s_all["macros"]["V2_clean_ba"]:.2f}</td>'
+            f'<td>{s_all["macros"]["V2_fold_guarded_clean_ba"]:.2f}</td>'
+            f'<td><b>{s_all["macros"]["V5_fold_guarded_collapse_router"]:.2f}</b></td>'
+            f'<td>{st_all_c["delta_mean"]:+.2f}</td><td>{st_all_c["exact_sign_test_p_two_sided"]:.3f}</td>'
+            f'<td>{st_all_c["n_improved"]} / {st_all_c["n_hurt"]} / {st_all_c["n_tied"]}</td></tr>'
             '</tbody></table></div>'
         )
+    e22_tbl = e23_tbl
     return (
         '<section class="wide" id="folds"><div class="col"><h2>GT-free rotational fold detection and repair (E19 / E22)</h2>'
         '<p>Two IMC25 collections suffer pure 180&deg; rotational folds inside <code>clean_ba models/0</code> '
@@ -655,6 +676,7 @@ def build(
     e08b: dict | None = None,
     e21: dict | None = None,
     e22: dict | None = None,
+    e23: dict | None = None,
     ood_gs: dict | None = None,
 ) -> str:
     mac = e09["macro_imc25"]
@@ -703,7 +725,7 @@ def build(
 </div>
 
 <section class="col" id="abstract"><h2>Summary</h2>
-<p>On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest base pipeline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts only as a fallback when BA collapses (<code>stairs</code>: 1.10 &rarr; 10.89). Wiring our GT-free-at-inference fold guard (<b>E22</b>, 9 heuristic constants calibrated in-sample on IMC25; shipped in <code>spatial_imc.graph_ml.fold_guard</code>) lifts Clean BA to <b>60.30 (+0.89, 2/13 improved, 0 hurt, sign test <i>p</i>=0.50)</b>, and adding a GT-free dataset-level collapse trigger (<code>reg_ratio &lt; 0.40</code>, firing only on <code>stairs</code> at 0.333) reaches <b>61.05 (+1.64, 3/13 improved, <i>p</i>=0.25)</b>. Given the E09 partition, the 2-backend ceiling is <b>60.53 (+1.12)</b> (E12) and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is <b>60.75</b> (E13). Evaluated zero-shot on three unseen non-IMC25 ETH3D collections (10 scenes, 294 photos, laser GT poses, <b>E21</b>), <b>the pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA</b> (Router 70.46, Clean BA 70.18 vs. SIFT 71.48 and Unpruned BA 74.96), while 36/36 OOD distractors are rejected, partitioning lifts DA3 by +30.33, and E19 catches a genuine 179.99&deg; <code>relief/relief_2</code> fold out-of-sample with 0 FP on clean models.</p></section>
+<p>On {e09['n_datasets']} IMC25 multi-scene collections ({e09['n_images']:,} images), pruned deterministic bundle adjustment (<b>Clean BA, {f2(mac['V2_clean_ba'])}</b> macro IMC25) remains the strongest base pipeline; per-cluster routing (<b>Router, {f2(mac['V5_router'])}</b> vs. Clean BA {f2(mac['V2_clean_ba'])}, paired 95% CI [{clo:+.2f}, {chi:+.2f}]) acts only as a fallback when BA collapses (<code>stairs</code>: 1.10 &rarr; 10.89). Under pre-registered <b>E23</b> (<code>spatial_imc.diagnostics.fold</code>, CLI <code>--fold-guard</code>; BA-statistics collapse trigger + 13 heuristic detector constants calibrated in-sample on IMC25), IMC25 reaches <b>60.40</b> (fold guard, sign <i>p</i>=0.50) and <b>61.16</b> (+BA-stats collapse on <code>stairs</code>, 3/0/10, sign <i>p</i>=0.25), while zero-shot ETH3D shifts 70.18 &rarr; <b>69.90</b> (0/3 collapse FP, <code>doppelganger_relief</code> &minus;0.83) and combined all-16 reaches <b>62.80</b> (sign <i>p</i>=0.625, honestly <code>rejected</code> against pre-registered <code>total_n_hurt == 0</code>). Given the E09 partition, the 2-backend ceiling is <b>60.53 (+1.12)</b> (E12) and the 3-backend ceiling with partitioned GLOMAP 1.2.0 is <b>60.75</b> (E13). Evaluated zero-shot on three unseen non-IMC25 ETH3D collections (10 scenes, 294 photos, laser GT poses, <b>E21</b>), <b>the pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA</b> (Router 70.46, Clean BA 70.18 vs. SIFT 71.48 and Unpruned BA 74.96), while 36/36 OOD distractors are rejected and partitioning lifts DA3 by +30.33.</p></section>
 
 {_cases_gallery_section(e09, e21, e22)}
 
@@ -711,7 +733,7 @@ def build(
 
 {_interactive_3dgs_section(ood_gs, e08b)}
 
-{_folds_section(e22)}
+{_folds_section(e22, e23)}
 
 <section class="wide" id="method"><div class="col"><h2>Dual-candidate routing architecture</h2>
 <p>A verified ALIKED+LightGlue match graph is pruned by a non-negative 5-D logistic model so stronger geometric evidence never lowers an edge score, then checked for 180&deg; rotational folds via <i>L</i>&le;4 cycle residuals. Reliable clusters keep sub-degree deterministic single-thread BA poses and are densified or exported through our radial-undistortion 3DGS bridge; collapsed clusters fall back to feed-forward Depth Anything 3.</p></div>
@@ -790,10 +812,11 @@ def main() -> None:
     e08b = _load("benchmarks/routing_study/e08b_gsplat_showcase.json")
     e21 = _load("benchmarks/routing_study/e21_eth3d_ood.json")
     e22 = _load("benchmarks/routing_study/e22_fold_guarded_imc25.json")
+    e23 = _load("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
     ood_gs = _load("benchmarks/routing_study/e21_ood_3dgs_showcase.json")
     out = DOCS / "index.html"
     out.write_text(
-        build(e09, gs, e10=e10, e12=e12, e13=e13, e08b=e08b, e21=e21, e22=e22, ood_gs=ood_gs),
+        build(e09, gs, e10=e10, e12=e12, e13=e13, e08b=e08b, e21=e21, e22=e22, e23=e23, ood_gs=ood_gs),
         encoding="utf-8",
     )
     print("wrote", out)

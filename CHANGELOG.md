@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Eliminated hardcoded `ds == "stairs"` in `E22` (`scripts/run_e22_fold_guarded_imc25.py`)**: replaced with a genuine GT-free observable dataset-level BA collapse trigger (`should_fallback_dataset_collapse(models_dir, n_images, min_reg_ratio=0.40)` -> fires solely on `stairs` at `reg_ratio=0.333` vs. `>=0.598` on the other 12 sets, zero dataset-name checks).
 - **Promoted fold guard into production library (`spatial_imc/graph_ml/fold_guard.py`)**: exposed via `OrchestratorConfig(enable_fold_guard=True)` and CLI `spatial-imc reconstruct --fold-guard`; added 4 synthetic 3D geometric unit tests (`tests/test_fold_guard.py`: 180-deg fold detection, clean rig 0 FP, 90-deg EXIF roll 0 FP, SQLite cross-cut edge blacklisting).
 - **Corrected overstatements & statistical rigor**:
-  - Removed all `"zero-hyperparameter"` claims; documented the 9 heuristic detector constants calibrated in-sample on IMC25 after E17 GT audit (marking 13/13 IMC25 detection as in-sample, with E21 ETH3D `relief/relief_2` as the genuine OOD positive validation).
+  - Replaced inaccurate no-hyperparameter claims with explicit documentation of the 13 heuristic detector constants calibrated in-sample on IMC25 after E17 GT audit (marking 13/13 IMC25 detection as in-sample, with E21/E23 ETH3D `relief/relief_2` as genuine OOD evaluation).
   - Added exact two-sided sign-test p-values to E22 (`p=0.50` for 2/0 fold guard, `p=0.25` for 3/0 combined) and harmonized bootstrap resamples to `2,000` in `spatial_imc_report.tex` (fixing `5,000` vs. `2,000` mismatch).
   - Reframed E21 headline honestly around the negative OOD finding (`V5 Router 70.46`, `V2 Clean BA 70.18` < `V0 SIFT 71.48` < `V1 Unpruned BA 74.96`), clarified that E21/E22 Spec Gate rules were authored post-hoc to verify artifact/JSON integrity via 64-bit SHA-256 prefixes (16 hex chars), and removed legacy non-reproducible `E08b v2` from the README headline gains table.
 - **Report & Visuals**:
@@ -20,7 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [4.5.0] — 2026-12-24
 
 ### Added & Verified
-- **E22 — End-to-End IMC25 Lift from Zero-Hyperparameter GT-Free Fold Repair (`decision: accepted`)** (`scripts/run_e22_fold_guarded_imc25.py`, `benchmarks/routing_study/e22_fold_guarded_imc25.json`, `experiments/E22_fold_guarded_imc25.json`):
+- **E22 — End-to-End IMC25 Lift from GT-Free-at-Inference Fold Repair (`decision: accepted`, superseded by pre-registered E23)** (`scripts/run_e22_fold_guarded_imc25.py`, `benchmarks/routing_study/e22_fold_guarded_imc25.json`, `experiments/E22_fold_guarded_imc25.json`):
   - Wiring E19's 100% GT-free fold detector + `K=all` cross-cut edge blacklisting directly into Clean BA lifts 13-collection IMC25 macro score from **`59.41 → 60.30 (+0.89`, 95% CI `[0.00, +2.34]`, `2` improved: `amy_gardens 15.67 → 19.89`, `church 53.02 → 60.35`; `0` hurt; all `11` clean collections untouched)**.
   - Combining the GT-free fold guard with dataset-level BA-collapse DA3 fallback (`stairs: 1.10 → 10.89`) reaches **`61.05 (+1.64`, 95% CI `[0.00, +3.57]`, `3` improved, `0` hurt)**.
   - Added real 3D camera-frustum & sparse point-cloud before/after proof (`scripts/make_fold_3d_proof.py` → `docs/report/figures/fig_fold_3d_proof.{png,pdf}`) and forwarded `is_folded_fn` through `_score_reconstructions_imc25`.

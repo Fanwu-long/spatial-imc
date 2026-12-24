@@ -1,8 +1,8 @@
 {
   "id": "E23_gt_free_collapse_and_fold_guard",
   "date": "2026-12-24",
-  "status": "frozen",
-  "decision": "pending",
+  "status": "completed",
+  "decision": "rejected",
   "hypothesis": "Replacing any dataset-name check with a strictly GT-free BA-statistics collapse criterion (dataset_ba_reg_ratio < 0.40 OR largest_model_sparse_pts < 200 OR (dataset_ba_reg_ratio < 0.50 AND largest_model_share < 0.15)) paired with spatial_imc.diagnostics.fold (K=all cross-cut blacklisting) improves IMC25 Clean BA above 60.0 with zero regressions across all 16 collections (13 IMC25 + 3 unseen ETH3D) and zero false collapse triggers on unseen ETH3D.",
   "single_change": "Pre-register frozen GT-free BA-statistics collapse criterion and fold-guard constants prior to migrating detect_pose_fold/repair into spatial_imc/diagnostics/fold.py and running joint 16-collection evaluation (13 IMC25 + 3 ETH3D) with exact two-sided binomial sign tests.",
   "preregistered_collapse_criterion": {
@@ -67,6 +67,46 @@
       "value": 0
     }
   ],
-  "metrics": {},
-  "artifacts": []
+  "artifact_sha256": {
+    "benchmarks/routing_study/e23_collapse_and_fold_guard.json": "643218ca0c734f17"
+  },
+  "metric_sources": {
+    "n_imc25_datasets": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_imc25_13/n_collections",
+    "n_eth3d_datasets": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_eth3d_3/n_collections",
+    "n_total_datasets": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_all_16/n_collections",
+    "imc25_fold_guarded_macro": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_imc25_13/macros/V2_fold_guarded_clean_ba",
+    "imc25_fold_guarded_collapse_macro": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_imc25_13/macros/V5_fold_guarded_collapse_router",
+    "imc25_collapse_delta_vs_v2": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_imc25_13/sign_test_collapse_router_vs_v2/delta_mean",
+    "imc25_sign_test_p_collapse_vs_v2": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_imc25_13/sign_test_collapse_router_vs_v2/exact_sign_test_p_two_sided",
+    "eth3d_fold_guarded_collapse_macro": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_eth3d_3/macros/V5_fold_guarded_collapse_router",
+    "eth3d_collapse_delta_vs_v2": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_eth3d_3/sign_test_collapse_router_vs_v2/delta_mean",
+    "eth3d_collapse_false_triggers": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_eth3d_3/n_collapse_triggered",
+    "all16_fold_guarded_collapse_macro": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_all_16/macros/V5_fold_guarded_collapse_router",
+    "all16_sign_test_p_collapse_vs_v2": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_all_16/sign_test_collapse_router_vs_v2/exact_sign_test_p_two_sided",
+    "total_n_improved": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_all_16/sign_test_collapse_router_vs_v2/n_improved",
+    "total_n_hurt": "benchmarks/routing_study/e23_collapse_and_fold_guard.json#/summary_all_16/sign_test_collapse_router_vs_v2/n_hurt"
+  },
+  "metrics": {
+    "n_imc25_datasets": 13,
+    "n_eth3d_datasets": 3,
+    "n_total_datasets": 16,
+    "imc25_fold_guarded_macro": 60.4023,
+    "imc25_fold_guarded_collapse_macro": 61.1556,
+    "imc25_collapse_delta_vs_v2": 1.7473,
+    "imc25_sign_test_p_collapse_vs_v2": 0.25,
+    "eth3d_fold_guarded_collapse_macro": 69.9046,
+    "eth3d_collapse_delta_vs_v2": -0.2761,
+    "eth3d_collapse_false_triggers": 0,
+    "all16_fold_guarded_collapse_macro": 62.796,
+    "all16_sign_test_p_collapse_vs_v2": 0.625,
+    "total_n_improved": 3,
+    "total_n_hurt": 1
+  },
+  "rejection_reason": "Pre-registered zero-regression gate failed: total_n_hurt=1 (unseen ETH3D eth3d_doppelganger_relief dropped -0.83 from 64.11 to 63.28 because K=all blacklisting lifted clusterness 64.21->77.78 (+13.57) while splitting relief into 4 sub-models reduced mAA 64.00->53.33). All other 5/6 pre-registered gates passed (including 0/3 ETH3D collapse false triggers and IMC25 61.16 > 60.0).",
+  "artifacts": [
+    "spatial_imc/diagnostics/fold.py",
+    "scripts/run_e23_collapse_and_fold_guard.py",
+    "benchmarks/routing_study/e23_collapse_and_fold_guard.json",
+    "tests/test_diagnostics_fold.py"
+  ]
 }
