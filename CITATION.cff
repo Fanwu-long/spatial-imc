@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use Spatial-IMC or its rotational fold diagnostic/repair benchmarks, please cite this repository."
+message: "If you use Spatial-IMC or its diagnostics for rotational pose folds (a recurring failure mode in multi-scene IMC-style pipelines), please cite this repository."
 title: "Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation"
 type: software
 authors:

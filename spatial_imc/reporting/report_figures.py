@@ -860,7 +860,6 @@ def table_macro_main(e09: dict) -> None:
     m09 = e09["macro_imc25"]
     m23_i = e23["summary_imc25_13"]["macros"]
     st23_if = e23["summary_imc25_13"]["sign_test_fold_guard_vs_v2"]
-    st23_ic = e23["summary_imc25_13"]["sign_test_collapse_router_vs_v2"]
     m21 = e21["macro_imc25"]
     m23_e = e23["summary_eth3d_3"]["macros"]
     st23_ef = e23["summary_eth3d_3"]["sign_test_fold_guard_vs_v2"]
@@ -875,14 +874,13 @@ def table_macro_main(e09: dict) -> None:
         r"\toprule",
         r"Benchmark (Sets / Imgs) & Pipeline / Method & Macro IMC25 & $\Delta$ vs.\ Ref. & Ref. & W/L/T & Sign $p$ \\",
         r"\midrule",
-        # --- IMC25 ---
-        rf"\multirow{{7}}{{*}}{{IMC25 (13 / 1{{,}}945)}} & V0 COLMAP SIFT & {m09['V0_colmap_sift']:.2f} & {m09['V0_colmap_sift']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
+        # --- IMC25 (in-sample calibration; no bolding; rejected E23 collapse moved to Appendix A) ---
+        rf"\multirow{{6}}{{*}}{{IMC25 (13 / 1{{,}}945)}} & V0 COLMAP SIFT & {m09['V0_colmap_sift']:.2f} & {m09['V0_colmap_sift']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
         rf" & V1 Unpruned ALIKED+LG BA & {m09['V1_unpruned_ba']:.2f} & {m09['V1_unpruned_ba']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
         rf" & V2 Clean BA (pruned, $t=1$) & {m09['V2_clean_ba']:.2f} & +0.00 & V2 & -- & -- \\",
         rf" & V4 Partition + DA3 / GLOMAP part. & {m09['V4_always_fm']:.2f} / {gl_imc:.2f} & {m09['V4_always_fm']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
         rf" & V5 Per-Cluster Router & {m09['V5_router']:.2f} & {m09['V5_router']-m09['V2_clean_ba']:+.2f} & V2 & -- & -- \\",
-        rf" & V2 + Fold Guard ($K=\mathrm{{all}}$) & {m23_i['V2_fold_guarded_clean_ba']:.2f} & {st23_if['delta_mean']:+.2f} & V2 & {st23_if['n_improved']}/{st23_if['n_hurt']}/{st23_if['n_tied']} & {st23_if['exact_sign_test_p_two_sided']:.2f} \\",
-        rf" & \textbf{{V5 + Fold Guard + Collapse (E23)}} & \textbf{{{m23_i['V5_fold_guarded_collapse_router']:.2f}}} & \textbf{{{st23_ic['delta_mean']:+.2f}}} & V2 & {st23_ic['n_improved']}/{st23_ic['n_hurt']}/{st23_ic['n_tied']} & {st23_ic['exact_sign_test_p_two_sided']:.2f} \\",
+        rf" & V2 + Fold Guard ($K=\mathrm{{all}}$, in-sample) & {m23_i['V2_fold_guarded_clean_ba']:.2f} & {st23_if['delta_mean']:+.2f} & V2 & {st23_if['n_improved']}/{st23_if['n_hurt']}/{st23_if['n_tied']} & {st23_if['exact_sign_test_p_two_sided']:.2f} \\",
         r"\midrule",
         # --- ETH3D OOD E21/E23 ---
         rf"\multirow{{6}}{{*}}{{ETH3D OOD (3 / 294)}} & V0 COLMAP SIFT & {m21['V0_colmap_sift']:.2f} & {m21['V0_colmap_sift']-m21['V2_clean_ba']:+.2f} & V2 & -- & -- \\",

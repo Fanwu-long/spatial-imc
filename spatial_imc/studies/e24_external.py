@@ -183,7 +183,7 @@ def _scene_thresholds_str(poses: list[tuple[np.ndarray, np.ndarray]], is_metric:
     med = float(np.median(dists[iu]))
     if not math.isfinite(med) or med <= 1e-9:
         med = 1.0
-    # Standard IMC25 scale-normalized translation thresholds (0.5%, 1%, 2%, 4%, 10%, 20% of median baseline)
+    # custom relative thresholds (0.5–20% of median baseline)
     ratios = [0.005, 0.01, 0.02, 0.04, 0.1, 0.2]
     return ";".join(f"{med * r:.6f}" for r in ratios)
 

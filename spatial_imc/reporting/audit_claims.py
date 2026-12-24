@@ -133,13 +133,15 @@ def check_claims(root: Path = REPO) -> list[str]:
         for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E15 LODO merge macro", ml))
     if e23 is not None:
+        e23_imc_fg = _fmt2(_ptr(e23, "/summary_imc25_13/macros/V2_fold_guarded_clean_ba"))
         e23_imc = _fmt2(_ptr(e23, "/summary_imc25_13/macros/V5_fold_guarded_collapse_router"))
         e23_eth = _fmt2(_ptr(e23, "/summary_eth3d_3/macros/V5_fold_guarded_collapse_router"))
         e23_all = _fmt2(_ptr(e23, "/summary_all_16/macros/V5_fold_guarded_collapse_router"))
         for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
-            required_by_doc[doc].append(("E23 IMC25 fold+collapse macro", e23_imc))
+            required_by_doc[doc].append(("E23 IMC25 fold-guarded macro", e23_imc_fg))
             required_by_doc[doc].append(("E23 ETH3D fold+collapse macro", e23_eth))
         for doc in ("docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E23 IMC25 fold+collapse macro", e23_imc))
             required_by_doc[doc].append(("E23 All-16 fold+collapse macro", e23_all))
     if e24 is not None:
         required_by_doc["docs/index.html"].extend([
@@ -227,6 +229,9 @@ def check_claims(root: Path = REPO) -> list[str]:
         (r"\bclean arm\b", "deprecated 3DGS arm phrasing (use da3_unposed)"),
         (r"zero-hyperparameter", "inaccurate zero-hyperparameter phrasing (detector uses 13 documented heuristic constants)"),
         (r"CGRSB \(2026 Default\)", "stale v3.7 CGRSB default label in Studio UI"),
+        (r"primary overlooked failure mode", "overstated claim (use 'a recurring failure mode in multi-scene IMC-style pipelines')"),
+        (r"\\bibitem\{xiao2012\}", "wrong author key for CVPR 2012 Seeing Double Without Confusion (use jiang2012)"),
+        (r"Standard IMC25 scoring \(", "misattributes harness ranking to official IMC25 (use 'our evaluation harness')"),
     ]
     doc_regex_files = [
         "README.md",
@@ -250,6 +255,18 @@ def check_claims(root: Path = REPO) -> list[str]:
             if m:
                 ln = txt[: m.start()].count("\n") + 1
                 errors.append(f"{rel}:{ln}: contains banned pattern {m.group(0)!r} ({reason})")
+
+    # 3c. Rejected E23 collapse number (61.16) must not appear in READMEs or paper abstract
+    for rel in ("README.md", "README_zh.md"):
+        p = root / rel
+        if p.is_file() and "61.16" in p.read_text(encoding="utf-8"):
+            errors.append(f"{rel}: contains rejected E23 collapse headline 61.16 (belongs in Appendix/RESULTS only)")
+    rpt_p = root / "docs/report/spatial_imc_report.tex"
+    if rpt_p.is_file():
+        rtxt = rpt_p.read_text(encoding="utf-8")
+        abs_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", rtxt, re.S)
+        if abs_m and ("61.16" in abs_m.group(1) or "EtwThreeImcColl" in abs_m.group(1)):
+            errors.append("docs/report/spatial_imc_report.tex: abstract cites rejected E23 collapse macro 61.16")
 
     # 4. Honesty co-occurrence: Router (58.47) in README/index summary must appear with Clean BA (59.41) & CI
     v5_s = _fmt2(e09["macro_imc25"]["V5_router"])

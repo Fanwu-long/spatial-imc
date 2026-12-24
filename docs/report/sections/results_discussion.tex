@@ -3,7 +3,7 @@ We evaluate across \NumTotalSets{} multi-scene collections (\NumTotalImages{} im
 \begin{itemize}
 \item \textbf{IMC25 Train (E09/E19/E23, \NumDatasets{} sets, \NumImages{} imgs)}: canonical multi-scene collections (22--225 images) with cached ALIKED+LightGlue match graphs; used for in-sample calibration of the 13 fold-detector constants.
 \item \textbf{ETH3D OOD (E21/E23, \EtwOneSets{} sets, \EtwOneImages{} imgs)}: 10 unseen ETH3D DSLR scenes~\cite{eth3d} with laser-scanned millimeter GT poses, \EtwOneOodTot{} cross-scene OOD distractors (0\% leakage, 0 EXIF bytes), evaluated zero-shot without retuning.
-\item \textbf{Pre-Registered External (E24, \EtwFourSets{} sets, \EtwFourImages{} imgs)}: 16 never-used disjoint scenes across Tanks \& Temples~\cite{tnt}, Deep Blending, Mip-NeRF~360~\cite{mipnerf360}, and unused ETH3D laser-GT scenes (\texttt{facade}, \texttt{electro}, \texttt{playground}), with \EtwFourOodTot{} cross-scene distractors (0\% leakage, 0 EXIF bytes). All frozen parameters, 11 baselines (including GLOMAP~1.2.0 and $\pi^3$), and 7 acceptance gates were committed in immutable commit \texttt{73592b5} (\texttt{experiments/E24.json}) prior to execution.
+\item \textbf{Pre-Registered External (E24, \EtwFourSets{} sets, \EtwFourImages{} imgs)}: 16 never-used disjoint scenes across Tanks \& Temples~\cite{tnt}, Deep Blending, Mip-NeRF~360~\cite{mipnerf360} (evaluated against COLMAP pseudo-GT using custom relative translation thresholds of 0.5--20\% of median camera baseline inside the official metric code), and unused ETH3D laser-GT scenes (\texttt{facade}, \texttt{electro}, \texttt{playground}), with \EtwFourOodTot{} cross-scene distractors (0\% leakage, 0 EXIF bytes). All frozen parameters, 11 baselines (including GLOMAP~1.2.0 and $\pi^3$), and 7 acceptance gates were committed in immutable commit \texttt{73592b5} (\texttt{experiments/E24.json}) prior to execution.
 \end{itemize}
 All COLMAP incremental BA runs use a single thread ($t=1$) and fixed seed~42 to eliminate multi-thread non-determinism (Appendix~\ref{app:systems}). Because fold repair alters only a sparse subset of collections, we report macro means, deltas ($\Delta$), win/loss/tie counts, and exact two-sided binomial sign-test $p$-values rather than relying on bootstrap intervals over mostly-zero deltas.
 
@@ -18,7 +18,7 @@ Table~\ref{tab:macro_main} summarizes macro IMC25 performance and deltas across 
 \end{table*}
 
 \paragraph{IMC25 (in-sample detector calibration).}
-Unpruned ALIKED+LG BA (V1) scores \MacroBA{} and monotone-pruned Clean~BA (V2) reaches \MacroCleanBA{}. Enabling the GT-free fold guard ($K=\mathrm{all}$) lifts V2 to \EtwThreeImcFg{} (\EtwThreeImcFgDelta{}, 2/0/11, sign-test $p=\EtwThreeImcFgP{}$), improving both folded collections (\texttt{amy\_gardens}: \AmyImcBefore{}$\to$\AmyImcAfter{}; \texttt{church}: \ChurchImcBefore{}$\to$\ChurchImcAfter{}). Adding the frozen BA-statistics collapse trigger—which fires exclusively on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$)—raises the 13-set macro to \EtwThreeImcColl{} (\EtwThreeImcCollDelta{} vs.\ V2, 3/0/10, $p=\EtwThreeImcCollP{}$).
+Unpruned ALIKED+LG BA (V1) scores \MacroBA{} and monotone-pruned Clean~BA (V2) reaches \MacroCleanBA{}. Enabling the GT-free fold guard ($K=\mathrm{all}$) lifts V2 in-sample to \EtwThreeImcFg{} (\EtwThreeImcFgDelta{}, 2/0/11, sign-test $p=\EtwThreeImcFgP{}$), improving both folded collections (\texttt{amy\_gardens}: \AmyImcBefore{}$\to$\AmyImcAfter{}; \texttt{church}: \ChurchImcBefore{}$\to$\ChurchImcAfter{}). The E23 collapse-fallback variant (pre-registered and rejected on the combined 16-set gate) is reported in Appendix~\ref{app:per_collection}.
 
 \paragraph{Unseen ETH3D OOD (E21/E23).}
 Zero-shot on clean DSLR captures, \textbf{V5 Router (\EtwOneRouter{}) trails V0 COLMAP SIFT (\EtwOneSift{}) and V1 Unpruned BA (\EtwOneUnpr{})}, and V2 Clean~BA (\EtwOneClean{}) drops \EtwOnePrunerDelta{} relative to V1 because the IMC25-trained 5-D pruner over-prunes clean DSLR matches while learned features alias adjacent concrete facades on \texttt{courtyard}. Match-graph partitioning still rejects \EtwOneOodRej{}/\EtwOneOodTot{} OOD distractors and lifts DA3 by \EtwOnePartDADelta{} (\EtwOneNaiveDA{}$\to$\EtwOnePartDA{}, 3/3 sets).
@@ -38,7 +38,7 @@ Table~\ref{tab:fold_summary} and Figure~\ref{fig:fold_audit} aggregate fold-dete
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.80\textwidth]{fig_fold_audit}
+\includegraphics[width=0.74\textwidth]{fig_fold_audit}
 \caption{IMC25 GT-free fold detection and repair (E19). (a) 13-dataset decision plane: \texttt{amy\_gardens} (max loop \AmyMaxLoop{}$^\circ$, $\Delta_{\mathrm{ang}}=\AmyAngGap{}^\circ$) and \texttt{church} (\ChurchMaxLoop{}$^\circ$, $\Delta_{\mathrm{ang}}=\ChurchAngGap{}^\circ$) separate in the upper-right quadrant with 0/11 dataset-level false positives. (b) Post-repair \texttt{n\_bad} counts relative to the $\le2$ diagnostic threshold.}
 \label{fig:fold_audit}
 \end{figure*}

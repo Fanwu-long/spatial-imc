@@ -1,6 +1,6 @@
 \documentclass[10pt,twocolumn,letterpaper]{article}
 \usepackage{times}
-\usepackage[letterpaper,textwidth=6.9in,textheight=9.05in,columnsep=0.30in,top=0.88in]{geometry}
+\usepackage[letterpaper,textwidth=6.9in,textheight=9.2in,columnsep=0.28in,top=0.82in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
@@ -24,10 +24,10 @@
 \renewcommand\thesubsection{\arabic{section}.\arabic{subsection}.}
 \makeatother
 
-\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
-\setlength{\floatsep}{5pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{5pt plus 1pt minus 1pt}
 \setlist{nosep,leftmargin=1.15em}
 \captionsetup{font=small,labelfont=bf,skip=3pt}
 \graphicspath{{figures/}}
@@ -43,16 +43,16 @@
 \thispagestyle{empty}
 
 \begin{abstract}
-Incremental Structure-from-Motion (SfM) on unordered multi-scene photo collections suffers from a structural failure mode that edge-level matching filters fail to remove: \emph{bimodal rotational pose folds}, where repetitive or symmetric architecture welds two internally rigid camera halves at roughly opposite orientations, compounded by \emph{largest-sub-model-first selection}, which assigns overlapping cameras to the folded component over smaller consistent sub-models.
-We present an inference-time ground-truth-free diagnostic and repair pipeline that detects folded sub-models using short-cycle rotation loop residuals, bundle-adjustment-versus-essential-matrix angular disagreement, and error-weighted normalized spectral cuts, paired with cross-cut edge removal and a bundle-adjustment-statistics collapse criterion.
-Across \NumDatasets{} Image Matching Challenge collections and \NumExternalSets{} unseen external collections spanning four public benchmarks, the detector identifies all folded sub-models with zero dataset-level false positives, lifting pruned bundle adjustment from \MacroCleanBA{} to \EtwThreeImcFg{} (and \EtwThreeImcColl{} with collapse fallback).
-On unseen benchmarks, however, pre-registered acceptance gates fail because cross-cut edge removal can fragment a folded component and in-sample edge pruning over-prunes clean captures, delineating the scope of transfer.
+Incremental Structure-from-Motion (SfM) on unordered multi-scene photo collections exhibits a recurring failure mode in multi-scene IMC-style pipelines that edge-level matching filters do not eliminate: \emph{bimodal rotational pose folds}, where repetitive or symmetric architecture welds two internally rigid camera halves at roughly opposite orientations, compounded by \emph{largest-sub-model-first selection} in multi-model scoring harnesses, which assigns overlapping cameras to the folded component over smaller consistent sub-models.
+We present an inference-time ground-truth-free diagnostic and repair pipeline that detects folded sub-models using short-cycle rotation loop residuals, bundle-adjustment-versus-essential-matrix angular disagreement, and error-weighted normalized spectral cuts, paired with cross-cut edge removal.
+Across \NumTotalSets{} collections spanning IMC25 (\NumDatasets{} sets, 2/13 in-sample fold positives), unseen ETH3D (1/3 fold positive), and pre-registered External E24 (0/5 fold positives)---3/21 collections overall (prevalence 14.3\%, Clopper--Pearson 95\% CI [3.0\%, 36.3\%])---the detector flags all 3/3 folded sub-models (recall 100\%, Clopper--Pearson 95\% CI [29.2\%, 100.0\%]; out-of-sample 1/1, [2.5\%, 100.0\%]) with 0/18 dataset-level false positives (95\% CI [0.0\%, 18.5\%]), lifting IMC25 pruned BA in-sample from \MacroCleanBA{} to \EtwThreeImcFg{} ($p=\EtwThreeImcFgP{}$).
+On unseen benchmarks, however, pre-registered acceptance gates fail because cross-cut edge removal fragments the single out-of-sample fold (\texttt{relief}, \ReliefImcDelta{}) and in-sample edge pruning over-prunes clean captures, delineating the scope of transfer.
 \end{abstract}
 
 \section{Introduction}
-Incremental Structure-from-Motion (SfM)~\cite{colmap} paired with learned keypoints and matchers~\cite{aliked,lightglue} recovers sub-degree camera poses on well-textured scenes, yet unordered multi-scene photo collections expose a structural failure mode that pairwise match filtering does not eliminate. When symmetric facades or repetitive structures induce locally consistent false epipolar geometry~\cite{xiao2012}, incremental bundle adjustment (BA) welds two internally coherent subsets of cameras at an erroneous relative rotation near $180^\circ$ (\emph{rotational pose fold}). Standard COLMAP multi-model scoring compounds this error through \emph{largest-sub-model-first selection}: because a folded sub-model merges views from both halves, it outranks smaller consistent sub-models on registered image count and claims every overlapping camera.
+Incremental Structure-from-Motion (SfM)~\cite{colmap} paired with learned keypoints and matchers~\cite{aliked,lightglue} recovers sub-degree camera poses on well-textured scenes, yet unordered multi-scene photo collections expose a recurring failure mode in multi-scene IMC-style pipelines that pairwise match filtering does not eliminate. When symmetric facades or repetitive structures induce locally consistent false epipolar geometry~\cite{jiang2012}, incremental bundle adjustment (BA) welds two internally coherent subsets of cameras at an erroneous relative rotation near $180^\circ$ (\emph{rotational pose fold}). Largest-sub-model-first multi-model selection compounds this error: because a folded sub-model merges views from both halves, it outranks smaller consistent sub-models on registered image count and claims every overlapping camera.
 
-We isolate bimodal rotational pose folding coupled with largest-sub-model-first selection as a primary overlooked failure mode in multi-scene SfM, and contribute an inference-time ground-truth-free loop-residual and error-weighted normalized-cut detector with cross-cut repair, evaluated across \NumDatasets{} IMC25 collections and \NumExternalSets{} unseen external collections spanning four public benchmarks.
+We study bimodal rotational pose folding coupled with largest-sub-model-first selection as a recurring failure mode in multi-scene IMC-style pipelines, and contribute an inference-time ground-truth-free loop-residual and error-weighted normalized-cut detector with cross-cut repair, evaluated across \NumDatasets{} IMC25 collections and \NumExternalSets{} unseen external collections spanning four public benchmarks.
 
 In the remainder of this paper, Section~2 situates rotational fold detection relative to classical loop-closure disambiguation and hybrid SfM systems; Section~3 diagnoses rotational folds and sub-model selection bias on IMC25; Section~4 specifies the detector, all 17 constants, repair procedures, and the BA-statistics collapse trigger; Section~5 reports macro-level results on IMC25 and two unseen external suites (ETH3D and a pre-registered 5-collection benchmark); Section~6 details calibration and sample-size limitations; and Section~7 concludes. Per-collection tables, per-cluster routing, downstream 3DGS ablations, and systems engineering details are placed in Appendices~A--D.
 
@@ -61,7 +61,30 @@ In the remainder of this paper, Section~2 situates rotational fold detection rel
 COLMAP~\cite{colmap} remains the reference incremental SfM pipeline, whereas global SfM systems such as GLOMAP~\cite{glomap} solve camera poses jointly for speed. Both rely on a clean view graph and typically select or merge sub-models by registered image count. Learned local features~\cite{aliked,lightglue} and visual retrieval~\cite{dinov2} raise recall on wide-baseline collections but increase exposure to repetitive visual aliases.
 
 \paragraph{Visual disambiguation and loop constraints.}
-Pairwise visual disambiguation methods~\cite{doppelgangers,doppelgangerspp} classify false symmetric edges before mapping, yet self-consistent epipolar geometry across repetitive facades can still bypass edge-level filters~\cite{xiao2012}. Zach et al.~\cite{zach2010} showed that chaining relative rotations along short cycles exposes inconsistent edges because valid cycles compose to the identity rotation. Our detector combines $L\le4$ rotation loop residuals with BA-versus-essential-matrix disagreement and spectral normalized cuts directly on reconstructed BA sub-models, targeting folded components after incremental mapping rather than relying solely on pre-BA pairwise pruning.
+Duplicate-structure ambiguity in SfM has a long literature spanning cycle consistency, graph-topological context, and post-reconstruction splitting. Zach et al.~\cite{zach2010} inferred inconsistent two-view relations by chaining relative rotations around short cycles that must compose to identity; Roberts et al.~\cite{roberts2011} used expectation-maximization over timestamp/visibility cues and missing correspondences; Jiang et al.~\cite{jiang2012} minimized missing-correspondence costs to resolve self-consistent false epipolar geometry; Wilson and Snavely~\cite{wilson2013} pruned ambiguous tracks via local visibility-graph clustering; Heinly et al.~\cite{heinly2014} detected and split duplicate structures post-reconstruction using conflicting 3D observations; and Yan et al.~\cite{yan2017} disambiguated repetitive matches via geodesic path consistency. More recently, learned pairwise classifiers~\cite{doppelgangers,doppelgangerspp} filter symmetric edges before mapping. Table~\ref{tab:related_work} positions our detector relative to these methods: we combine $L\le4$ loop residuals with BA-versus-essential-matrix disagreement and spectral normalized cuts directly on multi-scene BA sub-models.
+
+\begin{table}[t]
+\centering\scriptsize
+\renewcommand{\arraystretch}{0.88}\setlength{\tabcolsep}{2.6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Method & GT? & Multi-Scene & Repair / Action & Open-Source \\
+\midrule
+Zach et al.\ (CVPR 2010)~\cite{zach2010} & No & No & Pre-BA cycle edge removal & Yes (ETH-V3D) \\
+Roberts et al.\ (CVPR 2011)~\cite{roberts2011} & No & No & EM duplicate-edge filter & No (data only) \\
+Jiang et al.\ (CVPR 2012)~\cite{jiang2012} & No & No & Min-missing-corr.\ pruning & No \\
+Wilson \& Snavely (ICCV 2013)~\cite{wilson2013} & No & No & Local vis.-graph pruning & Yes (\texttt{sfm-disambig}) \\
+Heinly et al.\ (ECCV 2014)~\cite{heinly2014} & No & No & Post-SfM conflict split & Yes (MATLAB/COLMAP) \\
+Yan et al.\ (CVPR 2017)~\cite{yan2017} & No & No & Geodesic-context filter & Yes (\texttt{SfM\_Disambig.}) \\
+Doppelgangers++ (CVPR 2025)~\cite{doppelgangerspp} & Train & No & 3D-aware pairwise filter & Yes \\
+GLUEMAP (CVPR 2026)~\cite{gluemap} & No & No & Pre-filter + star-graph BA & Yes (\texttt{colmap/gluemap}) \\
+\textbf{Spatial-IMC (ours)} & \textbf{No$^\dagger$} & \textbf{Yes} & \textbf{Post-BA fold + cross-cut} & \textbf{Yes (MIT)} \\
+\bottomrule
+\end{tabular}}
+\caption{SfM visual disambiguation and hybrid pipelines across GT use, multi-scene clustering, repair action, and open-source code. $^\dagger$Zero GT at inference; 13 constants calibrated on IMC25 train.}
+\label{tab:related_work}
+\end{table}
 
 \paragraph{Feed-forward and hybrid reconstruction.}
 Feed-forward geometry models~\cite{dust3r,vggt,da3,pi3} regress camera poses and dense structure in a single pass, but degrade on unordered multi-scene mixtures. GLUEMAP~\cite{gluemap} bridges classical SfM and feed-forward priors ($\pi^3$ backend, Doppelgangers++ filtering, local star graphs, and augmented BA) and observes that feed-forward models degrade with view-graph radius. Unlike GLUEMAP, which avoids ambiguity via pre-filtering on single-scene benchmarks, we focus on multi-scene IMC25 evaluation (\texttt{mAA} + clusterness) and explicit post-BA fold detection and sub-model selection diagnosis.
@@ -79,11 +102,11 @@ In both cases, $\det(R_{\text{pred}}^\top R_{\text{gt}})=+1$ for every camera in
 Unpruned ALIKED+LightGlue BA folds on the same two collections (\texttt{church}: 21/49 folded; \texttt{amy\_gardens}: 29/61 folded). Even when the 5-D monotone pruner drops 54\% of verified edges on \texttt{amy\_gardens} (394/726), the remaining self-consistent symmetric edges still fold \texttt{models/0}.
 
 \paragraph{Largest-sub-model-first selection bias.}
-Standard IMC25 scoring (\texttt{cluster\_benchmark.py}) ranks COLMAP sub-models by \texttt{(-num\_reg\_images, -num\_points3D)} and assigns each image to the highest-ranked sub-model containing it. On \texttt{amy\_gardens}, clean \texttt{model 1} (33 views, 93.9\% pairs $<10^\circ$) overlaps 20 views of folded \texttt{model 0} (42 views, 49.2\% $<10^\circ$), so largest-first selection hands all 20 overlapping cameras to the folded model. On \texttt{church}, \texttt{models/1} and \texttt{models/2} (21 views each) overlap 20/21 views of folded \texttt{model 0} and contribute only one view apiece. Figure~\ref{fig:fold_3d} visualizes the folded and repaired 3D frustum rings.
+Our evaluation harness (\texttt{cluster\_benchmark.py}) ranks COLMAP sub-models by \texttt{(-num\_reg\_images, -num\_points3D)} and assigns each image to the highest-ranked sub-model containing it. On \texttt{amy\_gardens}, clean \texttt{model 1} (33 views, 93.9\% pairs $<10^\circ$) overlaps 20 views of folded \texttt{model 0} (42 views, 49.2\% $<10^\circ$), so largest-first selection hands all 20 overlapping cameras to the folded model. On \texttt{church}, \texttt{models/1} and \texttt{models/2} (21 views each) overlap 20/21 views of folded \texttt{model 0} and contribute only one view apiece. Figure~\ref{fig:fold_3d} visualizes the folded and repaired 3D frustum rings.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.84\textwidth]{fig_fold_3d_proof}
+\includegraphics[width=0.76\textwidth]{fig_fold_3d_proof}
 \caption{Reconstructed \texttt{pycolmap} camera frustums and sparse points on \texttt{amy\_gardens} and \texttt{church}. Left: folded \texttt{models/0} where two internally rigid halves (blue, red) meet at $\approx 180^\circ$. Right: repaired sub-models after GT-free cross-cut removal.}
 \label{fig:fold_3d}
 \end{figure*}
@@ -94,7 +117,7 @@ Figure~\ref{fig:fold_method} outlines the inference-time GT-free diagnostic and 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{fig_fold_method}
+\includegraphics[width=0.94\textwidth]{fig_fold_method}
 \caption{GT-free rotational fold detection, error-weighted normalized cut, sub-model repair, and BA-statistics collapse trigger. All 17 constants are listed in Table~\ref{tab:constants}.}
 \label{fig:fold_method}
 \end{figure*}
@@ -166,9 +189,9 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 \label{sec:conclusion}
 \input{sections/conclusion.tex}
 
-{\footnotesize
+{\scriptsize
 \begin{thebibliography}{99}
-\setlength{\itemsep}{0.6pt}
+\setlength{\itemsep}{0.2pt}
 \setlength{\parskip}{0pt}
 \bibitem{colmap} J.~L. Sch\"onberger and J.-M. Frahm. Structure-from-Motion Revisited. \emph{CVPR}, 2016.
 \bibitem{glomap} L.~Pan, D.~Bar\'ath, M.~Pollefeys, and J.~L. Sch\"onberger. Global Structure-from-Motion Revisited. \emph{ECCV}, 2024.
@@ -182,8 +205,12 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 \bibitem{doppelgangers} R.~Cai et al. Doppelgangers: Learning to Disambiguate Images of Similar Structures. \emph{ICCV}, 2023.
 \bibitem{doppelgangerspp} Y.~Xiangli, R.~Cai, H.~Chen, J.~Byrne, and N.~Snavely. Doppelgangers++: Improved Visual Disambiguation with Geometric 3D Features. \emph{CVPR}, 2025.
 \bibitem{zach2010} C.~Zach, M.~Klopschitz, and M.~Pollefeys. Disambiguating Visual Relations Using Loop Constraints. \emph{CVPR}, 2010.
-\bibitem{xiao2012} J.~Xiao, J.~Chen, D.~Y. Yeung, and L.~Quan. Seeing Double Without Confusion. \emph{CVPR}, 2012.
-\bibitem{gluemap} L.~Pan, J.~L. Sch\"onberger, and M.~Pollefeys. GLUEMAP: Bridging Classical and Feed-Forward 3D Reconstruction. \emph{CVPR}, 2026.
+\bibitem{roberts2011} R.~Roberts, S.~N. Sinha, R.~Szeliski, and D.~Steedly. Structure from Motion for Scenes with Large Duplicate Structures. \emph{CVPR}, 2011.
+\bibitem{jiang2012} N.~Jiang, P.~Tan, and L.-F. Cheong. Seeing Double Without Confusion: Structure-from-Motion in Highly Ambiguous Scenes. \emph{CVPR}, 2012.
+\bibitem{wilson2013} K.~Wilson and N.~Snavely. Network Principles for SfM: Disambiguating Repeated Structures with Local Context. \emph{ICCV}, 2013.
+\bibitem{heinly2014} J.~Heinly, E.~Dunn, and J.-M. Frahm. Correcting for Duplicate Scene Structure in Sparse 3D Reconstruction. \emph{ECCV}, 2014.
+\bibitem{yan2017} Q.~Yan, L.~Yang, L.~Zhang, and C.~Xiao. Distinguishing the Indistinguishable: Exploring Structural Ambiguities via Geodesic Context. \emph{CVPR}, 2017.
+\bibitem{gluemap} L.~Pan, J.~L. Sch\"onberger, and M.~Pollefeys. Global Structure-from-Motion Meets Feedforward Reconstruction (GLUEMAP). \emph{CVPR}, 2026 (arXiv:2605.26103).
 \bibitem{imc25} Image Matching Challenge 2025. Official competition evaluation code, 2025.
 \bibitem{eth3d} T.~Sch\"ops et al. A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos. \emph{CVPR}, 2017.
 \bibitem{tnt} A.~Knapitsch, J.~Park, Q.-Y. Zhou, and V.~Koltun. Tanks and Temples: Benchmarking Large-Scale Scene Reconstruction. \emph{SIGGRAPH}, 2017.
@@ -200,7 +227,7 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 
 \section{Per-Collection Breakdown Tables}
 \label{app:per_collection}
-Tables~\ref{tab:app_imc25}--\ref{tab:app_e24} report the per-collection scores summarized in Tables~\ref{tab:macro_main} and~\ref{tab:fold_summary}.
+Tables~\ref{tab:app_imc25}--\ref{tab:app_e24} report the per-collection scores summarized in Tables~\ref{tab:macro_main} and~\ref{tab:fold_summary}. For completeness, adding the E23 BA-statistics collapse trigger on top of fold-guarded BA (evaluated under pre-registered E23 and \textbf{rejected} because \texttt{relief} regressed by \ReliefImcDelta{}) reaches \EtwThreeImcColl{} (\EtwThreeImcCollDelta{}, 3/0/10, sign-test $p=\EtwThreeImcCollP{}$) in-sample on IMC25 by falling back on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$), \EtwThreeEthFg{} on ETH3D OOD, and \EtwThreeAllColl{} across all 16 collections ($p=\EtwThreeAllCollP{}$).
 
 \begin{table*}[t]
 \centering\scriptsize
