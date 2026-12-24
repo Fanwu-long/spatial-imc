@@ -1,9 +1,9 @@
-\begin{tabular}{lrrrr}
+\begin{tabular}{lrrrrr}
 \toprule
-Pipeline (13 IMC25 sets, $t=1$) & Macro & $\Delta$ vs.\ V2 & 95\% CI & W/L/T \\
+Pipeline (13 IMC25 sets, $t=1$) & Macro & $\Delta$ V2 & Sign $p$ & W/L/T & Trigger \\
 \midrule
-V2 Clean BA (E09 baseline) & 59.41 & $+0.00$ & -- & -- \\
-V2 + E22 GT-free Fold Guard ($K$=all) & \textbf{60.30} & \textbf{+0.89} & [+0.00, +2.34] & 2/0/11 \\
-V2 + E22 Guard + Collapse DA3 & \textbf{61.05} & \textbf{+1.64} & [+0.00, +3.57] & 3/0/10 \\
+V2 Clean BA (E09 baseline) & 59.41 & $+0.00$ & -- & -- & none \\
+V2 + E22 Fold Guard ($K$=all, in-sample cal.) & \textbf{60.30} & \textbf{+0.89} & 0.50 & 2/0/11 & fold flag \\
+V2 + E22 Guard + Collapse DA3 & \textbf{61.05} & \textbf{+1.64} & 0.25 & 3/0/10 & $\rho_{\text{ds}}<0.40$ \\
 \bottomrule
 \end{tabular}

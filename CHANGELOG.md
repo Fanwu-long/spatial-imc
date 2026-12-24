@@ -3,6 +3,20 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.6.0] — 2026-12-24
+
+### Fixed (Full External Audit Closure — §2.1 through §2.12)
+- **Eliminated hardcoded `ds == "stairs"` in `E22` (`scripts/run_e22_fold_guarded_imc25.py`)**: replaced with a genuine GT-free observable dataset-level BA collapse trigger (`should_fallback_dataset_collapse(models_dir, n_images, min_reg_ratio=0.40)` -> fires solely on `stairs` at `reg_ratio=0.333` vs. `>=0.598` on the other 12 sets, zero dataset-name checks).
+- **Promoted fold guard into production library (`spatial_imc/graph_ml/fold_guard.py`)**: exposed via `OrchestratorConfig(enable_fold_guard=True)` and CLI `spatial-imc reconstruct --fold-guard`; added 4 synthetic 3D geometric unit tests (`tests/test_fold_guard.py`: 180-deg fold detection, clean rig 0 FP, 90-deg EXIF roll 0 FP, SQLite cross-cut edge blacklisting).
+- **Corrected overstatements & statistical rigor**:
+  - Removed all `"zero-hyperparameter"` claims; documented the 9 heuristic detector constants calibrated in-sample on IMC25 after E17 GT audit (marking 13/13 IMC25 detection as in-sample, with E21 ETH3D `relief/relief_2` as the genuine OOD positive validation).
+  - Added exact two-sided sign-test p-values to E22 (`p=0.50` for 2/0 fold guard, `p=0.25` for 3/0 combined) and harmonized bootstrap resamples to `2,000` in `spatial_imc_report.tex` (fixing `5,000` vs. `2,000` mismatch).
+  - Reframed E21 headline honestly around the negative OOD finding (`V5 Router 70.46`, `V2 Clean BA 70.18` < `V0 SIFT 71.48` < `V1 Unpruned BA 74.96`), clarified that E21/E22 Spec Gate rules were authored post-hoc to verify artifact/JSON integrity via 64-bit SHA-256 prefixes (16 hex chars), and removed legacy non-reproducible `E08b v2` from the README headline gains table.
+- **Report & Visuals**:
+  - Rewrote technical report Abstract to cover E21 & E22 accurately (`v4.6.0`, 10-page PDF); fixed README stale `"6-page PDF"` and `"v4.0.0"` headings.
+  - Replaced AI-generated hero banner with 100% real pipeline outputs (`docs/assets/fig_real_hero_v46.png` via `scripts/make_real_hero.py`); explicitly labeled conceptual Nano Banana diagrams in `#method` and `#folds` as AI schematics (not reconstructed geometry).
+  - Fixed `fig_main_results.png`: bold cobalt emphasis on `V2 Clean BA` (actual best E09 base), clear `OOM`/`MEM` markers on `V3 Naive DA3`, and non-overlapping x-axis labels.
+
 ## [4.5.0] — 2026-12-24
 
 ### Added & Verified

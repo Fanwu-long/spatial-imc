@@ -79,6 +79,7 @@ def _run_reconstruct(args: argparse.Namespace) -> int:
         edge_threshold=args.edge_threshold,
         use_cgrsb=bool(args.use_cgrsb),
         enable_sparse_ba=not bool(args.no_ba),
+        enable_fold_guard=bool(args.fold_guard),
         binary_ply=not bool(args.ascii_ply),
         sampling_method=args.sampling,
         export_3dgs=not bool(args.no_3dgs),
@@ -158,6 +159,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_recon.add_argument("--use-cgrsb", action="store_true", default=True, help="Enable CGRSB spectral bisection")
     p_recon.add_argument("--no-cgrsb", dest="use_cgrsb", action="store_false", help="Disable CGRSB")
     p_recon.add_argument("--no-ba", action="store_true", help="Skip sparse ALIKED+BA frontend (retrieval+DA3 only)")
+    p_recon.add_argument(
+        "--fold-guard",
+        action="store_true",
+        default=False,
+        help="Run GT-free 180-deg rotational fold detector on Clean BA and blacklist cross-cut edges if flagged",
+    )
     p_recon.add_argument("--ascii-ply", action="store_true", help="Write ASCII PLY instead of compact Binary PLY + normals")
     p_recon.add_argument("--sampling", choices=("voxel", "random"), default="voxel", help="Point cloud downsampling mode")
     p_recon.add_argument("--no-3dgs", action="store_true", help="Skip Nerfstudio transforms.json & COLMAP text export")

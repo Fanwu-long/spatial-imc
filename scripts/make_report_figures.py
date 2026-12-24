@@ -142,19 +142,67 @@ def ordered_datasets(e09: dict) -> list[str]:
 def fig_main(e09: dict) -> None:
     per = e09["per_dataset"]
     dss = ordered_datasets(e09)
+    # Emphasize Clean BA (actual best E09 base method); keep Router muted and Oracle subtle
     keys = ["V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_always_fm", "V5_router", "V6_oracle"]
+    colors = {
+        "V1_unpruned_ba": "#94a3b8",
+        "V2_clean_ba": "#1d4ed8",      # strongest E09 baseline -> bold cobalt
+        "V3_naive_da3": "#fca5a5",
+        "V4_always_fm": "#f59e0b",
+        "V5_router": "#059669",        # secondary fallback -> muted emerald
+        "V6_oracle": "#cbd5e1",        # upper bound -> light neutral
+    }
+    labels = {
+        "V1_unpruned_ba": "V1 Unpruned BA",
+        "V2_clean_ba": "V2 Clean BA (best E09 base)",
+        "V3_naive_da3": "V3 Naive DA3 (OOM* at N>128)",
+        "V4_always_fm": "V4 Partition + DA3",
+        "V5_router": "V5 Router (collapse fallback)",
+        "V6_oracle": "V6 Oracle (upper bound)",
+    }
     x = np.arange(len(dss))
-    w = 0.135
-    fig, ax = plt.subplots(figsize=(10.5, 3.4))
+    w = 0.132
+    fig, ax = plt.subplots(figsize=(12.2, 4.1))
     for i, k in enumerate(keys):
         vals = [per[d]["variants"][k]["imc25"] or 0.0 for d in dss]
-        ax.bar(x + (i - 2.5) * w, vals, w, color=PALETTE[k], label=LABELS[k], edgecolor="white", linewidth=0.4)
+        bars = ax.bar(
+            x + (i - 2.5) * w,
+            vals,
+            w,
+            color=colors[k],
+            label=labels[k],
+            edgecolor="#1e293b" if k == "V2_clean_ba" else "white",
+            linewidth=0.7 if k == "V2_clean_ba" else 0.4,
+            hatch="///" if k == "V6_oracle" else None,
+        )
+        if k == "V3_naive_da3":
+            for di, (d, b) in enumerate(zip(dss, bars)):
+                err = per[d]["variants"][k].get("error") or ""
+                if err.startswith("skipped") or "OOM" in err or "MemoryError" in err:
+                    tag = "OOM" if err.startswith("skipped") or "OOM" in err else "MEM"
+                    ax.text(
+                        b.get_x() + b.get_width() / 2.0,
+                        1.8,
+                        tag,
+                        ha="center",
+                        va="bottom",
+                        fontsize=5.6,
+                        color="#b91c1c",
+                        rotation=90,
+                        fontweight="bold",
+                    )
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{SHORT.get(d, d)}\n({per[d]['n_images']})" for d in dss], fontsize=7.0, rotation=24, ha="right", rotation_mode="anchor")
-    ax.set_ylabel("IMC25 score")
-    ax.set_ylim(0, 100)
+    ax.set_xticklabels(
+        [f"{SHORT.get(d, d)}\n(N={per[d]['n_images']})" for d in dss],
+        fontsize=7.6,
+        rotation=28,
+        ha="right",
+        rotation_mode="anchor",
+    )
+    ax.set_ylabel("Official IMC25 Score (mAA + Clusterness)", fontsize=8.8)
+    ax.set_ylim(0, 102)
     ax.grid(axis="x", visible=False)
-    ax.legend(ncol=6, fontsize=7.4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.13))
+    ax.legend(ncol=3, fontsize=7.6, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.18))
     save(fig, "fig_main_results")
 
 

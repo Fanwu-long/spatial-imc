@@ -188,18 +188,23 @@ shifts (\texttt{iters}, \texttt{SH}, \texttt{warmup}) are $<0.06$\,dB; legacy 13
 \end{table}}{}}{}
 
 \IfFileExists{tables/table_e22_fold_guarded.tex}{%
-\subsection{End-to-end IMC25 lift from GT-free fold repair (E22)}
-Wiring our zero-hyperparameter, 100\% GT-free fold guard (\texttt{detect\_pose\_fold} $\to$ blacklist all cross-cut
-edges $K=\text{all}$ $\to$ re-run deterministic single-thread BA) directly into the 13-collection IMC25 benchmark
-(Table~\ref{tab:e22}, Figure~\ref{fig:fold_3d}) lifts Clean~BA from \textbf{59.41} to \textbf{60.30}
-(\textbf{+0.89}, paired 95\% CI $[0.00, +2.34]$, 2/13 improved: \texttt{amy\_gardens} $15.67\to19.89$,
-\texttt{church} $53.02\to60.35$; \textbf{0/13 regressed}; all 11 clean collections untouched). Combining this fold
-guard with dataset-level BA-collapse DA3 fallback (\texttt{stairs}: $1.10\to10.89$) reaches \textbf{61.05}
-(\textbf{+1.64} over Clean~BA, 3/13 improved, 0/13 hurt).
+\subsection{End-to-end IMC25 lift from GT-free-at-inference fold repair (E22)}
+Wiring our fold guard (\texttt{spatial\_imc.graph\_ml.fold\_guard}, exposed via \texttt{--fold-guard}) directly into
+the 13-collection IMC25 benchmark (Table~\ref{tab:e22}, Figure~\ref{fig:fold_3d}) lifts Clean~BA from \textbf{59.41}
+to \textbf{60.30} (\textbf{+0.89}, 2/13 improved: \texttt{amy\_gardens} $15.67\to19.89$, \texttt{church}
+$53.02\to60.35$; 0/13 regressed; 11/13 identically $0.00$, exact two-sided sign test $p=0.50$). Combining the fold
+guard with the GT-free dataset-level BA-collapse trigger ($\rho_{\text{ds}}<0.40$, firing only on \texttt{stairs} at
+$\rho_{\text{ds}}=0.333$ vs.\ $\ge0.598$ on the other 12 sets, zero dataset-name hardcoding) reaches \textbf{61.05}
+(\textbf{+1.64}, 3/13 improved, 0/13 hurt, sign test $p=0.25$). \textbf{Calibration caveat:} while inference uses zero
+GT and $K=\text{all}$ removes $K$ tuning, the 9 internal detector constants (140$^\circ$, 20$^\circ$, 15$^\circ$,
+25$^\circ$, 120$^\circ$, 0.35, $L\le4$, 2{,}500 cycles, $\min\text{-part}$) were chosen heuristically after E17 GT
+audit on these 13 IMC25 sets (in-sample on IMC25); E22 acceptance gates verify artifact/JSON integrity post-hoc.
 \begin{table}[t]
 \centering\scriptsize
 \resizebox{\columnwidth}{!}{\input{tables/table_e22_fold_guarded.tex}}
-\caption{E22 end-to-end IMC25 lift from zero-hyperparameter GT-free fold repair (13 collections, $t=1$, 2{,}000-resample paired bootstrap).}
+\caption{E22 end-to-end IMC25 evaluation of the GT-free-at-inference fold guard (in-sample detector calibration;
+exact two-sided sign test reported because 10--11/13 deltas are zero; $\rho_{\text{ds}}<0.40$ collapse trigger uses
+observed BA registration ratio only).}
 \label{tab:e22}
 \end{table}
 \begin{figure*}[t]
@@ -215,21 +220,23 @@ before (left, red $\approx180^\circ$ folded half) and after E19/E22 GT-free repa
 To test generalization outside IMC25 with zero retraining or threshold retuning, we construct three independent
 multi-scene collections from 10 unseen ETH3D DSLR scenes~\cite{eth3d} (294 EXIF-stripped photos, laser-scanned
 millimeter GT poses, 36 genuine cross-scene OOD distractors with 0\% same-scene leakage; Table~\ref{tab:e21},
-Figure~\ref{fig:e21_ood}). Across all three unseen collections, Spatial-IMC rejects \textbf{36/36 (100\%)} OOD
-distractors, match-graph partitioning lifts DA3 from \textbf{24.86} to \textbf{55.19} (\textbf{+30.33}, 3/3 improved),
-and \textbf{V5 Router} hits \textbf{88.68} on the 4-scene heterogeneous mix ($+37.54$ over COLMAP SIFT at 51.14).
-Moreover, the E19 GT-free fold detector catches the real $179.99^\circ$ \texttt{relief}/\texttt{relief\_2} doppelganger
-fold zero-shot with zero false positives on clean models. We also observe two honest OOD limitations: on clean DSLR
-scenes the IMC25-trained pruner ($\tau=0.45$) slightly over-prunes (V2 70.18 vs.\ V1 74.96, $-4.78$), and learned
-ALIKED+LightGlue aliases adjacent ETH Zurich walls compared with $10\times$ slower exhaustive SIFT (71.48).
-Downstream \texttt{gsplat 1.5.3} renders (15k iters, BA+undistort+\texttt{fixed\_bg}+\texttt{cap300k}, median held-out
-views; non-SOTA) on three unseen ETH3D scenes average \textbf{18.76\,dB / SSIM 0.686 / LPIPS 0.345}
-(\texttt{kicker} 20.25\,dB, \texttt{courtyard} 18.91\,dB, \texttt{delivery\_area} 17.13\,dB), alongside
-\texttt{heritage\_wall} at \textbf{21.99\,dB / LPIPS 0.190}.
+Figure~\ref{fig:e21_ood}). \textbf{Main OOD finding (negative):} on unseen clean DSLR scenes, the full pruned/routed
+pipeline does \emph{not} outperform 2016 COLMAP SIFT or unpruned BA—macro IMC25 is \textbf{V5 Router 70.46} and
+\textbf{V2 Clean~BA 70.18} versus \textbf{V0 SIFT 71.48} and \textbf{V1 Unpruned BA 74.96}. The IMC25-trained 5-D
+pruner ($\tau=0.45$) over-prunes clean DSLR edges ($-4.78$), and learned ALIKED+LightGlue aliases adjacent ETH Zurich
+concrete walls (\texttt{courtyard}: 58.59 vs.\ $10\times$ slower exhaustive SIFT at 92.04). Three specific mechanisms
+nevertheless transfer cleanly zero-shot: (1) all \textbf{36/36 (100\%)} genuine OOD distractors are rejected;
+(2) match-graph partitioning lifts DA3 from \textbf{24.86} to \textbf{55.19} (\textbf{+30.33}, 3/3 sets, though still
+below BA); and (3) the E19 fold detector yields its first genuine out-of-sample positive detection, catching the real
+$179.99^\circ$ \texttt{relief}/\texttt{relief\_2} doppelganger fold with zero false positives on clean unseen models.
+(On the 4-scene heterogeneous subset, V5 Router reaches 88.68 vs.\ SIFT 51.14.) Downstream \texttt{gsplat 1.5.3}
+renders (15k iters, BA+undistort+\texttt{fixed\_bg}+\texttt{cap300k}, median held-out views; non-SOTA) on three unseen
+ETH3D scenes average \textbf{18.76\,dB / SSIM 0.686 / LPIPS 0.345} (\texttt{kicker} 20.25\,dB, \texttt{courtyard}
+18.91\,dB, \texttt{delivery\_area} 17.13\,dB), alongside \texttt{heritage\_wall} at \textbf{21.99\,dB / LPIPS 0.190}.
 \begin{table}[t]
 \centering\scriptsize
 \resizebox{\columnwidth}{!}{\input{tables/table_e21_ood.tex}}
-\caption{E21 zero-shot evaluation on three unseen non-IMC25 ETH3D multi-scene collections (10 scenes, 294 photos, exact official IMC25 metric vs.\ laser GT poses, 0\% distractor leakage).}
+\caption{E21 zero-shot evaluation on three unseen non-IMC25 ETH3D multi-scene collections (10 scenes, 294 photos, exact official IMC25 metric vs.\ laser GT poses, 0\% distractor leakage). Main takeaway: V5 Router (70.46) and V2 Clean~BA (70.18) trail V0 SIFT (71.48) and V1 Unpruned BA (74.96).}
 \label{tab:e21}
 \end{table}
 \begin{figure*}[t]

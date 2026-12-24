@@ -9,7 +9,8 @@
     "100% non-IMC25 ETH3D DSLR scenes (Schops et al., CVPR 2017, CC BY-NC-SA 4.0); zero IMC25 data overlap",
     "Zero retraining and zero threshold retuning of IMC25 pruner, partitioner, router, or E19 fold detector",
     "Zero same-scene distractor leakage (36/36 distractors drawn strictly from disjoint ETH3D scenes)",
-    "Zero EXIF metadata remaining (exif_bytes_remaining == 0); honest reporting of V2 vs V1 over-pruning (-4.78) and relief/relief_2 visual aliasing"
+    "Zero EXIF metadata remaining (exif_bytes_remaining == 0); lead OOD macro result is negative: V5 Router (70.46) and V2 Clean BA (70.18) trail both V0 SIFT (71.48) and V1 Unpruned BA (74.96) due to pruner over-pruning (-4.78) and relief/relief_2 visual aliasing",
+    "Acceptance gates were authored post-hoc to verify artifact integrity and JSON schema invariants, not pre-registered statistical significance"
   ],
   "split": "3 unseen multi-scene ETH3D collections (10 scenes, 294 images: eth3d_doppelganger_relief 96, eth3d_architecture_courtyard 99, eth3d_indoor_outdoor_4scene 99)",
   "acceptance_gate": [

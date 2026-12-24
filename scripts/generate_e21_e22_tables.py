@@ -55,17 +55,17 @@ def main() -> None:
     b_ba = e22["paired_bootstrap"]["fold_guarded_ba_vs_v2_clean_ba"]
     b_rt = e22["paired_bootstrap"]["fold_guarded_collapse_router_vs_v2_clean_ba"]
     lines2 = [
-        r"\begin{tabular}{lrrrr}",
+        r"\begin{tabular}{lrrrrr}",
         r"\toprule",
-        r"Pipeline (13 IMC25 sets, $t=1$) & Macro & $\Delta$ vs.\ V2 & 95\% CI & W/L/T \\",
+        r"Pipeline (13 IMC25 sets, $t=1$) & Macro & $\Delta$ V2 & Sign $p$ & W/L/T & Trigger \\",
         r"\midrule",
-        f"V2 Clean BA (E09 baseline) & {mc['V2_clean_ba']:.2f} & $+0.00$ & -- & -- \\\\",
-        f"V2 + E22 GT-free Fold Guard ($K$=all) & \\textbf{{{mc['V2_fold_guarded_clean_ba']:.2f}}} & "
-        f"\\textbf{{{b_ba['delta_mean']:+.2f}}} & [{b_ba['delta_ci95'][0]:+.2f}, {b_ba['delta_ci95'][1]:+.2f}] & "
-        f"{b_ba['n_improved']}/{b_ba['n_hurt']}/{b_ba['n_tied']} \\\\",
+        f"V2 Clean BA (E09 baseline) & {mc['V2_clean_ba']:.2f} & $+0.00$ & -- & -- & none \\\\",
+        f"V2 + E22 Fold Guard ($K$=all, in-sample cal.) & \\textbf{{{mc['V2_fold_guarded_clean_ba']:.2f}}} & "
+        f"\\textbf{{{b_ba['delta_mean']:+.2f}}} & {b_ba['sign_test_p_two_sided']:.2f} & "
+        f"{b_ba['n_improved']}/{b_ba['n_hurt']}/{b_ba['n_tied']} & fold flag \\\\",
         f"V2 + E22 Guard + Collapse DA3 & \\textbf{{{mc['V5_fold_guarded_collapse_router']:.2f}}} & "
-        f"\\textbf{{{b_rt['delta_mean']:+.2f}}} & [{b_rt['delta_ci95'][0]:+.2f}, {b_rt['delta_ci95'][1]:+.2f}] & "
-        f"{b_rt['n_improved']}/{b_rt['n_hurt']}/{b_rt['n_tied']} \\\\",
+        f"\\textbf{{{b_rt['delta_mean']:+.2f}}} & {b_rt['sign_test_p_two_sided']:.2f} & "
+        f"{b_rt['n_improved']}/{b_rt['n_hurt']}/{b_rt['n_tied']} & $\\rho_{{\\text{{ds}}}}<0.40$ \\\\",
         r"\bottomrule",
         r"\end{tabular}",
     ]

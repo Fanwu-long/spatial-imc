@@ -1,4 +1,4 @@
-# Claim–Evidence Matrix (`v4.5.0`)
+# Claim–Evidence Matrix (`v4.6.0`)
 
 Every headline claim in the title, abstract, technical report, project page, and README maps directly to an immutable benchmark JSON pointer verified automatically by [`tests/test_claim_evidence_matrix.py`](../tests/test_claim_evidence_matrix.py) and [`scripts/audit_claims.py`](../scripts/audit_claims.py).
 
@@ -62,5 +62,5 @@ Every headline claim in the title, abstract, technical report, project page, and
 | E21 Unseen ETH3D OOD V5 Router macro (0-shot) | `benchmarks/routing_study/e21_eth3d_ood.json` | `/macro_imc25/V5_router` | `70.4581` | — | `scripts/run_e21_eth3d_ood_benchmark.py` | No |
 | E21 Unseen ETH3D OOD distractor rejection rate (36/36, 0% leakage) | `benchmarks/routing_study/e21_eth3d_ood.json` | `/summary/ood_outlier_rejection_rate` | `1.0` | — | `scripts/run_e21_eth3d_ood_benchmark.py` | No |
 | E21 Unseen ETH3D 3DGS mean PSNR (3 scenes, median views) | `benchmarks/routing_study/e21_ood_3dgs_showcase.json` | `/unseen_ood_mean_psnr_db` | `18.7645` | — | `scripts/make_e21_visuals_and_3dgs.py` | No |
-| E22 GT-free Fold-Guarded Clean BA macro IMC25 (0/13 hurt) | `benchmarks/routing_study/e22_fold_guarded_imc25.json` | `/macros/V2_fold_guarded_clean_ba` | `60.2962` | `[0.00, +2.34]` | `scripts/run_e22_fold_guarded_imc25.py` | No |
-| E22 GT-free Fold Guard + Collapse DA3 Router macro (3/13 improved, 0 hurt) | `benchmarks/routing_study/e22_fold_guarded_imc25.json` | `/macros/V5_fold_guarded_collapse_router` | `61.0495` | `[0.00, +3.57]` | `scripts/run_e22_fold_guarded_imc25.py` | No |
+| E22 Fold-Guarded Clean BA macro IMC25 (in-sample cal., 0/13 hurt, sign p=0.50) | `benchmarks/routing_study/e22_fold_guarded_imc25.json` | `/macros/V2_fold_guarded_clean_ba` | `60.2962` | `[0.00, +2.34]` | `scripts/run_e22_fold_guarded_imc25.py` | No |
+| E22 Fold Guard + GT-free Collapse Trigger (`reg_ratio < 0.40`, 3/13 improved, sign p=0.25) | `benchmarks/routing_study/e22_fold_guarded_imc25.json` | `/macros/V5_fold_guarded_collapse_router` | `61.0495` | `[0.00, +3.57]` | `scripts/run_e22_fold_guarded_imc25.py` | No |

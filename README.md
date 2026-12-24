@@ -6,15 +6,15 @@
 
 **English** | [简体中文](README_zh.md) | [**Project Page**](https://fanwu-long.github.io/spatial-imc/) | [**Technical Report (PDF)**](docs/report/spatial_imc_report.pdf) | [**Reproducibility**](REPRODUCIBILITY.md) | [Engineering Design](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.5.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.6.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-22%2F22%20valid%20%7C%20E07%E2%80%93E22%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-22%2F22%20valid%20%7C%20E07%E2%80%93E22%2064b--sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
 
-![Spatial-IMC End-to-End Overview](docs/assets/hero_overview_v45.jpg)
+![Spatial-IMC Real Pipeline Outputs](docs/assets/fig_real_hero_v46.png)
 
 </div>
 
@@ -29,22 +29,24 @@ Unordered photo dumps from phones, drones, and inspection robots mix **multiple 
 | **Incremental SfM** (`COLMAP` + `ALIKED/LightGlue`) | Sub-degree accuracy when textured, but registers `0/51` views on repetitive/textureless interiors (`stairs`) and outputs only sparse points | **Path A**: trusted on well-supported clusters; poses are preserved and densified by pose-conditioned DA3 |
 | **Feed-Forward 3D Foundation** (`Depth Anything 3`) | Never "fails to register", yet silently merges unrelated scenes into one broken frame (**`4.78`** macro IMC25 unpartitioned) and hits `12 GB` VRAM limits above ~128 images | **Path B**: fallback on collapsed clusters after graph separation (`stairs`: `0.00 → 10.89`) |
 
-**Main Finding (v4.5.0)**: Across 13 IMC25 collections (1,945 images, 75 clusters), pruned deterministic bundle adjustment (**Clean BA, `59.41`**) remains the strongest base pipeline; per-cluster routing (**Router, `58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) acts specifically as a fallback when BA collapses completely (`stairs`: `1.10 → 10.89`, accounting for 100% of the `+0.75` gain over same-partition always-BA `V4b` at `57.71`). **New in v4.5.0**: (1) wiring our zero-hyperparameter, 100% GT-free rotational fold guard (**`E22`**, `accepted`) directly into Clean BA lifts 13-collection IMC25 to **`60.30` (`+0.89`, `0/13` regressed**: `amy_gardens 15.67 → 19.89`, `church 53.02 → 60.35`, all 11 clean sets untouched), and pairing it with dataset-level BA-collapse DA3 fallback reaches **`61.05` (`+1.64`, `3/13` improved, `0/13` hurt)**; (2) zero-shot validation on **3 completely unseen non-IMC25 ETH3D collections (`E21`, 10 scenes, 294 EXIF-stripped photos, laser-scanned GT poses, 0% distractor leakage)** rejects **`36/36 (100%)`** genuine OOD distractors, lifts feed-forward DA3 by **`+30.33`** (`24.86 → 55.19`) via partitioning, hits **`88.68`** Router IMC25 on the 4-scene heterogeneous mix (`+37.54` vs. COLMAP SIFT `51.14`), catches the real `179.99°` `relief/relief_2` doppelganger fold zero-shot with `0` false positives on clean models, and renders unseen reconstructed scenes via `gsplat 1.5.3` (`fixed_bg + cap300k`) at **`18.76 dB`** mean PSNR (`kicker 20.25 dB`, `courtyard 18.91 dB`, `delivery_area 17.13 dB`; plus `heritage_wall 21.99 dB`). Given the E09 partition, the 2-backend ceiling is **`60.53`** (`E12`) and 3-backend ceiling is **`60.75`** (`E13`); all claims are enforced by `22/22` Spec Gate ledgers and `audit_claims.py`.
+**Main Findings (v4.6.0)**:
+- **IMC25 (13 collections, 1,945 images)**: Pruned deterministic **Clean BA (`59.41`)** remains the strongest base pipeline; per-cluster **Router (`58.47`** vs. Clean BA `59.41`, paired 95% CI **`[-3.50, +1.48]`**) is a collapse fallback (`stairs`: `1.10 → 10.89`, 100% of its `+0.75` over `V4b = 57.71`). Given the E09 partition, 2- and 3-backend ceilings are **`60.53`** (`E12`) and **`60.75`** (`E13`).
+- **GT-Free-at-Inference Fold Guard (`E19`/`E22`, now in `spatial_imc.graph_ml.fold_guard`, CLI `--fold-guard`)**: Using 9 fixed heuristic constants calibrated in-sample on IMC25 + `K=all` cross-cut blacklisting lifts Clean BA to **`60.30` (`+0.89`, `2/13` improved: `amy_gardens +4.21`, `church +7.33`; `0` hurt; exact two-sided sign test `p = 0.50`)**. Pairing with the GT-free dataset-level collapse trigger (`dataset_ba_reg_ratio < 0.40`, firing only on `stairs` at `0.333` vs. `≥0.598` on the other 12 sets) reaches **`61.05` (`+1.64`, `3/13` improved, `p = 0.25`)**.
+- **Unseen OOD Validation (`E21`, 3 ETH3D collections, 10 scenes, 294 photos, laser GT, zero retuning)**: **Main OOD result is negative** — `V5 Router (70.46)` and `V2 Clean BA (70.18)` trail `V0 COLMAP SIFT (71.48)` and `V1 Unpruned BA (74.96)` because the IMC25 pruner over-prunes clean DSLR edges (`-4.78`) and learned matching aliases adjacent walls (`courtyard`: `58.59` vs. SIFT `92.04`). Three mechanisms still transfer cleanly: `36/36 (100%)` genuine OOD distractors rejected, partitioning lifts DA3 **`+30.33`** (`24.86 → 55.19`), and `E19` achieves its first genuine out-of-sample positive detection by catching the `179.99°` `relief/relief_2` fold with `0` FP on clean models.
 
-### Where Spatial-IMC Delivers Measurable Gains (`E13` · Paired Bootstrap 95% CI, 2,000 Resamples)
+### Measured Mechanisms & Contrasts (`E13` / `E21` / `E22` · Paired Bootstrap 2,000 Resamples / Exact Sign Test)
 
-| Positive Contribution / Mechanism | Score Shift | Δ Mean | 95% CI / SSIM | Win / Loss |
+| Mechanism / Contrast | Score Shift | Δ Mean | 95% CI / Exact Sign Test | Win / Loss |
 |---|---:|---:|---:|---:|
-| **E22 GT-free fold guard on Clean BA** (`K=all`, zero hyperparameters) | `59.41 → 60.30` | **`+0.89`** | `[0.00, +2.34]` | **`2/0`** (`11` untouched) |
-| **E22 Fold guard + dataset-level BA-collapse DA3 fallback** | `59.41 → 61.05` | **`+1.64`** | `[0.00, +3.57]` | **`3/0`** (`10` untouched) |
-| **E21 Zero-shot unseen ETH3D OOD: Partition unlocks DA3** (3 sets, 294 imgs) | `24.86 → 55.19` | **`+30.33`** | `36/36 (100%)` OOD rejected | **`3/0`** (zero retuning) |
+| **E22 Fold guard on Clean BA** (in-sample cal., `K=all`, `--fold-guard`) | `59.41 → 60.30` | **`+0.89`** | `[0.00, +2.34]` · sign `p=0.50` | **`2/0`** (`11` tied) |
+| **E22 Fold guard + GT-free collapse trigger (`ρ_ds < 0.40`)** | `59.41 → 61.05` | **`+1.64`** | `[0.00, +3.57]` · sign `p=0.25` | **`3/0`** (`10` tied) |
+| **E21 Unseen ETH3D OOD: Partition unlocks DA3** (still `< BA`) | `24.86 → 55.19` | **`+30.33`** | `36/36 (100%)` OOD rejected | **`3/0`** (zero retuning) |
 | **Partition unlocks DA3, resource-matched** (`V4 − E10 chunked DA3`) | `15.76 → 23.06` | **`+7.31`** | **`[+2.00, +13.35]`** | **`9/3` (1 tie)** |
 | **Same partition unlocks GLOMAP 1.2.0** (`E10`) | `28.88 → 44.18` | **`+15.30`** | **`[+4.59, +26.16]`** | **`7/5`** (`church`: `60.70`) |
 | **Monotone 5-D pruner transfers zero-shot to GLOMAP** | `28.12 → 28.88` | `+0.76` | `[-1.60, +2.89]` | `9/2` |
-| **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32` & `5.83×` faster) |
+| **Monotone 5-D pruner lifts COLMAP BA** (`V2 − V1`) | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7` (`stpeters +27.68`, `fbk +20.32`) |
 | **Edge-threshold ablation (`τ=0.30` vs. `0.45`, post-hoc, 4/13, in-sample)** | 3 over-pruned sets | **`+5.15`** mean | `fbk_vineyard`: `-0.79` (`54.12`) | `3/3` rescued |
 | **3-backend oracle** `max(V2, GL_part, V6)` (`E13`) | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
-| **Downstream 3DGS (`E08b v2`, `20,000` iters, equal init, `10` views, legacy)** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1` (`da3_unposed`, non-SOTA) |
 
 > <sup>†</sup> End-to-end feasibility incl. 7 resource-failure zeros in `V3` (5 `OOM*` skipped + 2 host `MemoryError`): `V4 − V3` = **`+18.29`** (`[+11.11, +25.20]`, `13/0`); `E10 chunked − V3` = **`+10.98`** (`[+6.02, +15.89]`, `10/1`).
 
@@ -71,11 +73,11 @@ flowchart LR
 
 ---
 
-## 3. Verified `v4.0.0` Results (Auto-Generated From JSON)
+## 3. Verified `v4.6.0` Results (Auto-Generated From JSON)
 
-Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`).
+Every headline claim in this README, the report, and the project page is audited against its JSON pointer in [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md) (verified by `tests/test_claim_evidence_matrix.py` and `scripts/audit_claims.py`). Note: `22/22` Spec Gate ledgers verify 64-bit SHA-256 artifact prefixes and JSON-pointer integrity (E21/E22 gates were recorded post-hoc and do not imply pre-registered significance).
 
-All figures and tables in the [6-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), and [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json), verified in CI by `scripts/audit_claims.py`. **Bottom line**: Clean BA (`59.41`) is the strongest deployable baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
+All figures and tables in the [10-page PDF technical report](docs/report/spatial_imc_report.pdf) and [project page](https://fanwu-long.github.io/spatial-imc/) are generated directly from [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json), [`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json), [`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json), [`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json), [`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json), and [`e22_fold_guarded_imc25.json`](benchmarks/routing_study/e22_fold_guarded_imc25.json). **Bottom line**: Clean BA (`59.41`) is the strongest E09 baseline; Router (`58.47`, paired 95% CI vs. Clean BA `[-3.50, +1.48]`) is a collapse fallback whose entire `+0.75` advantage over same-partition always-BA (`57.71`) comes from `stairs` (`1.10 → 10.89`).
 
 ### A. 13-Dataset Controlled Routing Study (`E09` · 1,945 Images · 75 Clusters · Official IMC25)
 
@@ -155,7 +157,7 @@ Per E17 audit ([`pose_audit.json`](benchmarks/routing_study/pose_audit.json)), b
 
 ### H. Zero-Shot Validation on Unseen Non-IMC25 ETH3D Collections (`E21` · 10 Scenes · 294 Photos · Laser GT)
 
-Using **zero retraining and zero threshold retuning**, [`scripts/run_e21_eth3d_ood_benchmark.py`](scripts/run_e21_eth3d_ood_benchmark.py) evaluates 6 variants on three unseen ETH3D multi-scene dumps (`36` genuine cross-scene OOD distractors, `0%` same-scene leakage, `0` EXIF bytes, exact official `metric.py` vs. laser-scanned GT poses):
+**Main OOD conclusion (negative)**: With zero retraining or threshold retuning on 3 unseen ETH3D DSLR multi-scene collections (`36` genuine cross-scene OOD distractors, `0%` leakage, `0` EXIF bytes, exact official `metric.py` vs. laser-scanned GT poses), **the pruned/routed pipeline (`V5 Router 70.46`, `V2 Clean BA 70.18`) does not beat 2016 COLMAP SIFT (`71.48`) or unpruned BA (`74.96`)** because the IMC25 pruner (`τ=0.45`) over-prunes clean DSLR edges (`-4.78`) and learned ALIKED+LightGlue aliases adjacent walls on `courtyard` (`58.59` vs. SIFT `92.04`). Three components still transfer cleanly: `36/36 (100%)` OOD distractors rejected, partitioning lifts DA3 `+30.33` (`24.86 → 55.19`, still `< BA`), and `E19` achieves its first out-of-sample positive detection by catching the `179.99°` `relief/relief_2` fold with `0` FP on clean models:
 
 | Unseen ETH3D Collection | `N` | Purity | OOD Rej. | `V0` SIFT | `V1` Unpruned | `V2` Clean BA | `V3` Naive DA3 | `V4` Part+DA3 | `V5` Router | E19 Fold Audit |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -176,7 +178,7 @@ Using **zero retraining and zero threshold retuning**, [`scripts/run_e21_eth3d_o
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 112 test functions; [web,distributed] collects 109, 17 skipped; [all] 112/112 + 22/22 Spec Gate + audit_claims + link check
+python scripts/run_ci.py       # 116 test functions; [web,distributed] collects 113, 17 skipped; [all] 116/116 + 22/22 Spec Gate + audit_claims + link check
 python scripts/run_smoke.py    # Synthetic end-to-end pipeline verification (no downloads needed)
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -191,8 +193,8 @@ pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.gi
 # Runtime deps skipped by --no-deps (if not already installed):
 pip install einops safetensors torchvision
 
-# Works on arbitrary .jpg/.png folders (no GT labels needed!)
-spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --out-dir out_3d
+# Works on arbitrary .jpg/.png folders (no GT labels needed! Add --fold-guard to enable E22 fold detection/repair)
+spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard --out-dir out_3d
 
 # Export a source-resolution-aligned 3DGS / Nerfstudio workspace for any cluster
 # (Windows PowerShell: replace trailing `\` with backtick `` ` ``)
@@ -242,14 +244,14 @@ spatial-imc/
 ├── experiments/            # 22 content-verified Spec Gate JSON ledgers (E01–E22)
 ├── benchmarks/             # Raw reproducible JSON outputs (E09, E10, E08b, E11–E22)
 ├── scripts/                # Runners (run_routing_study, run_e21_eth3d_ood_benchmark, run_e22_fold_guarded_imc25, detect_pose_fold, repair_fold, make_e21_visuals_and_3dgs, audit_claims, make_report_figures, run_ci, run_smoke)
-├── tests/                  # 112 test functions; [web,distributed] collects 109, 17 skipped; [all] 112/112
-├── CHANGELOG.md            # Release history (through v4.5.0)
-├── .zenodo.json            # Zenodo metadata (v4.5.0; not auto-minted until Zenodo webhook is connected)
+├── tests/                  # 116 test functions; [web,distributed] collects 113, 17 skipped; [all] 116/116
+├── CHANGELOG.md            # Release history (through v4.6.0)
+├── .zenodo.json            # Zenodo metadata (v4.6.0; not auto-minted until Zenodo webhook is connected)
 ├── docs/
 │   ├── index.html          # White academic project page (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 per-dataset timings, s/img & peak VRAM summary
 │   ├── CASE_STUDY_church.md# Exact integer decomposition of sole rule != oracle disagreement
-│   ├── report/             # 6-page LaTeX technical report source, generated tables/macros, figures & compiled PDF
+│   ├── report/             # 10-page LaTeX technical report source, generated tables/macros, figures & compiled PDF
 │   ├── media/              # 3 slow 12s side-by-side gsplat comparison MP4s (8.0 MB total)
 │   └── adr/                # Architecture Decision Records (0001–0003)
 ├── REPRODUCIBILITY.md      # Exact commands, determinism rules, provenance map
@@ -266,7 +268,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.5.0},
+  version = {4.6.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

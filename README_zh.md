@@ -6,15 +6,15 @@
 
 [English](README.md) | **简体中文** | [**白底学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**技术报告 (PDF)**](docs/report/spatial_imc_report.pdf) | [**复现手册**](REPRODUCIBILITY.md) | [工程架构文档](docs/ENGINEERING_DESIGN.md)
 
-![Release](https://img.shields.io/badge/release-v4.5.0-0ea5e9)
+![Release](https://img.shields.io/badge/release-v4.6.0-0ea5e9)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-22%2F22%20valid%20%7C%20E07%E2%80%93E22%20sha256-10b981)
+![Spec Gate](https://img.shields.io/badge/spec--gate-22%2F22%20valid%20%7C%20E07%E2%80%93E22%2064b--sha256-10b981)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 <br/>
 
-![Spatial-IMC 端到端架构总览](docs/assets/hero_overview_v45.jpg)
+![Spatial-IMC 真实端到端输出总览](docs/assets/fig_real_hero_v46.png)
 
 </div>
 
@@ -29,22 +29,24 @@
 | **增量式 SfM**（`COLMAP` + `ALIKED/LightGlue`） | 纹理好时精度可达亚度级，但遇到重复/弱纹理室内直接崩塌（`stairs`：`0/51` 注册），且仅输出稀疏点云 | **Path A**：在可靠簇上保留确定性 BA 位姿，并用位姿条件 DA3 稠密升维 |
 | **前馈 3D 大模型**（`Depth Anything 3`） | 永远不会"注册失败"，但在混拍输入下会把不相关场景强行拼成同一帧（未切图宏平均仅 **`4.78`**），且超过 ~128 图会触发 12 GB 显存上限 | **Path B**：图切分隔离后，仅在 BA 崩塌簇上作为兜底（`stairs`：`0.00 → 10.89`） |
 
-**核心结论（v4.5.0）**：在 13 个 IMC25 混合场景集合（1,945 图，75 簇）上，剪枝后的确定性光束法平差（**Clean BA，`59.41`**）是最强基础流水线；按簇路由（**Router，`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 完全崩溃时的兜底（`stairs`：`1.10 → 10.89`，占相对 `V4b=57.71` `+0.75` 增益的 100%）。**v4.5.0 核心突破**：（1）将零超参、100% 无 GT 旋转折叠守卫（**`E22`**，`accepted`）接入 13 集 IMC25 官方评测，直接将 Clean BA 提升至 **`60.30`（`+0.89`，`0/13` 退化**：`amy_gardens 15.67 → 19.89`，`church 53.02 → 60.35`，11 个干净集零误触），叠加数据集级 BA 崩溃 DA3 兜底可达 **`61.05`（`+1.64`，`3/13` 提升、`0/13` 退化）**；（2）在 **3 个全新未知非 IMC25 ETH3D 多场景集合（`E21`，10 场景、294 张去 EXIF 照片、激光扫描毫米级 GT 位姿、0% 同场景干扰泄露）** 上零样本零调参评测，真实跨场景 OOD 干扰拒识率达 **`36/36（100%）`**、图切分解锁前馈 DA3 达 **`+30.33`**（`24.86 → 55.19`）、4 场景异构混合集 V5 Router 达 **`88.68`**（领先 COLMAP SIFT `51.14` 达 `+37.54`）、E19 零样本精准抓到 `relief/relief_2` `179.99°` 真实双生折叠且干净模型 0 误报，下游 `gsplat 1.5.3`（`fixed_bg + cap300k`）在 3 个未知 ETH3D 场景达到 **`18.76 dB`** 均值（`kicker 20.25 dB`、`courtyard 18.91 dB`、`delivery_area 17.13 dB`；`heritage_wall` 达 **`21.99 dB`**）。给定 E09 切分，双后端天花板为 **`60.53`**（`E12`）、三后端天花板为 **`60.75`**（`E13`）；全部指标受 `22/22` Spec Gate 与 `audit_claims.py` 强制校验。
+**核心结论（v4.6.0）**：
+- **IMC25 13 集（1,945 图）**：剪枝后的确定性 **Clean BA（`59.41`）** 仍是最强基础流水线；按簇 **Router（`58.47`** vs Clean BA `59.41`，配对 95% CI **`[-3.50, +1.48]`**）是 BA 崩塌时的兜底（`stairs`：`1.10 → 10.89`，占相对 `V4b=57.71` `+0.75` 的 100%）。给定 E09 切分，双/三后端上限为 **`60.53`**（`E12`）与 **`60.75`**（`E13`）。
+- **推理无 GT 的折叠守卫（`E19`/`E22`，已合入 `spatial_imc.graph_ml.fold_guard`，CLI `--fold-guard`）**：9 个检测常数基于 E17 对 13 个 IMC25 集的 GT 审计做样本内启发式标定，`K=all` 剔除跨割边可将 Clean BA 提至 **`60.30`（`+0.89`，2/13 提升：`amy_gardens +4.21`、`church +7.33`，0 退化；精确双侧符号检验 `p = 0.50`）**；叠加无 GT 数据集级崩塌触发器（`dataset_ba_reg_ratio < 0.40`，仅在 `stairs` 0.333 触发，其余 12 集均 `≥0.598`，无硬编码数据集名）达 **`61.05`（`+1.64`，3/13 提升，`p = 0.25`）**。
+- **未知 ETH3D OOD 验证（`E21`，3 集合 10 场景 294 图，激光 GT，零调参）**：**OOD 主结论为负结果**——`V5 Router (70.46)` 与 `V2 Clean BA (70.18)` **并未超过 2016 年 COLMAP SIFT（`71.48`）和未剪枝 BA（`74.96`）**，因 IMC25 剪枝器在干净 DSLR 数据上过剪（`-4.78`），且学习型匹配在 `courtyard` 相邻墙面上发生混叠（`58.59` vs SIFT `92.04`）。但三项机制实现零样本迁移：`36/36 (100%)` OOD 干扰拒识、切分解锁 DA3 **`+30.33`**（`24.86 → 55.19`），以及 `E19` 首次获得真正样本外阳性——零样本抓到 `relief/relief_2` `179.99°` 真实折叠且干净模型 0 误报。
 
-### 明确可验证的正贡献总表（`E13` · 配对 bootstrap 95% CI，2,000 次重采样）
+### 实测机制与对照总表（`E13` / `E21` / `E22` · 配对 Bootstrap 2,000 次 / 精确符号检验）
 
-| 正贡献机制 / 对照 | 分数变化 | 均值 Δ | 95% CI / SSIM | 胜 / 负 |
+| 机制 / 对照 | 分数变化 | 均值 Δ | 95% CI / 精确符号检验 | 胜 / 负 |
 |---|---:|---:|---:|---:|
-| **E22 无 GT 折叠守卫（Clean BA + K=all 跨割边剔除）** | `59.41 → 60.30` | **`+0.89`** | `[0.00, +2.34]` | **`2/0`**（11 集未动） |
-| **E22 折叠守卫 + 数据集级 BA 崩溃 DA3 兜底** | `59.41 → 61.05` | **`+1.64`** | `[0.00, +3.57]` | **`3/0`**（10 集未动） |
-| **E21 未知 ETH3D OOD 零样本：图切分解锁 DA3**（3 集 294 图） | `24.86 → 55.19` | **`+30.33`** | `36/36 (100%)` OOD 拒识 | **`3/0`**（零调参） |
+| **E22 折叠守卫（样本内标定，`K=all`，`--fold-guard`）** | `59.41 → 60.30` | **`+0.89`** | `[0.00, +2.34]` · sign `p=0.50` | **`2/0`**（11 集不变） |
+| **E22 折叠守卫 + 无 GT 崩塌触发器（`ρ_ds < 0.40`）** | `59.41 → 61.05` | **`+1.64`** | `[0.00, +3.57]` · sign `p=0.25` | **`3/0`**（10 集不变） |
+| **E21 未知 ETH3D OOD：图切分解锁 DA3（仍低于 BA）** | `24.86 → 55.19` | **`+30.33`** | `36/36 (100%)` OOD 拒识 | **`3/0`**（零调参） |
 | **匹配图切分解锁 DA3（资源对齐）**（`V4 − E10 分块 DA3`） | `15.76 → 23.06` | **`+7.31`** | **`[+2.00, +13.35]`** | **`9/3`（1 平）** |
 | **同一切分解锁 GLOMAP 1.2.0**（`E10`） | `28.88 → 44.18` | **`+15.30`** | **`[+4.59, +26.16]`** | **`7/5`**（`church`：`60.70`） |
 | **单调 5 维剪枝器零样本迁移至 GLOMAP** | `28.12 → 28.88` | `+0.76` | `[-1.60, +2.89]` | `9/2` |
-| **单调 5 维剪枝器提升 COLMAP BA**（`V2 − V1`） | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7`（`stpeters +27.68`，`fbk +20.32` 且提速 `5.83×`） |
+| **单调 5 维剪枝器提升 COLMAP BA**（`V2 − V1`） | `57.94 → 59.41` | `+1.47` | `[-4.01, +8.03]` | `5/7`（`stpeters +27.68`，`fbk +20.32`） |
 | **阈值消融实证（`τ=0.30` vs `0.45`，post-hoc，4/13 集，in-sample）** | 3 个过剪枝集 | **`+5.15`** 均值 | `fbk_vineyard`：`-0.79`（`54.12`） | `3/3` 挽回 |
 | **三后端 Oracle 天花板** `max(V2, GL_part, V6)`（`E13`） | `59.41 → 60.75` | `+1.34` | `[0.00, +3.28]` | `church→GL`, `stairs→DA3` |
-| **下游 3DGS（`E08b v2`，`20,000` iters，等预算，`10` 视角）** | `10.63 → 12.48 dB` | **`+1.85 dB`** | SSIM `0.301 → 0.351` / LPIPS `0.739 → 0.628` | `2/1`（定性先导） |
 
 > <sup>†</sup> 端到端可行性（含 `V3` 的 7 个资源失败零分 = 5 个 `OOM*` 跳过 + 2 个主机 `MemoryError`）：`V4 − V3` = **`+18.29`**（`[+11.11, +25.20]`，`13/0`）；`E10 分块 − V3` = **`+10.98`**（`[+6.02, +15.89]`，`10/1`）。
 
@@ -71,11 +73,11 @@ flowchart LR
 
 ---
 
-## 三、`v4.0.0` 实测结果（全部由 JSON 自动生成）
+## 三、`v4.6.0` 实测结果（全部由 JSON 自动生成）
 
-所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。
+所有头条数字的 JSON pointer 映射与自动化校验见 [`docs/CLAIM_EVIDENCE_MATRIX.md`](docs/CLAIM_EVIDENCE_MATRIX.md)（由 `tests/test_claim_evidence_matrix.py` 与 `scripts/audit_claims.py` 强制核对）。说明：`22/22` Spec Gate 校验 64 位 SHA-256 前缀与账本自洽（E21/E22 门槛系事后记录，验证产物一致性而非预注册显著性）。
 
-[6 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表、每一个正文数字均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json) 与 [`e08b_gsplat_showcase.json`](benchmarks/routing_study/e08b_gsplat_showcase.json) 自动生成，并由 `scripts/audit_claims.py` 在 CI 中强制核对。**一句话总结**：Clean BA（`59.41`）是最强可部署基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
+[10 页技术报告 PDF](docs/report/spatial_imc_report.pdf) 与 [白底学术展示页](https://fanwu-long.github.io/spatial-imc/) 中的每一张图、每一张表均直接由 [`e09_routing_study.json`](benchmarks/routing_study/e09_routing_study.json)、[`e10_external_baselines.json`](benchmarks/routing_study/e10_external_baselines.json)、[`e12_joint_candidate.json`](benchmarks/routing_study/e12_joint_candidate.json)、[`e13_three_backend_and_wins.json`](benchmarks/routing_study/e13_three_backend_and_wins.json)、[`e21_eth3d_ood.json`](benchmarks/routing_study/e21_eth3d_ood.json) 与 [`e22_fold_guarded_imc25.json`](benchmarks/routing_study/e22_fold_guarded_imc25.json) 自动生成。**一句话总结**：Clean BA（`59.41`）是最强 E09 基线；Router（`58.47`，vs Clean BA 配对 95% CI `[-3.50, +1.48]`）是 BA 崩溃时的兜底，相对同分区全 BA（`57.71`）的 `+0.75` 增益 100% 来自 `stairs`（`1.10 → 10.89`）。
 
 ### A. 全量 13 数据集受控路由研究（`E09` · 1,945 图 · 75 簇 · 官方 IMC25）
 
@@ -155,7 +157,7 @@ flowchart LR
 
 ### H. 全新未知非 IMC25 ETH3D 多集合零样本验证（`E21` · 10 场景 · 294 图 · 激光 GT）
 
-在**零重训、零调参**条件下，[`scripts/run_e21_eth3d_ood_benchmark.py`](scripts/run_e21_eth3d_ood_benchmark.py) 在 3 个未知 ETH3D 多场景混合集（36 张真实跨场景 OOD 干扰图、0% 同场景泄露、0 字节 EXIF、官方 `metric.py` 对比激光扫描 GT 位姿）上评测全部 6 个变体：
+**OOD 核心结论（负结果）**：在**零重训、零调参**条件下，3 个未知 ETH3D DSLR 多场景集合（36 张跨场景真实 OOD 干扰、0% 泄露、0 字节 EXIF、官方 `metric.py` 对比激光扫描 GT 位姿）上，**剪枝/路由流水线（`V5 Router 70.46`、`V2 Clean BA 70.18`）并未超过 2016 年 COLMAP SIFT（`71.48`）或未剪枝 BA（`74.96`）**——IMC25 剪枝器（`τ=0.45`）在干净 DSLR 边上过剪 `-4.78`，学习型匹配在 `courtyard` 相邻墙面上发生别名混叠（`58.59` vs SIFT `92.04`）。仍有三项能力零样本成立：`36/36 (100%)` OOD 干扰拒识、图切分解锁 DA3 `+30.33`（`24.86 → 55.19`，仍低于 BA）、以及 `E19` 首次样本外阳性（零样本抓到 `179.99°` `relief/relief_2` 真折叠且干净模型 0 误报）：
 
 | 未知 ETH3D 集合 | `N` | 纯度 | OOD 拒识 | `V0` SIFT | `V1` 未剪枝 | `V2` Clean BA | `V3` Naive DA3 | `V4` 切分+DA3 | `V5` Router | E19 折叠审计 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -176,7 +178,7 @@ flowchart LR
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 112 个测试函数；[web,distributed] 收集 109 个、跳过 17 个；[all] 112/112 + 22/22 Spec Gate + audit_claims + 链接核验
+python scripts/run_ci.py       # 116 个测试函数；[web,distributed] 收集 113 个、跳过 17 个；[all] 116/116 + 22/22 Spec Gate + audit_claims + 链接核验
 python scripts/run_smoke.py    # 合成端到端冒烟（内参反算、反投影、PLY、Sim(3)、队列）
 spatial-imc serve --host 127.0.0.1 --port 8080
 ```
@@ -191,7 +193,7 @@ pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.gi
 # 补装 --no-deps 跳过的 DA3 运行时依赖（若环境尚未安装）：
 pip install einops safetensors torchvision
 
-spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --out-dir out_3d
+spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard --out-dir out_3d
 
 # 导出与原图分辨率严格对齐的 3DGS / Nerfstudio 工作空间（PowerShell 换行符用反引号 `）
 python scripts/export_to_3dgs.py \
@@ -240,14 +242,14 @@ spatial-imc/
 ├── experiments/            # 22 个内容校验 Spec Gate JSON 台账 (E01–E22)
 ├── benchmarks/             # 可复现原始 JSON 结果 (E09, E10, E08b, E11–E22)
 ├── scripts/                # 评测、未知 OOD (E21)、折叠守卫 (E22)、折叠检测/修复、3DGS、制图、页面生成、audit_claims、CI 与冒烟脚本
-├── tests/                  # 112 个测试函数；[web,distributed] 收集 109 个、跳过 17 个；[all] 112/112
-├── CHANGELOG.md            # 版本变更日志（至 v4.5.0）
-├── .zenodo.json            # Zenodo 元数据配置（v4.5.0；未接入 Zenodo 自动归档前不生成 DOI）
+├── tests/                  # 116 个测试函数；[web,distributed] 收集 113 个、跳过 17 个；[all] 116/116
+├── CHANGELOG.md            # 版本变更日志（至 v4.6.0）
+├── .zenodo.json            # Zenodo 元数据配置（v4.6.0；未接入 Zenodo 自动归档前不生成 DOI）
 ├── docs/
 │   ├── index.html          # 白底学术展示页 (GitHub Pages)
 │   ├── THROUGHPUT.md       # E09 逐集耗时、s/img 与峰值 VRAM 汇总
 │   ├── CASE_STUDY_church.md# church 簇 0 唯一分歧的精确整数分解报告
-│   ├── report/             # 6 页 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
+│   ├── report/             # 10 页 LaTeX 技术报告源码、自动生成的宏/表格/矢量图与 PDF
 │   ├── media/              # 3 段 12s 慢速并排分屏 gsplat 对比 MP4 (共 8.0 MB)
 │   └── adr/                # 架构决策记录 (0001–0003)
 ├── REPRODUCIBILITY.md      # 完整复现手册与产物溯源表
@@ -264,7 +266,7 @@ spatial-imc/
             Incremental SfM and Feed-Forward 3D Foundation Models},
   author = {Long, Fanwu},
   year   = {2026},
-  version = {4.5.0},
+  version = {4.6.0},
   url    = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

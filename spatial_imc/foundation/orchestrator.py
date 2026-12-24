@@ -71,6 +71,7 @@ class OrchestratorConfig:
     top_k: int = 25
     use_cgrsb: bool = True
     enable_sparse_ba: bool = True
+    enable_fold_guard: bool = False
     use_connectivity_safe_pruner: bool = True
     pruner_min_node_degree: int = 3
     pruner_min_rescue_prob: float = 0.20
@@ -239,6 +240,26 @@ def _run_default_sparse_frontend(
                 pruned_work_dir=work_dir / "sparse_clean_ba",
                 drop_pairs=drop_pairs,
             )
+            if cfg.enable_fold_guard:
+                try:
+                    from spatial_imc.graph_ml.fold_guard import run_fold_guarded_clean_ba
+
+                    fg = run_fold_guarded_clean_ba(
+                        clean_db_path=work_dir / "sparse_clean_ba" / "database.db",
+                        models_dir=models_dir,
+                        scene_dir=image_dir,
+                        work_dir=work_dir / "sparse_clean_ba",
+                        total_images=len(image_names),
+                        num_threads=1,
+                    )
+                    if fg.fold_detected and fg.repaired_models_dir:
+                        models_dir = Path(fg.repaired_models_dir)
+                        warnings.append(
+                            f"Fold guard repaired detected 180-deg fold ({fg.n_folded_pred} views, "
+                            f"{fg.n_cross_cut_edges_removed} cross-cut edges blacklisted)."
+                        )
+                except Exception as exc:
+                    warnings.append(f"Fold guard skipped ({type(exc).__name__}: {exc}).")
             ba_poses, ba_model_ids, ba_pts, ba_model_pts = extract_ba_poses_with_model_counts(models_dir)
             edge_weights: dict[tuple[str, str], float] = {}
             for e in edge_obs:

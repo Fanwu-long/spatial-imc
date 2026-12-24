@@ -21,7 +21,7 @@
 
 \title{\textbf{When to Trust Bundle Adjustment?}\\[2pt]
 \large A Reproducible Study, Dual-Candidate Protocol, GT-Free Fold Repair,\\and Unseen OOD Validation for Unordered Multi-Scene Photo Collections}
-\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.5.0}
+\author{Fanwu Long\\\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v4.6.0}
 \date{December 2026}
 
 \begin{document}
@@ -29,24 +29,25 @@
 
 \begin{abstract}
 On \NumDatasets{} IMC25 multi-scene photo collections (\NumImages{} images), pruned deterministic bundle adjustment
-(\textbf{Clean BA}, \MacroCleanBA{} macro IMC25) remains the strongest deployable baseline; per-cluster routing
-(\textbf{Router}, \MacroRouter{}) acts only as a fallback when BA collapses completely (\texttt{stairs}:
-$1.10\rightarrow10.89$) and is overall slightly below Clean BA (\MacroRouter{} vs.\ \MacroCleanBA{}, paired 95\% CI
-[\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}, spanning zero). Our primary methodological
-contribution is a \textbf{dual-candidate evaluation protocol}: for the same match-graph partition we cache \emph{both}
-a single-thread deterministic BA hypothesis and a Depth~Anything~3 (DA3) hypothesis for every cluster, making any
-routing policy—including an exhaustive/greedy oracle (\MacroOracle{})—exactly scorable with the unchanged official
-IMC25 metric. Across \NumClusters{} clusters, the router agrees with the oracle on 74/75 (\RuleAgreement\%, mean regret
-\MeanRegret{}, single disagreement on \texttt{church}: size~50, ratio~0.94, 7{,}412 pts, regret~\MaxRegret{}), while
-improving over same-partition always-BA (\MacroBAPart{}) by \RouterVsBAPartDelta{} entirely from \texttt{stairs}.
-E09 V3 naive DA3 scores \MacroNaive{} (13 sets, 7 zeros: \NumNaiveSkipped{} OOM-skipped + \NumNaiveMemErr{} host MemoryError;
-\NumNaiveRan{}/13 ok mean \MacroNaiveRan{}), configuration-aligned chunked DA3 (E10) scores \MacroChunkedDA{}, and
-partitioned DA3 \MacroFM{}; legacy COLMAP SIFT scores \MacroSift{} and unpruned ALIKED+LG BA \MacroBA{}. Given this partition, the 2-backend ceiling is 60.53 (+1.12 over Clean BA):
-the bottleneck is partition quality, not routing. Adding verified 3D--3D RANSAC Sim(3) cluster re-merging (\textbf{E15},
-LODO-selected $\tau=0.65$, $m=80$ across all 13 folds) recovers +1.12 macro IMC25 over partitioned Clean~BA
-(57.71$\to$\textbf{58.83}, 9/9 true merges, 0 false merges, all same-BA-model fragments) and lifts rescued Clean~BA by
-+0.81 mean across the five most-fragmented collections (driven by \texttt{amy\_gardens} +4.21; \texttt{lizard\_pond} $-0.18$; 3/5 unchanged at 0.00). We report negative results openly, audit BA non-determinism, and ship
-a content-verifying experiment gate so every number is regenerable from the repository.
+(\textbf{Clean BA}, \MacroCleanBA{} macro IMC25) remains the strongest base pipeline; per-cluster routing
+(\textbf{Router}, \MacroRouter{}) acts only as a fallback when BA collapses (\texttt{stairs}: $1.10\rightarrow10.89$)
+and trails Clean BA overall (\MacroRouter{} vs.\ \MacroCleanBA{}, paired 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}],
+mean \RouterVsCleanMean{}). To make routing policies and an exhaustive/greedy oracle (\MacroOracle{}) exactly scorable
+on the unchanged official metric, we cache both deterministic single-thread BA and Depth~Anything~3 (DA3) hypotheses
+per cluster (\NumClusters{} clusters; rule agrees 74/75, \RuleAgreement\%, regret \MeanRegret{}). E09 V3 naive DA3
+scores \MacroNaive{} (7 resource-failure zeros), chunked DA3 (E10) \MacroChunkedDA{}, partitioned DA3 \MacroFM{},
+COLMAP SIFT \MacroSift{}, and unpruned ALIKED+LG BA \MacroBA{}. Given the E09 partition, the 2-backend ceiling is
+60.53 (E12) and verified Sim(3) re-merging (E15, LODO $\tau=0.65, m=80$) lifts partitioned BA from 57.71 to 58.83.
+Addressing bimodal $180^\circ$ rotational folds (\texttt{amy\_gardens}, \texttt{church}), our GT-free-at-inference
+fold guard (\textbf{E19/E22}, 9 heuristic constants calibrated in-sample on IMC25, $K=\text{all}$ cross-cut blacklist;
+shipped in \texttt{spatial\_imc.graph\_ml.fold\_guard}) lifts Clean~BA to \textbf{60.30} ($+0.89$, 2/13 improved, 0 hurt;
+exact two-sided sign test $p=0.50$); adding a GT-free dataset-level collapse trigger ($\rho_{\text{ds}}<0.40$, firing
+only on \texttt{stairs} at 0.333) reaches \textbf{61.05} ($+1.64$, 3/13 improved, $p=0.25$). Evaluated zero-shot on
+three unseen non-IMC25 ETH3D collections (\textbf{E21}, 10 scenes, 294 photos, laser GT poses, 36/36 OOD distractors
+rejected), \textbf{the pruned/routed pipeline does not beat 2016 COLMAP SIFT or unpruned BA} (V5 Router 70.46,
+V2 Clean~BA 70.18 vs.\ V0 SIFT 71.48 and V1 Unpruned BA 74.96; pruner over-prunes clean DSLR scenes by $-4.78$), while
+partitioning still lifts DA3 by $+30.33$ ($24.86\to55.19$) and the fold detector catches a genuine $179.99^\circ$
+\texttt{relief}/\texttt{relief\_2} doppelganger fold out-of-sample with zero false positives on clean models.
 \end{abstract}
 
 \section{Introduction}
@@ -149,8 +150,8 @@ V3 naive DA3 on the whole collection; V4 partition + DA3 everywhere; V5 router; 
 \textbf{Determinism.} BA runs with one thread and a fixed seed. A five-repeat audit shows that eight-thread BA varies by
 up to 3.7 IMC25 points on \texttt{ETs} while single-thread BA is bit-identical (Appendix~\ref{app:variance}).
 \textbf{Oracle.} For $k\le10$ clusters we enumerate all $2^k$ assignments; otherwise greedy coordinate ascent.
-\textbf{Statistics.} Dataset-level differences are summarised by their mean and a 5{,}000-sample paired bootstrap
-95\% interval.
+\textbf{Statistics.} Dataset-level differences are summarised by their mean, a 2{,}000-sample paired bootstrap
+95\% interval (\texttt{seed=0}), and—when most per-dataset deltas are zero (E22)—exact two-sided sign-test $p$-values.
 
 \section{Results}
 \begin{table*}[t]
