@@ -622,6 +622,7 @@ def detect_fold_for_model(
             "reproj_err_ratio": sp["reproj_err_ratio"],
         },
         "top_edges": top_edges,
+        "edge_ba_vs_e_deg": {f"{e['image0']}||{e['image1']}": float(e["ang_ba_vs_e_deg"]) for e in edges},
         "folded_images": b_nodes,
         "good_images": g_nodes,
     }
@@ -709,6 +710,77 @@ def repair_fold_blacklist_all(
     n_removed = blacklist_cross_cut_pairs_multi(source_db, rep_db, cuts)
     n_models = run_deterministic_ba(rep_db, scene_dir, rep_models, num_threads=num_threads, seed=seed)
     return rep_models, n_removed, n_models
+
+
+def blacklist_fold_supporting_cross_cut_edges(
+    source_db: Path,
+    dest_db: Path,
+    cuts: Iterable[tuple[set[str], set[str]]],
+    edge_ba_vs_e_deg: dict[tuple[str, str], float],
+    *,
+    preserve_opposing_min_deg: float = 90.0,
+) -> tuple[int, int]:
+    """Copy a COLMAP DB and delete ONLY fold-supporting cross-cut edges (``ang(BA, E) < 90 deg``).
+
+    In a 180-degree folded BA sub-model, cross-cut edges whose two-view Essential matrix
+    agrees with the folded BA pose (``ang < 90 deg``) are the doppelganger edges that caused
+    the fold, whereas cross-cut edges with ``ang >= 90 deg`` oppose the fold and act as true
+    geometric bridges. Returns ``(n_removed, n_preserved_bridges)``.
+    """
+    cut_list = [(set(g), set(b)) for g, b in cuts if g and b]
+    dest_db.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source_db, dest_db)
+    if not cut_list:
+        return 0, 0
+    removed = 0
+    preserved = 0
+    with closing(sqlite3.connect(str(dest_db))) as con:
+        id_to_name = dict(con.execute("SELECT image_id, name FROM images").fetchall())
+        drop_pids: list[int] = []
+        for (pid,) in con.execute("SELECT pair_id FROM two_view_geometries").fetchall():
+            pid_i = int(pid)
+            n0 = id_to_name.get(pid_i // COLMAP_PAIR_ID_STRIDE)
+            n1 = id_to_name.get(pid_i % COLMAP_PAIR_ID_STRIDE)
+            if not n0 or not n1:
+                continue
+            if any((n0 in g and n1 in b) or (n1 in g and n0 in b) for g, b in cut_list):
+                ek = (n0, n1) if n0 < n1 else (n1, n0)
+                ang = edge_ba_vs_e_deg.get(ek)
+                if ang is not None and float(ang) >= float(preserve_opposing_min_deg):
+                    preserved += 1
+                else:
+                    drop_pids.append(pid_i)
+        if drop_pids:
+            con.executemany("DELETE FROM two_view_geometries WHERE pair_id = ?", [(p,) for p in drop_pids])
+            con.executemany("DELETE FROM matches WHERE pair_id = ?", [(p,) for p in drop_pids])
+            con.commit()
+            removed = len(drop_pids)
+    return removed, preserved
+
+
+def repair_fold_blacklist_supporting(
+    source_db: Path,
+    scene_dir: Path,
+    out_dir: Path,
+    cuts: Iterable[tuple[set[str], set[str]]],
+    edge_ba_vs_e_deg: dict[tuple[str, str], float],
+    *,
+    preserve_opposing_min_deg: float = 90.0,
+    num_threads: int = 1,
+    seed: int = 42,
+) -> tuple[Path, int, int, int]:
+    """Repair fold(s) by deleting fold-supporting cross-cut edges (<90 deg) while keeping opposing bridges (>=90 deg)."""
+    rep_db = out_dir / "database.db"
+    rep_models = out_dir / "models"
+    n_removed, n_preserved = blacklist_fold_supporting_cross_cut_edges(
+        source_db,
+        rep_db,
+        cuts,
+        edge_ba_vs_e_deg,
+        preserve_opposing_min_deg=preserve_opposing_min_deg,
+    )
+    n_models = run_deterministic_ba(rep_db, scene_dir, rep_models, num_threads=num_threads, seed=seed)
+    return rep_models, n_removed, n_preserved, n_models
 
 
 def repair_fold_split(

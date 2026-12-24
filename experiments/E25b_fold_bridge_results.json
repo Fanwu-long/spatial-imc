@@ -1,0 +1,47 @@
+{
+  "id": "E25b_fold_bridge_results",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E25_fold_bridge_unification.json (commit b23825f). Tests whether Pi3 Sim(3) re-unification resolves fragmented fold repairs across all 21 collections.",
+  "single_change": "Zero method changes; pins benchmarks/routing_study/e25_fold_bridge.json to Spec Gate verification.",
+  "invariants": [
+    "Immutable pre-registration experiments/E25_fold_bridge_unification.json untouched since commit b23825f",
+    "Pi3 bridge was invoked strictly on the 2 fragmented folds (amy_gardens, eth3d_doppelganger_relief) and zero-cost skipped on all other 19 collections",
+    "Negative finding: Pi3 itself exhibited 176.73 deg p90 rotation error (60% center inliers) on ETH3D relief and 25.81 deg median rotation error (52% center inliers) on amy_gardens, so the frozen GT-free rigidity gate safely rejected both merges (0 harmful merges)",
+    "Verdict is rejected (1/4 pre-registered gates passed; relief delta remains -0.8283)"
+  ],
+  "split": "All 21 real multi-scene collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images)",
+  "acceptance_gate": [
+    {"metric": "relief_bridge_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "eth3d_3set_bridge_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "imc25_13set_bridge_macro", "op": ">=", "value": 60.40},
+    {"metric": "all_21_bridge_vs_v2_n_hurt", "op": "==", "value": 0}
+  ],
+  "metrics": {
+    "relief_bridge_delta_vs_v2": -0.8283,
+    "eth3d_3set_bridge_delta_vs_v2": -0.2761,
+    "imc25_13set_bridge_macro": 60.4023,
+    "all_21_bridge_macro": 65.5526,
+    "all_21_bridge_vs_v2_n_hurt": 1,
+    "relief_pi3_p90_rot_err_deg": 176.726,
+    "amy_pi3_med_rot_err_deg": 25.8085
+  },
+  "metric_sources": {
+    "relief_bridge_delta_vs_v2": "benchmarks/routing_study/e25_fold_bridge.json#/per_collection_eth3d/eth3d_doppelganger_relief/delta_bridge_vs_v2",
+    "eth3d_3set_bridge_delta_vs_v2": "benchmarks/routing_study/e25_fold_bridge.json#/summary_eth3d_3/sign_test_bridge_vs_v2/delta_mean",
+    "imc25_13set_bridge_macro": "benchmarks/routing_study/e25_fold_bridge.json#/summary_imc25_13/macros/V2_fold_bridge",
+    "all_21_bridge_macro": "benchmarks/routing_study/e25_fold_bridge.json#/summary_all_21/macros/V2_fold_bridge",
+    "all_21_bridge_vs_v2_n_hurt": "benchmarks/routing_study/e25_fold_bridge.json#/summary_all_21/sign_test_bridge_vs_v2/n_hurt",
+    "relief_pi3_p90_rot_err_deg": "benchmarks/routing_study/e25_fold_bridge.json#/per_collection_eth3d/eth3d_doppelganger_relief/bridge_diagnostics/anchor_rigidity/p90_rot_err_deg",
+    "amy_pi3_med_rot_err_deg": "benchmarks/routing_study/e25_fold_bridge.json#/per_dataset_imc25/amy_gardens/bridge_diagnostics/anchor_rigidity/median_rot_err_deg"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e25_fold_bridge.json": "f3d3e617ff53229a"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e25_fold_bridge.json",
+    "experiments/E25_fold_bridge_unification.json",
+    "scripts/run_e25_fold_bridge.py"
+  ]
+}

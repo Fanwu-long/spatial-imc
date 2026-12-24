@@ -1,0 +1,639 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E25_fold_bridge_unification",
+  "preregistration_file": "experiments/E25_fold_bridge_unification.json",
+  "frozen_fold_bridge_constants": {
+    "min_parent_retention_no_bridge": 0.8,
+    "min_fragment_overlap_views": 5,
+    "min_matched_views_per_fragment": 5,
+    "max_median_rot_err_deg": 15.0,
+    "min_center_inlier_ratio": 0.7,
+    "center_inlier_rel_thresh": 0.15,
+    "max_bridge_views": 96
+  },
+  "summary_imc25_13": {
+    "n_collections": 13,
+    "n_images": 1945,
+    "n_fold_detected": 2,
+    "n_bridge_invoked": 1,
+    "n_bridge_merged": 0,
+    "macros": {
+      "V2_clean_ba": 59.4082,
+      "V2_fold_guarded_k_all": 60.4023,
+      "V2_fold_bridge": 60.4023,
+      "V5_fold_bridge_collapse": 61.1556
+    },
+    "sign_test_bridge_vs_v2": {
+      "n_collections": 13,
+      "a_macro": 60.4023,
+      "b_macro": 59.4082,
+      "delta_mean": 0.9941,
+      "n_improved": 2,
+      "n_hurt": 0,
+      "n_tied": 11,
+      "exact_sign_test_p_two_sided": 0.5
+    },
+    "sign_test_bridge_vs_k_all": {
+      "n_collections": 13,
+      "a_macro": 60.4023,
+      "b_macro": 60.4023,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 13,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_collapse_vs_v2": {
+      "n_collections": 13,
+      "a_macro": 61.1556,
+      "b_macro": 59.4082,
+      "delta_mean": 1.7473,
+      "n_improved": 3,
+      "n_hurt": 0,
+      "n_tied": 10,
+      "exact_sign_test_p_two_sided": 0.25
+    }
+  },
+  "summary_eth3d_3": {
+    "n_collections": 3,
+    "n_images": 294,
+    "n_fold_detected": 1,
+    "n_bridge_invoked": 1,
+    "n_bridge_merged": 0,
+    "macros": {
+      "V2_clean_ba": 70.1807,
+      "V2_fold_guarded_k_all": 69.9046,
+      "V2_fold_bridge": 69.9046,
+      "V5_fold_bridge_collapse": 69.9046
+    },
+    "sign_test_bridge_vs_v2": {
+      "n_collections": 3,
+      "a_macro": 69.9046,
+      "b_macro": 70.1807,
+      "delta_mean": -0.2761,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 2,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_vs_k_all": {
+      "n_collections": 3,
+      "a_macro": 69.9046,
+      "b_macro": 69.9046,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 3,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_collapse_vs_v2": {
+      "n_collections": 3,
+      "a_macro": 69.9046,
+      "b_macro": 70.1807,
+      "delta_mean": -0.2761,
+      "n_improved": 0,
+      "n_hurt": 1,
+      "n_tied": 2,
+      "exact_sign_test_p_two_sided": 1.0
+    }
+  },
+  "summary_e24_5": {
+    "n_collections": 5,
+    "n_images": 464,
+    "n_fold_detected": 0,
+    "n_bridge_invoked": 0,
+    "n_bridge_merged": 0,
+    "macros": {
+      "V2_clean_ba": 76.3319,
+      "V2_fold_guarded_k_all": 76.3319,
+      "V2_fold_bridge": 76.3319,
+      "V5_fold_bridge_collapse": 76.3319
+    },
+    "sign_test_bridge_vs_v2": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_vs_k_all": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_collapse_vs_v2": {
+      "n_collections": 5,
+      "a_macro": 76.3319,
+      "b_macro": 76.3319,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 5,
+      "exact_sign_test_p_two_sided": 1.0
+    }
+  },
+  "summary_all_21": {
+    "n_collections": 21,
+    "n_images": 2703,
+    "n_fold_detected": 3,
+    "n_bridge_invoked": 2,
+    "n_bridge_merged": 0,
+    "macros": {
+      "V2_clean_ba": 64.9766,
+      "V2_fold_guarded_k_all": 65.5526,
+      "V2_fold_bridge": 65.5526,
+      "V5_fold_bridge_collapse": 66.0189
+    },
+    "sign_test_bridge_vs_v2": {
+      "n_collections": 21,
+      "a_macro": 65.5526,
+      "b_macro": 64.9766,
+      "delta_mean": 0.5759,
+      "n_improved": 2,
+      "n_hurt": 1,
+      "n_tied": 18,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_vs_k_all": {
+      "n_collections": 21,
+      "a_macro": 65.5526,
+      "b_macro": 65.5526,
+      "delta_mean": 0.0,
+      "n_improved": 0,
+      "n_hurt": 0,
+      "n_tied": 21,
+      "exact_sign_test_p_two_sided": 1.0
+    },
+    "sign_test_bridge_collapse_vs_v2": {
+      "n_collections": 21,
+      "a_macro": 66.0189,
+      "b_macro": 64.9766,
+      "delta_mean": 1.0422,
+      "n_improved": 3,
+      "n_hurt": 1,
+      "n_tied": 17,
+      "exact_sign_test_p_two_sided": 0.625
+    }
+  },
+  "preregistered_gate_evaluation": [
+    {
+      "metric": "relief_bridge_delta_vs_v2",
+      "op": ">",
+      "target": 0.0,
+      "actual": -0.8283,
+      "passed": false
+    },
+    {
+      "metric": "eth3d_3set_bridge_delta_vs_v2",
+      "op": ">",
+      "target": 0.0,
+      "actual": -0.2761,
+      "passed": false
+    },
+    {
+      "metric": "imc25_13set_bridge_macro",
+      "op": ">=",
+      "target": 60.4,
+      "actual": 60.4023,
+      "passed": true
+    },
+    {
+      "metric": "all_21_bridge_vs_v2_n_hurt",
+      "op": "==",
+      "target": 0,
+      "actual": 1,
+      "passed": false
+    }
+  ],
+  "verdict": "rejected",
+  "per_dataset_imc25": {
+    "ETs": {
+      "n_images": 22,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 63.1579,
+      "v2_fold_guarded_k_all_imc25": 63.1579,
+      "v2_fold_bridge_imc25": 63.1579,
+      "v5_fold_bridge_collapse_imc25": 63.1579,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "amy_gardens": {
+      "n_images": 200,
+      "fold_detected": true,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 15.6725,
+      "v2_fold_guarded_k_all_imc25": 19.8857,
+      "v2_fold_bridge_imc25": 19.8857,
+      "v5_fold_bridge_collapse_imc25": 19.8857,
+      "delta_bridge_vs_v2": 4.2132,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": true,
+        "parent_views": 42,
+        "n_fragments": 2,
+        "union_views_passed_to_ff": 55,
+        "anchor_cluster": "m_4_1",
+        "anchor_rigidity": {
+          "ok": true,
+          "n_shared": 23,
+          "scale": 0.05804115033646452,
+          "ref_diameter": 1.055523,
+          "inlier_thresh": 0.158328,
+          "center_inlier_ratio": 0.5217,
+          "center_rmse_norm": 0.343,
+          "median_rot_err_deg": 25.8085,
+          "p90_rot_err_deg": 37.2161
+        },
+        "anchor_passed_gate": false,
+        "candidates": [],
+        "merged_count": 0
+      },
+      "metrics_after_bridge": {
+        "imc25": 19.8857,
+        "maa": 11.04,
+        "clusterness": 100.0,
+        "n_reg": 84,
+        "n_models": 5,
+        "model_sizes": [
+          32,
+          23,
+          23,
+          15,
+          11
+        ]
+      },
+      "elapsed_seconds": 46.841
+    },
+    "fbk_vineyard": {
+      "n_images": 163,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 54.9077,
+      "v2_fold_guarded_k_all_imc25": 54.9077,
+      "v2_fold_bridge_imc25": 54.9077,
+      "v5_fold_bridge_collapse_imc25": 54.9077,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_haiper": {
+      "n_images": 54,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 57.7382,
+      "v2_fold_guarded_k_all_imc25": 57.7382,
+      "v2_fold_bridge_imc25": 57.7382,
+      "v5_fold_bridge_collapse_imc25": 57.7382,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_heritage": {
+      "n_images": 209,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 56.1449,
+      "v2_fold_guarded_k_all_imc25": 56.1449,
+      "v2_fold_bridge_imc25": 56.1449,
+      "v5_fold_bridge_collapse_imc25": 56.1449,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2023_theather_imc2024_church": {
+      "n_images": 76,
+      "fold_detected": true,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 53.0184,
+      "v2_fold_guarded_k_all_imc25": 61.7284,
+      "v2_fold_bridge_imc25": 61.7284,
+      "v5_fold_bridge_collapse_imc25": 61.7284,
+      "delta_bridge_vs_v2": 8.71,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "single_surviving_component"
+      },
+      "metrics_after_bridge": {
+        "imc25": 61.7284,
+        "maa": 44.64,
+        "clusterness": 100.0,
+        "n_reg": 75,
+        "n_models": 2,
+        "model_sizes": [
+          50,
+          25
+        ]
+      },
+      "elapsed_seconds": 0.08
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "n_images": 138,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 75.5043,
+      "v2_fold_guarded_k_all_imc25": 75.5043,
+      "v2_fold_bridge_imc25": 75.5043,
+      "v5_fold_bridge_collapse_imc25": 75.5043,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "imc2024_lizard_pond": {
+      "n_images": 214,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 43.771,
+      "v2_fold_guarded_k_all_imc25": 43.771,
+      "v2_fold_bridge_imc25": 43.771,
+      "v5_fold_bridge_collapse_imc25": 43.771,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_brandenburg_british_buckingham": {
+      "n_images": 225,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 86.911,
+      "v2_fold_guarded_k_all_imc25": 86.911,
+      "v2_fold_bridge_imc25": 86.911,
+      "v5_fold_bridge_collapse_imc25": 86.911,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "n_images": 168,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 84.1823,
+      "v2_fold_guarded_k_all_imc25": 84.1823,
+      "v2_fold_bridge_imc25": 84.1823,
+      "v5_fold_bridge_collapse_imc25": 84.1823,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "n_images": 225,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 90.9779,
+      "v2_fold_guarded_k_all_imc25": 90.9779,
+      "v2_fold_bridge_imc25": 90.9779,
+      "v5_fold_bridge_collapse_imc25": 90.9779,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "pt_stpeters_stpauls": {
+      "n_images": 200,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 89.222,
+      "v2_fold_guarded_k_all_imc25": 89.222,
+      "v2_fold_bridge_imc25": 89.222,
+      "v5_fold_bridge_collapse_imc25": 89.222,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "stairs": {
+      "n_images": 51,
+      "fold_detected": false,
+      "collapse_fallback_triggered": true,
+      "v2_clean_ba_imc25": 1.0989,
+      "v2_fold_guarded_k_all_imc25": 1.0989,
+      "v2_fold_bridge_imc25": 1.0989,
+      "v5_fold_bridge_collapse_imc25": 10.8911,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    }
+  },
+  "per_collection_eth3d": {
+    "eth3d_architecture_courtyard": {
+      "n_images": 99,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 58.5866,
+      "v2_fold_guarded_k_all_imc25": 58.5866,
+      "v2_fold_bridge_imc25": 58.5866,
+      "v5_fold_bridge_collapse_imc25": 58.5866,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    },
+    "eth3d_doppelganger_relief": {
+      "n_images": 96,
+      "fold_detected": true,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 64.1051,
+      "v2_fold_guarded_k_all_imc25": 63.2768,
+      "v2_fold_bridge_imc25": 63.2768,
+      "v5_fold_bridge_collapse_imc25": 63.2768,
+      "delta_bridge_vs_v2": -0.8283,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": true,
+        "parent_views": 34,
+        "n_fragments": 2,
+        "union_views_passed_to_ff": 34,
+        "anchor_cluster": "m_2_2",
+        "anchor_rigidity": {
+          "ok": true,
+          "n_shared": 20,
+          "scale": 0.06953232407950843,
+          "ref_diameter": 2.398815,
+          "inlier_thresh": 0.359822,
+          "center_inlier_ratio": 0.6,
+          "center_rmse_norm": 0.6219,
+          "median_rot_err_deg": 5.4097,
+          "p90_rot_err_deg": 176.726
+        },
+        "anchor_passed_gate": false,
+        "candidates": [],
+        "merged_count": 0
+      },
+      "metrics_after_bridge": {
+        "imc25": 63.2768,
+        "maa": 53.33,
+        "clusterness": 77.78,
+        "n_reg": 83,
+        "n_models": 4,
+        "model_sizes": [
+          27,
+          22,
+          20,
+          14
+        ]
+      },
+      "elapsed_seconds": 11.278
+    },
+    "eth3d_indoor_outdoor_4scene": {
+      "n_images": 99,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 87.8505,
+      "v2_fold_guarded_k_all_imc25": 87.8505,
+      "v2_fold_bridge_imc25": 87.8505,
+      "v5_fold_bridge_collapse_imc25": 87.8505,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      },
+      "metrics_after_bridge": null,
+      "elapsed_seconds": 0.0
+    }
+  },
+  "per_collection_e24": {
+    "e24_deepblending_mip360_indoor": {
+      "n_images": 96,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 31.4607,
+      "v2_fold_guarded_k_all_imc25": 31.4607,
+      "v2_fold_bridge_imc25": 31.4607,
+      "v5_fold_bridge_collapse_imc25": 31.4607,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      }
+    },
+    "e24_eth3d_unused_laser_gt": {
+      "n_images": 84,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 86.9955,
+      "v2_fold_guarded_k_all_imc25": 86.9955,
+      "v2_fold_bridge_imc25": 86.9955,
+      "v5_fold_bridge_collapse_imc25": 86.9955,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      }
+    },
+    "e24_mip360_botanical_foliage": {
+      "n_images": 92,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 82.2511,
+      "v2_fold_guarded_k_all_imc25": 82.2511,
+      "v2_fold_bridge_imc25": 82.2511,
+      "v5_fold_bridge_collapse_imc25": 82.2511,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      }
+    },
+    "e24_mip360_tabletop_interior": {
+      "n_images": 96,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 100.0,
+      "v2_fold_guarded_k_all_imc25": 100.0,
+      "v2_fold_bridge_imc25": 100.0,
+      "v5_fold_bridge_collapse_imc25": 100.0,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      }
+    },
+    "e24_tnt_vehicles_outdoor": {
+      "n_images": 96,
+      "fold_detected": false,
+      "collapse_fallback_triggered": false,
+      "v2_clean_ba_imc25": 80.9524,
+      "v2_fold_guarded_k_all_imc25": 80.9524,
+      "v2_fold_bridge_imc25": 80.9524,
+      "v5_fold_bridge_collapse_imc25": 80.9524,
+      "delta_bridge_vs_v2": 0.0,
+      "delta_bridge_vs_k_all": 0.0,
+      "bridge_diagnostics": {
+        "bridge_invoked": false,
+        "reason": "no_fold_detected"
+      }
+    }
+  }
+}

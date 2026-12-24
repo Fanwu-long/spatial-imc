@@ -1,0 +1,32 @@
+{
+  "id": "E26_selective_fold_blacklist",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Across a detected 180-degree rotational fold bipartition (S, T), deleting ONLY fold-supporting cross-cut edges (ang(R_BA, R_E) < 90.0 deg, the geometric midpoint between 0 deg fold-agreement and 180 deg fold-opposition) while preserving fold-opposing true geometric bridges (ang(R_BA, R_E) >= 90.0 deg) unfolds folded models without severing true bridges on ETH3D relief, achieving zero regressions across all 21 collections.",
+  "single_change": "Replace K=all cross-cut deletion with selective fold-supporting cross-cut deletion (preserve_opposing_min_deg = 90.0 deg geometric midpoint, zero tuned parameters), keeping all E23 detector and collapse constants frozen.",
+  "frozen_parameters": {
+    "edge_pruner_threshold": 0.45,
+    "ba_num_threads": 1,
+    "ba_seed": 42,
+    "preserve_opposing_min_deg": 90.0
+  },
+  "invariants": [
+    "Pre-registered and committed BEFORE executing any E26 evaluation",
+    "Zero GT poses used during detection or selective cross-cut edge filtering",
+    "Uses strictly the un-tuned 90.0 deg geometric midpoint between 0 deg and 180 deg",
+    "Evaluated across all 21 real multi-scene collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images)"
+  ],
+  "split": "All 21 real multi-scene collections (13 IMC25 + 3 ETH3D OOD + 5 E24 external = 2,703 images)",
+  "acceptance_gate": [
+    {"metric": "relief_selective_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "eth3d_3set_selective_delta_vs_v2", "op": ">", "value": 0.0},
+    {"metric": "imc25_13set_selective_macro", "op": ">=", "value": 60.40},
+    {"metric": "all_21_selective_vs_v2_n_hurt", "op": "==", "value": 0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E26_selective_fold_blacklist.json",
+    "spatial_imc/diagnostics/fold.py"
+  ]
+}
