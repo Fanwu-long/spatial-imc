@@ -7,7 +7,7 @@
 ![Release](https://img.shields.io/badge/release-v4.7.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-29%2F29%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-31%2F31%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
@@ -31,7 +31,7 @@ In unordered multi-scene SfM, **bimodal rotational pose folds** combined with **
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 134 test functions ([web,distributed] 131 collected, 17 skipped) + 29/29 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 134 test functions ([web,distributed] 131 collected, 17 skipped) + 31/31 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 

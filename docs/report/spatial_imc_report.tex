@@ -1,6 +1,6 @@
 \documentclass[10pt,twocolumn,letterpaper]{article}
 \usepackage{times}
-\usepackage[letterpaper,textwidth=6.9in,textheight=9.2in,columnsep=0.28in,top=0.82in]{geometry}
+\usepackage[letterpaper,textwidth=6.95in,textheight=9.30in,columnsep=0.26in,top=0.78in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb}
@@ -101,12 +101,12 @@ In both cases, $\det(R_{\text{pred}}^\top R_{\text{gt}})=+1$ for every camera in
 \paragraph{Not caused by edge pruning.}
 Unpruned ALIKED+LightGlue BA folds on the same two collections (\texttt{church}: 21/49 folded; \texttt{amy\_gardens}: 29/61 folded). Even when the 5-D monotone pruner drops 54\% of verified edges on \texttt{amy\_gardens} (394/726), the remaining self-consistent symmetric edges still fold \texttt{models/0}.
 
-\paragraph{Largest-sub-model-first selection bias.}
-Our evaluation harness (\texttt{cluster\_benchmark.py}) ranks COLMAP sub-models by \texttt{(-num\_reg\_images, -num\_points3D)} and assigns each image to the highest-ranked sub-model containing it. On \texttt{amy\_gardens}, clean \texttt{model 1} (33 views, 93.9\% pairs $<10^\circ$) overlaps 20 views of folded \texttt{model 0} (42 views, 49.2\% $<10^\circ$), so largest-first selection hands all 20 overlapping cameras to the folded model. On \texttt{church}, \texttt{models/1} and \texttt{models/2} (21 views each) overlap 20/21 views of folded \texttt{model 0} and contribute only one view apiece. Figure~\ref{fig:fold_3d} visualizes the folded and repaired 3D frustum rings.
+\paragraph{Largest-sub-model-first selection across pipelines.}
+Under COLMAP's default \texttt{multiple\_models=true} (\texttt{incremental\_pipeline.h} L33--47; \texttt{.cc} L706--710), subsequent sub-models may re-register up to \texttt{max\_model\_overlap=20} images already present in \texttt{model 0}, creating an exact 20-image overlap between folded \texttt{model 0} and clean \texttt{model 1} on both \texttt{amy\_gardens} (42 vs.\ 33 views) and \texttt{church} (47 vs.\ 21 views). To test whether the resulting penalty is specific to our evaluation harness (\texttt{cluster\_benchmark.py}, sorting by \texttt{(-num\_reg\_images, -num\_points3D)}), Table~\ref{tab:submodel_sel} (Appendix~\ref{app:per_collection}) evaluates mainstream assignment strategies on the identical cached sub-models: (a)~our harness largest-first, (b)~\texttt{hloc} single-largest selection (\texttt{hloc/reconstruction.py} L117--139, keeping only $\arg\max |V_m|$), (c)~COLMAP first-registered creation order (\texttt{0,1,\dots}, keep first), and (d)~the IMC25 Kaggle baseline overwrite loop (\texttt{for map\_index, cur\_map in maps.items()}, last overwrites). Both (b)~\texttt{hloc} (mean 23.86; \texttt{church} 32.04) and (c)~first-registered order (mean 34.35, identical to (a)) assign 20/20 overlaps to folded \texttt{model 0}, while (d)~last-overwrite rescues \texttt{amy\_gardens} (19.89) yet degrades \texttt{church} (53.02$\to$47.41, mean 33.65). Thus, no ordering heuristic resolves folded sub-models; Figure~\ref{fig:fold_3d} visualizes the folded and repaired 3D frustum rings.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.76\textwidth]{fig_fold_3d_proof}
+\includegraphics[width=0.68\textwidth]{fig_fold_3d_proof}
 \caption{Reconstructed \texttt{pycolmap} camera frustums and sparse points on \texttt{amy\_gardens} and \texttt{church}. Left: folded \texttt{models/0} where two internally rigid halves (blue, red) meet at $\approx 180^\circ$. Right: repaired sub-models after GT-free cross-cut removal.}
 \label{fig:fold_3d}
 \end{figure*}
@@ -117,7 +117,7 @@ Figure~\ref{fig:fold_method} outlines the inference-time GT-free diagnostic and 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.94\textwidth]{fig_fold_method}
+\includegraphics[width=0.86\textwidth]{fig_fold_method}
 \caption{GT-free rotational fold detection, error-weighted normalized cut, sub-model repair, and BA-statistics collapse trigger. All 17 constants are listed in Table~\ref{tab:constants}.}
 \label{fig:fold_method}
 \end{figure*}
@@ -221,13 +221,22 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 
 \clearpage
 \appendix
-\renewcommand{\arraystretch}{0.88}
+\small
+\renewcommand{\arraystretch}{0.84}
 \section*{Supplementary Material (Appendices A--D)}
 \addcontentsline{toc}{section}{Supplementary Material}
 
 \section{Per-Collection Breakdown Tables}
 \label{app:per_collection}
-Tables~\ref{tab:app_imc25}--\ref{tab:app_e24} report the per-collection scores summarized in Tables~\ref{tab:macro_main} and~\ref{tab:fold_summary}. For completeness, adding the E23 BA-statistics collapse trigger on top of fold-guarded BA (evaluated under pre-registered E23 and \textbf{rejected} because \texttt{relief} regressed by \ReliefImcDelta{}) reaches \EtwThreeImcColl{} (\EtwThreeImcCollDelta{}, 3/0/10, sign-test $p=\EtwThreeImcCollP{}$) in-sample on IMC25 by falling back on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$), \EtwThreeEthFg{} on ETH3D OOD, and \EtwThreeAllColl{} across all 16 collections ($p=\EtwThreeAllCollP{}$).
+Tables~\ref{tab:app_imc25}--\ref{tab:app_e24} report the per-collection scores summarized in Tables~\ref{tab:macro_main} and~\ref{tab:fold_summary}. Table~\ref{tab:submodel_sel} reports the E27 sub-model assignment audit. For completeness, adding the E23 BA-statistics collapse trigger on top of fold-guarded BA (evaluated under pre-registered E23 and \textbf{rejected} because \texttt{relief} regressed by \ReliefImcDelta{}) reaches \EtwThreeImcColl{} (\EtwThreeImcCollDelta{}, 3/0/10, sign-test $p=\EtwThreeImcCollP{}$) in-sample on IMC25 by falling back on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$), \EtwThreeEthFg{} on ETH3D OOD, and \EtwThreeAllColl{} across all 16 collections ($p=\EtwThreeAllCollP{}$).
+
+\begin{table}[h]
+\centering\scriptsize
+\renewcommand{\arraystretch}{0.86}\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{\input{tables/table_e27_submodel_selection.tex}}
+\caption{Sub-model assignment falsification audit (E27) on identical cached E09 COLMAP models ($m_0\cap m_1=20$ via \texttt{max\_model\_overlap=20}). Both \texttt{hloc} (b) and first-registered (c) assign 20/20 overlaps to folded \texttt{model 0}; IMC25 last-overwrite (d) degrades \texttt{church} ($-5.61$).}
+\label{tab:submodel_sel}
+\end{table}
 
 \begin{table*}[t]
 \centering\scriptsize

@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E27_submodel_selection_audit",
+  "preregistration_file": "experiments/E27_submodel_selection.json",
+  "upstream_code_references": {
+    "colmap_multiple_models": "https://github.com/colmap/colmap/blob/main/src/colmap/controllers/incremental_pipeline.h#L33-L47 (multiple_models=true, max_num_models=50, max_model_overlap=20, min_model_size=10) and incremental_pipeline.cc#L706-L710,L813-L826 (subsequent sub-models may share up to max_model_overlap=20 previously registered images; stored in sequential creation order 0,1,2,...)",
+    "hloc_reconstruction": "https://github.com/cvg/Hierarchical-Localization/blob/master/hloc/reconstruction.py#L117-L139 (selects strictly largest_index maximizing rec.num_reg_images(), discarding all smaller sub-models)",
+    "imc25_kaggle_baseline": "Kaggle IMC25 Baseline: DINOv2+ALIKED+LightGLUE (for map_index, cur_map in maps.items(): assigns predictions[filename_to_index[image.name]] in ascending map_index order, overwriting overlapping images with the later sub-model)",
+    "spatial_imc_harness": "spatial_imc/reconstruction/cluster_benchmark.py#L52-L126 (ranks by (-num_reg_images, -num_points3D, name) and keeps first assignment if img.name not in assigned)"
+  },
+  "summary": {
+    "n_datasets_evaluated": 2,
+    "overlap_amy_m0_m1": 20,
+    "overlap_church_m0_m1": 20,
+    "mean_imc25_by_strategy": {
+      "a_harness_largest_first": 34.3454,
+      "b_hloc_single_largest": 23.8557,
+      "c_first_registered_order": 34.3454,
+      "d_imc25_baseline_last_overwrite": 33.6486
+    },
+    "b_hloc_avoids_folded_m0": false,
+    "c_first_registered_avoids_folded_m0": false,
+    "d_imc25_baseline_overwrite_avoids_folded_m0": true,
+    "both_b_and_c_avoid_problem": false
+  },
+  "per_dataset": {
+    "amy_gardens": {
+      "n_submodels": 20,
+      "total_images": 200,
+      "top_submodels": [
+        {
+          "model_idx": 0,
+          "num_reg_images": 42,
+          "num_points3d": 6097
+        },
+        {
+          "model_idx": 1,
+          "num_reg_images": 33,
+          "num_points3d": 5896
+        },
+        {
+          "model_idx": 2,
+          "num_reg_images": 15,
+          "num_points3d": 2224
+        },
+        {
+          "model_idx": 3,
+          "num_reg_images": 9,
+          "num_points3d": 995
+        },
+        {
+          "model_idx": 4,
+          "num_reg_images": 11,
+          "num_points3d": 830
+        },
+        {
+          "model_idx": 5,
+          "num_reg_images": 6,
+          "num_points3d": 819
+        }
+      ],
+      "overlap_m0_m1": 20,
+      "overlap_m0_m2": 0,
+      "strategies": {
+        "a_harness_largest_first": {
+          "imc25": 15.6725,
+          "maa": 8.5,
+          "clusterness": 100.0,
+          "registered_images": 154,
+          "total_images": 200,
+          "assigned_from_model_0": 42,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 42,
+            "model_1": 13,
+            "model_10": 6,
+            "model_11": 3,
+            "model_12": 4,
+            "model_13": 4,
+            "model_14": 4,
+            "model_15": 3,
+            "model_16": 3,
+            "model_17": 3,
+            "model_18": 3,
+            "model_19": 3,
+            "model_2": 15,
+            "model_3": 9,
+            "model_4": 11,
+            "model_5": 6,
+            "model_6": 4,
+            "model_7": 5,
+            "model_8": 7,
+            "model_9": 6
+          }
+        },
+        "b_hloc_single_largest": {
+          "imc25": 15.6725,
+          "maa": 8.5,
+          "clusterness": 100.0,
+          "registered_images": 42,
+          "total_images": 200,
+          "assigned_from_model_0": 42,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 42
+          }
+        },
+        "c_first_registered_order": {
+          "imc25": 15.6725,
+          "maa": 8.5,
+          "clusterness": 100.0,
+          "registered_images": 154,
+          "total_images": 200,
+          "assigned_from_model_0": 42,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 42,
+            "model_1": 13,
+            "model_10": 6,
+            "model_11": 3,
+            "model_12": 4,
+            "model_13": 4,
+            "model_14": 4,
+            "model_15": 3,
+            "model_16": 3,
+            "model_17": 3,
+            "model_18": 3,
+            "model_19": 3,
+            "model_2": 15,
+            "model_3": 9,
+            "model_4": 11,
+            "model_5": 6,
+            "model_6": 4,
+            "model_7": 5,
+            "model_8": 7,
+            "model_9": 6
+          }
+        },
+        "d_imc25_baseline_last_overwrite": {
+          "imc25": 19.8857,
+          "maa": 11.04,
+          "clusterness": 100.0,
+          "registered_images": 154,
+          "total_images": 200,
+          "assigned_from_model_0": 21,
+          "overlap_m0_m1_assigned_to_model_0": 0,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 21,
+            "model_1": 33,
+            "model_10": 6,
+            "model_11": 4,
+            "model_12": 4,
+            "model_13": 4,
+            "model_14": 4,
+            "model_15": 3,
+            "model_16": 3,
+            "model_17": 4,
+            "model_18": 3,
+            "model_19": 3,
+            "model_2": 15,
+            "model_3": 9,
+            "model_4": 11,
+            "model_5": 6,
+            "model_6": 4,
+            "model_7": 5,
+            "model_8": 6,
+            "model_9": 6
+          }
+        }
+      }
+    },
+    "imc2023_theather_imc2024_church": {
+      "n_submodels": 4,
+      "total_images": 76,
+      "top_submodels": [
+        {
+          "model_idx": 0,
+          "num_reg_images": 47,
+          "num_points3d": 7412
+        },
+        {
+          "model_idx": 1,
+          "num_reg_images": 21,
+          "num_points3d": 4546
+        },
+        {
+          "model_idx": 2,
+          "num_reg_images": 21,
+          "num_points3d": 4539
+        },
+        {
+          "model_idx": 3,
+          "num_reg_images": 25,
+          "num_points3d": 2448
+        }
+      ],
+      "overlap_m0_m1": 20,
+      "overlap_m0_m2": 20,
+      "strategies": {
+        "a_harness_largest_first": {
+          "imc25": 53.0184,
+          "maa": 36.07,
+          "clusterness": 100.0,
+          "registered_images": 74,
+          "total_images": 76,
+          "assigned_from_model_0": 47,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 47,
+            "model_1": 1,
+            "model_2": 1,
+            "model_3": 25
+          }
+        },
+        "b_hloc_single_largest": {
+          "imc25": 32.0388,
+          "maa": 23.57,
+          "clusterness": 50.0,
+          "registered_images": 47,
+          "total_images": 76,
+          "assigned_from_model_0": 47,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 47
+          }
+        },
+        "c_first_registered_order": {
+          "imc25": 53.0184,
+          "maa": 36.07,
+          "clusterness": 100.0,
+          "registered_images": 74,
+          "total_images": 76,
+          "assigned_from_model_0": 47,
+          "overlap_m0_m1_assigned_to_model_0": 20,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 47,
+            "model_1": 1,
+            "model_2": 1,
+            "model_3": 25
+          }
+        },
+        "d_imc25_baseline_last_overwrite": {
+          "imc25": 47.4114,
+          "maa": 31.07,
+          "clusterness": 100.0,
+          "registered_images": 74,
+          "total_images": 76,
+          "assigned_from_model_0": 27,
+          "overlap_m0_m1_assigned_to_model_0": 0,
+          "overlap_m0_m1_total": 20,
+          "counts_by_model": {
+            "model_0": 27,
+            "model_1": 1,
+            "model_2": 21,
+            "model_3": 25
+          }
+        }
+      }
+    }
+  }
+}

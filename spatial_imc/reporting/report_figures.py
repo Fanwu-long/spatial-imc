@@ -1026,6 +1026,38 @@ def table_e24_per_collection() -> None:
     print("saved table_e24_per_collection.tex")
 
 
+def table_e27_submodel_selection() -> None:
+    """Sub-model-to-image assignment falsification table (E27) on amy_gardens & church."""
+    e27 = _load_json_opt("benchmarks/routing_study/e27_submodel_selection.json")
+    if not e27:
+        return
+    amy = e27["per_dataset"]["amy_gardens"]["strategies"]
+    chu = e27["per_dataset"]["imc2023_theather_imc2024_church"]["strategies"]
+    m_avg = e27["summary"]["mean_imc25_by_strategy"]
+    rows = [
+        ("a_harness_largest_first", r"(a) Harness largest-first (\texttt{cluster\_benchmark})"),
+        ("b_hloc_single_largest", r"(b) \texttt{hloc} single-largest (\texttt{reconstruction.py})"),
+        ("c_first_registered_order", r"(c) First-registered order (\texttt{models/0,1,\dots})"),
+        ("d_imc25_baseline_last_overwrite", r"(d) IMC25 Kaggle baseline (last-map overwrite)"),
+    ]
+    lines = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r"Sub-Model Assignment Strategy & \texttt{amy} & \texttt{church} & Mean & $m_0\cap m_1 \to m_0$ \\",
+        r"\midrule",
+    ]
+    for key, label in rows:
+        a = amy[key]
+        c = chu[key]
+        ov_s = f"{a['overlap_m0_m1_assigned_to_model_0']}/{a['overlap_m0_m1_total']}, {c['overlap_m0_m1_assigned_to_model_0']}/{c['overlap_m0_m1_total']}"
+        lines.append(
+            f"{label} & {a['imc25']:.2f} & {c['imc25']:.2f} & {m_avg[key]:.2f} & {ov_s} \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e27_submodel_selection.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e27_submodel_selection.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1362,6 +1394,7 @@ def main() -> None:
     table_fold_summary()
     table_e21_ood()
     table_e24_per_collection()
+    table_e27_submodel_selection()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

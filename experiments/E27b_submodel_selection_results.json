@@ -1,0 +1,47 @@
+{
+  "id": "E27b_submodel_selection_results",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E27_submodel_selection.json (commit 296ce77). Confirms whether folded-model camera assignment occurs across mainstream COLMAP/hloc/IMC25 strategies rather than only in cluster_benchmark.py.",
+  "single_change": "Zero method changes; pins benchmarks/routing_study/e27_submodel_selection.json to Spec Gate verification.",
+  "invariants": [
+    "Immutable pre-registration experiments/E27_submodel_selection.json untouched since commit 296ce77",
+    "All four strategies evaluated on identical cached E09 clean_ba COLMAP sub-models using unchanged official IMC25 metric.py",
+    "COLMAP multiple_models=true with max_model_overlap=20 (incremental_pipeline.h#L41, .cc#L706-L710) creates exact 20-image overlap between folded model 0 and clean model 1 on both amy_gardens and church",
+    "Both (b) hloc single-largest (hloc/reconstruction.py#L117-L139: 15.67 / 32.04, mean 23.86) and (c) COLMAP first-registered order (15.67 / 53.02, mean 34.35) assign 20/20 overlapping cameras to folded model 0 identically to (a) harness largest-first (34.35)",
+    "Diagnostic (d) IMC25 Kaggle baseline last-overwrite loop rescues amy_gardens (19.89) by overwriting with model 1, but degrades church (53.02 -> 47.41, mean 33.65) by leaving 27 cameras in folded model 0 while sharding across models 0 and 2"
+  ],
+  "split": "2 folded IMC25 collections (amy_gardens, church)",
+  "acceptance_gate": [
+    {"metric": "n_datasets_evaluated", "op": "==", "value": 2},
+    {"metric": "overlap_amy_m0_m1", "op": "==", "value": 20},
+    {"metric": "overlap_church_m0_m1", "op": "==", "value": 20}
+  ],
+  "metrics": {
+    "n_datasets_evaluated": 2,
+    "overlap_amy_m0_m1": 20,
+    "overlap_church_m0_m1": 20,
+    "mean_a_harness_largest_first": 34.3454,
+    "mean_b_hloc_single_largest": 23.8557,
+    "mean_c_first_registered_order": 34.3454,
+    "mean_d_imc25_baseline_last_overwrite": 33.6486
+  },
+  "metric_sources": {
+    "n_datasets_evaluated": "benchmarks/routing_study/e27_submodel_selection.json#/summary/n_datasets_evaluated",
+    "overlap_amy_m0_m1": "benchmarks/routing_study/e27_submodel_selection.json#/summary/overlap_amy_m0_m1",
+    "overlap_church_m0_m1": "benchmarks/routing_study/e27_submodel_selection.json#/summary/overlap_church_m0_m1",
+    "mean_a_harness_largest_first": "benchmarks/routing_study/e27_submodel_selection.json#/summary/mean_imc25_by_strategy/a_harness_largest_first",
+    "mean_b_hloc_single_largest": "benchmarks/routing_study/e27_submodel_selection.json#/summary/mean_imc25_by_strategy/b_hloc_single_largest",
+    "mean_c_first_registered_order": "benchmarks/routing_study/e27_submodel_selection.json#/summary/mean_imc25_by_strategy/c_first_registered_order",
+    "mean_d_imc25_baseline_last_overwrite": "benchmarks/routing_study/e27_submodel_selection.json#/summary/mean_imc25_by_strategy/d_imc25_baseline_last_overwrite"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e27_submodel_selection.json": "a8f5b8f6a851b64c"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e27_submodel_selection.json",
+    "experiments/E27_submodel_selection.json",
+    "scripts/run_e27_submodel_selection.py"
+  ]
+}

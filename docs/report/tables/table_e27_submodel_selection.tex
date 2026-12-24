@@ -1,0 +1,10 @@
+\begin{tabular}{lrrrr}
+\toprule
+Sub-Model Assignment Strategy & \texttt{amy} & \texttt{church} & Mean & $m_0\cap m_1 \to m_0$ \\
+\midrule
+(a) Harness largest-first (\texttt{cluster\_benchmark}) & 15.67 & 53.02 & 34.35 & 20/20, 20/20 \\
+(b) \texttt{hloc} single-largest (\texttt{reconstruction.py}) & 15.67 & 32.04 & 23.86 & 20/20, 20/20 \\
+(c) First-registered order (\texttt{models/0,1,\dots}) & 15.67 & 53.02 & 34.35 & 20/20, 20/20 \\
+(d) IMC25 Kaggle baseline (last-map overwrite) & 19.89 & 47.41 & 33.65 & 0/20, 0/20 \\
+\bottomrule
+\end{tabular}
