@@ -1,0 +1,835 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E21_eth3d_unseen_ood_benchmark",
+  "dataset_source": {
+    "name": "ETH3D Multi-View Training DSLR JPG (Schops et al., CVPR 2017)",
+    "url": "https://www.eth3d.net/datasets",
+    "license": "CC BY-NC-SA 4.0 (original images NOT committed to repo)",
+    "is_imc25": false,
+    "zero_shot_transfer": true,
+    "n_unique_scenes": 10,
+    "n_collections": 3,
+    "total_images": 294,
+    "same_scene_distractor_leakage": 0,
+    "gt_pose_source": "dslr_calibration_jpg/images.txt (laser-scanned millimeter GT)",
+    "thresholds_m": "0.025;0.05;0.1;0.2;0.5;1.0"
+  },
+  "macro_imc25": {
+    "V0_colmap_sift": 71.4817,
+    "V1_unpruned_ba": 74.9568,
+    "V2_clean_ba": 70.1807,
+    "V3_naive_da3": 24.8629,
+    "V4_partition_da3": 55.188,
+    "V5_router": 70.4581
+  },
+  "macro_maa": {
+    "V0_colmap_sift": 77.9767,
+    "V1_unpruned_ba": 75.6733,
+    "V2_clean_ba": 66.5667,
+    "V3_naive_da3": 27.2333,
+    "V4_partition_da3": 44.4233,
+    "V5_router": 67.0133
+  },
+  "macro_clusterness": {
+    "V0_colmap_sift": 68.0833,
+    "V1_unpruned_ba": 75.0033,
+    "V2_clean_ba": 74.6867,
+    "V3_naive_da3": 26.81,
+    "V4_partition_da3": 74.88,
+    "V5_router": 74.6867
+  },
+  "summary": {
+    "mean_weighted_purity": 0.8074,
+    "mean_fragmented_gt_fraction": 0.4167,
+    "total_ood_outliers": 36,
+    "total_ood_outliers_rejected": 36,
+    "ood_outlier_rejection_rate": 1.0,
+    "e19_fold_detector_flagged_collections": 1,
+    "exif_bytes_remaining": 0,
+    "v4_minus_v3_partition_unlocks_da3": 30.3251,
+    "v2_minus_v0_clean_ba_vs_sift": -1.301,
+    "v2_minus_v1_pruner_transfer": -4.7761
+  },
+  "per_collection": {
+    "eth3d_doppelganger_relief": {
+      "collection": "eth3d_doppelganger_relief",
+      "label": "ETH3D Doppelganger Relief (relief + relief_2 + kicker)",
+      "dump_stats": {
+        "collection": "eth3d_doppelganger_relief",
+        "label": "ETH3D Doppelganger Relief (relief + relief_2 + kicker)",
+        "total_images": 96,
+        "n_gt_scenes": 3,
+        "per_scene_counts": {
+          "kicker": 28,
+          "relief": 28,
+          "relief_2": 28
+        },
+        "n_gt_outliers": 12,
+        "same_scene_distractor_leakage": 0,
+        "distractor_source_scenes": [
+          "meadow",
+          "pipes",
+          "terrains",
+          "office",
+          "terrace",
+          "courtyard"
+        ],
+        "n_portrait": 18,
+        "n_landscape": 78,
+        "exif_bytes_remaining": 0,
+        "max_side_px": 1600,
+        "thresholds_m": "0.025;0.05;0.1;0.2;0.5;1.0"
+      },
+      "edge_pruner": {
+        "total_verified_edges": 743,
+        "dropped_edges": 262,
+        "kept_edges": 481,
+        "drop_ratio": 0.3526
+      },
+      "partition": {
+        "n_clusters": 3,
+        "n_gt_scenes": 3,
+        "weighted_purity": 0.6867,
+        "min_purity": 0.5294,
+        "fragmented_scenes": [
+          "relief",
+          "relief_2"
+        ],
+        "fragmented_gt_fraction": 0.6667,
+        "over_fragmented_gt2_scenes": [],
+        "missing_scenes": [],
+        "merged_clusters": [
+          {
+            "cluster": 0,
+            "scene_counts": {
+              "relief": 16,
+              "relief_2": 18
+            }
+          },
+          {
+            "cluster": 2,
+            "scene_counts": {
+              "relief": 12,
+              "relief_2": 10
+            }
+          }
+        ],
+        "scene_to_clusters": {
+          "kicker": [
+            1
+          ],
+          "relief": [
+            0,
+            2
+          ],
+          "relief_2": [
+            0,
+            2
+          ]
+        },
+        "gt_outliers": 12,
+        "gt_outliers_rejected": 12,
+        "outlier_rejection_rate": 1.0,
+        "per_cluster": [
+          {
+            "cluster": 0,
+            "size": 34,
+            "top_gt_scene": "relief_2",
+            "purity": 0.5294,
+            "gt_scene_counts": {
+              "relief": 16,
+              "relief_2": 18
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 1,
+            "size": 27,
+            "top_gt_scene": "kicker",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "kicker": 27
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 2,
+            "size": 22,
+            "top_gt_scene": "relief",
+            "purity": 0.5455,
+            "gt_scene_counts": {
+              "relief": 12,
+              "relief_2": 10
+            },
+            "n_gt_outliers_in_cluster": 0
+          }
+        ]
+      },
+      "variants": {
+        "V0_colmap_sift": {
+          "imc25": 71.2606,
+          "maa": 89.67,
+          "clusterness": 59.12
+        },
+        "V1_unpruned_ba": {
+          "imc25": 64.9562,
+          "maa": 65.33,
+          "clusterness": 64.58
+        },
+        "V2_clean_ba": {
+          "imc25": 64.1051,
+          "maa": 64.0,
+          "clusterness": 64.21
+        },
+        "V3_naive_da3": {
+          "imc25": 24.4186,
+          "maa": 21.0,
+          "clusterness": 29.17,
+          "error": null
+        },
+        "V4_partition_da3": {
+          "imc25": 56.0099,
+          "maa": 49.67,
+          "clusterness": 64.21
+        },
+        "V5_router": {
+          "imc25": 64.1051,
+          "maa": 64.0,
+          "clusterness": 64.21
+        }
+      },
+      "v2_clean_ba_gt_rot_audit": {
+        "kicker": {
+          "n_reg": 27,
+          "n_gt": 28,
+          "median_deg": 0.478,
+          "p90_deg": 0.9927,
+          "frac_lt_1deg": 0.9003,
+          "frac_lt_5deg": 1.0
+        },
+        "relief": {
+          "n_reg": 28,
+          "n_gt": 28,
+          "median_deg": 111.4958,
+          "p90_deg": 178.6478,
+          "frac_lt_1deg": 0.3175,
+          "frac_lt_5deg": 0.3651
+        },
+        "relief_2": {
+          "n_reg": 28,
+          "n_gt": 28,
+          "median_deg": 1.6068,
+          "p90_deg": 136.1282,
+          "frac_lt_1deg": 0.381,
+          "frac_lt_5deg": 0.5238
+        }
+      },
+      "e19_fold_detector_audit": {
+        "models_checked": [
+          {
+            "model_id": "0",
+            "n_images": 34,
+            "fold_detected": true,
+            "n_folded_pred": 14,
+            "max_loop_residual_deg": 179.992
+          },
+          {
+            "model_id": "1",
+            "n_images": 22,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 23.298
+          },
+          {
+            "model_id": "2",
+            "n_images": 27,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 39.741
+          }
+        ],
+        "any_fold_flagged": true
+      },
+      "cluster_routing": [
+        {
+          "cluster": "cluster_0",
+          "size": 34,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 5478,
+          "routed_to": "ba",
+          "da3_mean_conf": 2.4788
+        },
+        {
+          "cluster": "cluster_1",
+          "size": 27,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 4106,
+          "routed_to": "ba",
+          "da3_mean_conf": 5.988
+        },
+        {
+          "cluster": "cluster_2",
+          "size": 22,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 5032,
+          "routed_to": "ba",
+          "da3_mean_conf": 1.1099
+        }
+      ],
+      "timings": {
+        "v0_colmap_sift_s": 0.05,
+        "aliked_lg_match_s": 0.01,
+        "v1_unpruned_ba_s": 0.0,
+        "v2_clean_ba_s": 0.01,
+        "v3_naive_da3_s": 17.5,
+        "v4_part_da3_s": 4.21,
+        "total_wall_s": 36.89
+      }
+    },
+    "eth3d_architecture_courtyard": {
+      "collection": "eth3d_architecture_courtyard",
+      "label": "ETH3D Architecture (courtyard + terrace + delivery_area)",
+      "dump_stats": {
+        "collection": "eth3d_architecture_courtyard",
+        "label": "ETH3D Architecture (courtyard + terrace + delivery_area)",
+        "total_images": 99,
+        "n_gt_scenes": 3,
+        "per_scene_counts": {
+          "courtyard": 32,
+          "delivery_area": 32,
+          "terrace": 23
+        },
+        "n_gt_outliers": 12,
+        "same_scene_distractor_leakage": 0,
+        "distractor_source_scenes": [
+          "pipes",
+          "office",
+          "meadow",
+          "kicker",
+          "relief",
+          "terrains"
+        ],
+        "n_portrait": 18,
+        "n_landscape": 81,
+        "exif_bytes_remaining": 0,
+        "max_side_px": 1600,
+        "thresholds_m": "0.025;0.05;0.1;0.2;0.5;1.0"
+      },
+      "edge_pruner": {
+        "total_verified_edges": 600,
+        "dropped_edges": 169,
+        "kept_edges": 431,
+        "drop_ratio": 0.2817
+      },
+      "partition": {
+        "n_clusters": 3,
+        "n_gt_scenes": 3,
+        "weighted_purity": 0.7356,
+        "min_purity": 0.5818,
+        "fragmented_scenes": [
+          "delivery_area"
+        ],
+        "fragmented_gt_fraction": 0.3333,
+        "over_fragmented_gt2_scenes": [],
+        "missing_scenes": [],
+        "merged_clusters": [
+          {
+            "cluster": 0,
+            "scene_counts": {
+              "courtyard": 32,
+              "terrace": 23
+            }
+          }
+        ],
+        "scene_to_clusters": {
+          "courtyard": [
+            0
+          ],
+          "delivery_area": [
+            1,
+            2
+          ],
+          "terrace": [
+            0
+          ]
+        },
+        "gt_outliers": 12,
+        "gt_outliers_rejected": 12,
+        "outlier_rejection_rate": 1.0,
+        "per_cluster": [
+          {
+            "cluster": 0,
+            "size": 55,
+            "top_gt_scene": "courtyard",
+            "purity": 0.5818,
+            "gt_scene_counts": {
+              "courtyard": 32,
+              "terrace": 23
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 1,
+            "size": 29,
+            "top_gt_scene": "delivery_area",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "delivery_area": 29
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 2,
+            "size": 3,
+            "top_gt_scene": "delivery_area",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "delivery_area": 3
+            },
+            "n_gt_outliers_in_cluster": 0
+          }
+        ]
+      },
+      "variants": {
+        "V0_colmap_sift": {
+          "imc25": 92.0415,
+          "maa": 85.26,
+          "clusterness": 100.0
+        },
+        "V1_unpruned_ba": {
+          "imc25": 66.6758,
+          "maa": 74.36,
+          "clusterness": 60.43
+        },
+        "V2_clean_ba": {
+          "imc25": 58.5866,
+          "maa": 57.37,
+          "clusterness": 59.85
+        },
+        "V3_naive_da3": {
+          "imc25": 20.7172,
+          "maa": 16.03,
+          "clusterness": 29.29,
+          "error": null
+        },
+        "V4_partition_da3": {
+          "imc25": 36.9426,
+          "maa": 26.6,
+          "clusterness": 60.43
+        },
+        "V5_router": {
+          "imc25": 58.5866,
+          "maa": 57.37,
+          "clusterness": 59.85
+        }
+      },
+      "v2_clean_ba_gt_rot_audit": {
+        "courtyard": {
+          "n_reg": 32,
+          "n_gt": 32,
+          "median_deg": 0.6101,
+          "p90_deg": 90.0259,
+          "frac_lt_1deg": 0.5544,
+          "frac_lt_5deg": 0.5565
+        },
+        "delivery_area": {
+          "n_reg": 32,
+          "n_gt": 32,
+          "median_deg": 36.4079,
+          "p90_deg": 116.7459,
+          "frac_lt_1deg": 0.0706,
+          "frac_lt_5deg": 0.244
+        },
+        "terrace": {
+          "n_reg": 23,
+          "n_gt": 23,
+          "median_deg": 0.1936,
+          "p90_deg": 0.3127,
+          "frac_lt_1deg": 1.0,
+          "frac_lt_5deg": 1.0
+        }
+      },
+      "e19_fold_detector_audit": {
+        "models_checked": [
+          {
+            "model_id": "0",
+            "n_images": 55,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 175.103
+          },
+          {
+            "model_id": "1",
+            "n_images": 27,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 49.379
+          },
+          {
+            "model_id": "2",
+            "n_images": 3,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 0.723
+          },
+          {
+            "model_id": "3",
+            "n_images": 4,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 3.173
+          },
+          {
+            "model_id": "4",
+            "n_images": 6,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 54.734
+          }
+        ],
+        "any_fold_flagged": false
+      },
+      "cluster_routing": [
+        {
+          "cluster": "cluster_0",
+          "size": 55,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 13765,
+          "routed_to": "ba",
+          "da3_mean_conf": 1.723
+        },
+        {
+          "cluster": "cluster_1",
+          "size": 29,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 5052,
+          "routed_to": "ba",
+          "da3_mean_conf": 3.1681
+        },
+        {
+          "cluster": "cluster_2",
+          "size": 3,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 679,
+          "routed_to": "ba",
+          "da3_mean_conf": 7.0384
+        }
+      ],
+      "timings": {
+        "v0_colmap_sift_s": 388.33,
+        "aliked_lg_match_s": 37.33,
+        "v1_unpruned_ba_s": 64.5,
+        "v2_clean_ba_s": 73.53,
+        "v3_naive_da3_s": 7.84,
+        "v4_part_da3_s": 3.78,
+        "total_wall_s": 621.52
+      }
+    },
+    "eth3d_indoor_outdoor_4scene": {
+      "collection": "eth3d_indoor_outdoor_4scene",
+      "label": "ETH3D 4-Scene Mix (office + pipes + meadow + terrains)",
+      "dump_stats": {
+        "collection": "eth3d_indoor_outdoor_4scene",
+        "label": "ETH3D 4-Scene Mix (office + pipes + meadow + terrains)",
+        "total_images": 99,
+        "n_gt_scenes": 4,
+        "per_scene_counts": {
+          "meadow": 15,
+          "office": 26,
+          "pipes": 14,
+          "terrains": 32
+        },
+        "n_gt_outliers": 12,
+        "same_scene_distractor_leakage": 0,
+        "distractor_source_scenes": [
+          "courtyard",
+          "terrace",
+          "delivery_area",
+          "kicker",
+          "relief",
+          "relief_2"
+        ],
+        "n_portrait": 22,
+        "n_landscape": 77,
+        "exif_bytes_remaining": 0,
+        "max_side_px": 1600,
+        "thresholds_m": "0.025;0.05;0.1;0.2;0.5;1.0"
+      },
+      "edge_pruner": {
+        "total_verified_edges": 446,
+        "dropped_edges": 159,
+        "kept_edges": 287,
+        "drop_ratio": 0.3565
+      },
+      "partition": {
+        "n_clusters": 6,
+        "n_gt_scenes": 4,
+        "weighted_purity": 1.0,
+        "min_purity": 1.0,
+        "fragmented_scenes": [
+          "meadow"
+        ],
+        "fragmented_gt_fraction": 0.25,
+        "over_fragmented_gt2_scenes": [
+          "meadow"
+        ],
+        "missing_scenes": [],
+        "merged_clusters": [],
+        "scene_to_clusters": {
+          "meadow": [
+            3,
+            4,
+            5
+          ],
+          "office": [
+            1
+          ],
+          "pipes": [
+            2
+          ],
+          "terrains": [
+            0
+          ]
+        },
+        "gt_outliers": 12,
+        "gt_outliers_rejected": 12,
+        "outlier_rejection_rate": 1.0,
+        "per_cluster": [
+          {
+            "cluster": 0,
+            "size": 32,
+            "top_gt_scene": "terrains",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "terrains": 32
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 1,
+            "size": 22,
+            "top_gt_scene": "office",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "office": 22
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 2,
+            "size": 14,
+            "top_gt_scene": "pipes",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "pipes": 14
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 3,
+            "size": 6,
+            "top_gt_scene": "meadow",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "meadow": 6
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 4,
+            "size": 5,
+            "top_gt_scene": "meadow",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "meadow": 5
+            },
+            "n_gt_outliers_in_cluster": 0
+          },
+          {
+            "cluster": 5,
+            "size": 4,
+            "top_gt_scene": "meadow",
+            "purity": 1.0,
+            "gt_scene_counts": {
+              "meadow": 4
+            },
+            "n_gt_outliers_in_cluster": 0
+          }
+        ]
+      },
+      "variants": {
+        "V0_colmap_sift": {
+          "imc25": 51.143,
+          "maa": 59.0,
+          "clusterness": 45.13
+        },
+        "V1_unpruned_ba": {
+          "imc25": 93.2384,
+          "maa": 87.33,
+          "clusterness": 100.0
+        },
+        "V2_clean_ba": {
+          "imc25": 87.8505,
+          "maa": 78.33,
+          "clusterness": 100.0
+        },
+        "V3_naive_da3": {
+          "imc25": 29.4528,
+          "maa": 44.67,
+          "clusterness": 21.97,
+          "error": null
+        },
+        "V4_partition_da3": {
+          "imc25": 72.6115,
+          "maa": 57.0,
+          "clusterness": 100.0
+        },
+        "V5_router": {
+          "imc25": 88.6827,
+          "maa": 79.67,
+          "clusterness": 100.0
+        }
+      },
+      "v2_clean_ba_gt_rot_audit": {
+        "meadow": {
+          "n_reg": 15,
+          "n_gt": 15,
+          "median_deg": 6.0116,
+          "p90_deg": 7.8903,
+          "frac_lt_1deg": 0.2381,
+          "frac_lt_5deg": 0.4857
+        },
+        "office": {
+          "n_reg": 25,
+          "n_gt": 26,
+          "median_deg": 1.0238,
+          "p90_deg": 82.2776,
+          "frac_lt_1deg": 0.4833,
+          "frac_lt_5deg": 0.6433
+        },
+        "pipes": {
+          "n_reg": 14,
+          "n_gt": 14,
+          "median_deg": 0.5354,
+          "p90_deg": 1.1198,
+          "frac_lt_1deg": 0.7802,
+          "frac_lt_5deg": 1.0
+        },
+        "terrains": {
+          "n_reg": 32,
+          "n_gt": 32,
+          "median_deg": 1.0412,
+          "p90_deg": 2.6534,
+          "frac_lt_1deg": 0.4819,
+          "frac_lt_5deg": 0.998
+        }
+      },
+      "e19_fold_detector_audit": {
+        "models_checked": [
+          {
+            "model_id": "0",
+            "n_images": 32,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 20.014
+          },
+          {
+            "model_id": "1",
+            "n_images": 21,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 76.075
+          },
+          {
+            "model_id": "2",
+            "n_images": 14,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 24.337
+          },
+          {
+            "model_id": "3",
+            "n_images": 9,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 7.705
+          },
+          {
+            "model_id": "4",
+            "n_images": 6,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 12.544
+          },
+          {
+            "model_id": "5",
+            "n_images": 6,
+            "fold_detected": false,
+            "n_folded_pred": 0,
+            "max_loop_residual_deg": 24.254
+          }
+        ],
+        "any_fold_flagged": false
+      },
+      "cluster_routing": [
+        {
+          "cluster": "cluster_0",
+          "size": 32,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 6742,
+          "routed_to": "ba",
+          "da3_mean_conf": 5.9901
+        },
+        {
+          "cluster": "cluster_1",
+          "size": 22,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 1721,
+          "routed_to": "ba",
+          "da3_mean_conf": 3.1503
+        },
+        {
+          "cluster": "cluster_2",
+          "size": 14,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 1625,
+          "routed_to": "ba",
+          "da3_mean_conf": 3.2563
+        },
+        {
+          "cluster": "cluster_3",
+          "size": 6,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 251,
+          "routed_to": "ba",
+          "da3_mean_conf": 2.3728
+        },
+        {
+          "cluster": "cluster_4",
+          "size": 5,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 699,
+          "routed_to": "ba",
+          "da3_mean_conf": 2.5544
+        },
+        {
+          "cluster": "cluster_5",
+          "size": 4,
+          "ba_reg_ratio": 1.0,
+          "ba_best_model_pts": 699,
+          "routed_to": "ba",
+          "da3_mean_conf": 4.7523
+        }
+      ],
+      "timings": {
+        "v0_colmap_sift_s": 214.36,
+        "aliked_lg_match_s": 63.07,
+        "v1_unpruned_ba_s": 26.94,
+        "v2_clean_ba_s": 22.14,
+        "v3_naive_da3_s": 7.71,
+        "v4_part_da3_s": 3.56,
+        "total_wall_s": 379.54
+      }
+    }
+  }
+}

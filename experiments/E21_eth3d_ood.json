@@ -1,0 +1,85 @@
+{
+  "id": "E21_eth3d_unseen_ood_benchmark",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "With zero retraining or threshold retuning from IMC25, Spatial-IMC's match-graph partitioner unlocks feed-forward DA3 (V4 > V3 by >= +15 macro IMC25), rejects >= 90% of genuine cross-scene OOD distractors (0% same-scene leakage), and E19's GT-free fold detector transfers zero-shot without false positives on clean unseen ETH3D collections.",
+  "single_change": "Add scripts/run_e21_eth3d_ood_benchmark.py evaluating 6 variants (V0 SIFT through V5 Router) + E19 GT-free fold detector on 3 unseen non-IMC25 ETH3D multi-scene collections (10 scenes, 294 shuffled EXIF-stripped photos, laser-scanned GT poses, exact official IMC25 metric.py).",
+  "invariants": [
+    "100% non-IMC25 ETH3D DSLR scenes (Schops et al., CVPR 2017, CC BY-NC-SA 4.0); zero IMC25 data overlap",
+    "Zero retraining and zero threshold retuning of IMC25 pruner, partitioner, router, or E19 fold detector",
+    "Zero same-scene distractor leakage (36/36 distractors drawn strictly from disjoint ETH3D scenes)",
+    "Zero EXIF metadata remaining (exif_bytes_remaining == 0); honest reporting of V2 vs V1 over-pruning (-4.78) and relief/relief_2 visual aliasing"
+  ],
+  "split": "3 unseen multi-scene ETH3D collections (10 scenes, 294 images: eth3d_doppelganger_relief 96, eth3d_architecture_courtyard 99, eth3d_indoor_outdoor_4scene 99)",
+  "acceptance_gate": [
+    {
+      "metric": "exif_bytes_remaining",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "same_scene_distractor_leakage",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "ood_outlier_rejection_rate",
+      "op": ">=",
+      "value": 0.9
+    },
+    {
+      "metric": "v4_minus_v3_partition_unlocks_da3",
+      "op": ">=",
+      "value": 15.0
+    },
+    {
+      "metric": "v5_router_macro",
+      "op": ">=",
+      "value": 65.0
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e21_eth3d_ood.json": "4b412ca372a378f7"
+  },
+  "metric_sources": {
+    "exif_bytes_remaining": "benchmarks/routing_study/e21_eth3d_ood.json#/summary/exif_bytes_remaining",
+    "same_scene_distractor_leakage": "benchmarks/routing_study/e21_eth3d_ood.json#/dataset_source/same_scene_distractor_leakage",
+    "total_images": "benchmarks/routing_study/e21_eth3d_ood.json#/dataset_source/total_images",
+    "ood_outlier_rejection_rate": "benchmarks/routing_study/e21_eth3d_ood.json#/summary/ood_outlier_rejection_rate",
+    "mean_weighted_purity": "benchmarks/routing_study/e21_eth3d_ood.json#/summary/mean_weighted_purity",
+    "v0_sift_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V0_colmap_sift",
+    "v1_unpruned_ba_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V1_unpruned_ba",
+    "v2_clean_ba_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V2_clean_ba",
+    "v3_naive_da3_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V3_naive_da3",
+    "v4_partition_da3_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V4_partition_da3",
+    "v5_router_macro": "benchmarks/routing_study/e21_eth3d_ood.json#/macro_imc25/V5_router",
+    "v4_minus_v3_partition_unlocks_da3": "benchmarks/routing_study/e21_eth3d_ood.json#/summary/v4_minus_v3_partition_unlocks_da3",
+    "e19_fold_detector_flagged_collections": "benchmarks/routing_study/e21_eth3d_ood.json#/summary/e19_fold_detector_flagged_collections"
+  },
+  "metrics": {
+    "exif_bytes_remaining": 0,
+    "same_scene_distractor_leakage": 0,
+    "total_images": 294,
+    "ood_outlier_rejection_rate": 1.0,
+    "mean_weighted_purity": 0.8074,
+    "v0_sift_macro": 71.4817,
+    "v1_unpruned_ba_macro": 74.9568,
+    "v2_clean_ba_macro": 70.1807,
+    "v3_naive_da3_macro": 24.8629,
+    "v4_partition_da3_macro": 55.188,
+    "v5_router_macro": 70.4581,
+    "v4_minus_v3_partition_unlocks_da3": 30.3251,
+    "e19_fold_detector_flagged_collections": 1
+  },
+  "artifacts": [
+    "scripts/run_e21_eth3d_ood_benchmark.py",
+    "scripts/make_e21_visuals_and_3dgs.py",
+    "benchmarks/routing_study/e21_eth3d_ood.json",
+    "docs/report/figures/fig_e21_ood_results.png",
+    "docs/report/figures/fig_e21_ood_results.pdf",
+    "docs/report/figures/fig_ood_relief.png",
+    "docs/report/figures/fig_ood_courtyard.png",
+    "docs/report/figures/fig_ood_indoor.png"
+  ]
+}

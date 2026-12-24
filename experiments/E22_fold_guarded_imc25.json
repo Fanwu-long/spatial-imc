@@ -1,0 +1,67 @@
+{
+  "id": "E22_fold_guarded_imc25",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Applying a zero-hyperparameter, 100% GT-free fold guard (detect_pose_fold -> if flagged folded, blacklist all GT-free cross-cut edges K=all and re-run deterministic single-thread BA) lifts 13-collection IMC25 macro score above V2 Clean BA (59.41) with zero regressions on all 11 clean collections.",
+  "single_change": "Add scripts/run_e22_fold_guarded_imc25.py scoring E19 GT-free cross-cut blacklist repairs inside the full 13-collection IMC25 benchmark with official metric.py (SHA-256 37364124...), plus dataset-level collapse fallback evaluation.",
+  "invariants": [
+    "100% GT-free detection and K=all cross-cut edge removal (zero tuned hyperparameters)",
+    "Zero regressions on all 11 clean IMC25 collections (0/11 false triggers, exact 0.00 delta)",
+    "Official IMC25 metric.py (SHA-256 37364124aa7a240f...) and deterministic single-thread COLMAP BA",
+    "Paired bootstrap 95% CI (2,000 resamples, seed=0) and residual church 2-hop bridge caveat reported openly"
+  ],
+  "split": "All 13 IMC25 multi-scene collections (1,945 images)",
+  "acceptance_gate": [
+    {
+      "metric": "n_flagged_folded",
+      "op": "==",
+      "value": 2
+    },
+    {
+      "metric": "n_hurt",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "v2_fold_guarded_clean_ba",
+      "op": ">",
+      "value": 60.0
+    },
+    {
+      "metric": "delta_mean_vs_v2",
+      "op": ">=",
+      "value": 0.5
+    }
+  ],
+  "artifact_sha256": {
+    "benchmarks/routing_study/e22_fold_guarded_imc25.json": "52bf007060c57592"
+  },
+  "metric_sources": {
+    "n_flagged_folded": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/n_flagged_folded",
+    "n_hurt": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/paired_bootstrap/fold_guarded_ba_vs_v2_clean_ba/n_hurt",
+    "v2_clean_ba": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/macros/V2_clean_ba",
+    "v2_fold_guarded_clean_ba": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/macros/V2_fold_guarded_clean_ba",
+    "delta_mean_vs_v2": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/paired_bootstrap/fold_guarded_ba_vs_v2_clean_ba/delta_mean",
+    "v5_fold_guarded_collapse_router": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/macros/V5_fold_guarded_collapse_router",
+    "amy_gardens_repaired": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/per_dataset/amy_gardens/v2_fold_guarded_imc25",
+    "church_repaired": "benchmarks/routing_study/e22_fold_guarded_imc25.json#/per_dataset/imc2023_theather_imc2024_church/v2_fold_guarded_imc25"
+  },
+  "metrics": {
+    "n_flagged_folded": 2,
+    "n_hurt": 0,
+    "v2_clean_ba": 59.4082,
+    "v2_fold_guarded_clean_ba": 60.2962,
+    "delta_mean_vs_v2": 0.888,
+    "v5_fold_guarded_collapse_router": 61.0495,
+    "amy_gardens_repaired": 19.8857,
+    "church_repaired": 60.3491
+  },
+  "artifacts": [
+    "scripts/run_e22_fold_guarded_imc25.py",
+    "scripts/make_fold_3d_proof.py",
+    "benchmarks/routing_study/e22_fold_guarded_imc25.json",
+    "docs/report/figures/fig_fold_3d_proof.png",
+    "docs/report/figures/fig_fold_3d_proof.pdf"
+  ]
+}

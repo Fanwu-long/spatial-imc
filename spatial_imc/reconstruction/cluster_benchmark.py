@@ -98,6 +98,7 @@ def _score_reconstructions_imc25(
     tmp_dir: Path,
     *,
     prefer_consistency: bool = False,
+    is_folded_fn: Any = None,
 ) -> dict[str, Any]:
     """Export non-overlapping camera poses and score with official metric.py."""
     import pycolmap
@@ -111,7 +112,9 @@ def _score_reconstructions_imc25(
                     recs.append((r.num_reg_images(), int(r.num_points3D()), d, r))
             except Exception:
                 continue
-    recs = rank_reconstruction_dirs(recs, prefer_consistency=prefer_consistency)
+    recs = rank_reconstruction_dirs(
+        recs, prefer_consistency=prefer_consistency, is_folded_fn=is_folded_fn
+    )
 
     assigned: dict[str, tuple[str, np.ndarray, np.ndarray]] = {}
     for c_idx, (_, _, _, rec) in enumerate(recs):

@@ -3,6 +3,23 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.5.0] — 2026-12-24
+
+### Added & Verified
+- **E22 — End-to-End IMC25 Lift from Zero-Hyperparameter GT-Free Fold Repair (`decision: accepted`)** (`scripts/run_e22_fold_guarded_imc25.py`, `benchmarks/routing_study/e22_fold_guarded_imc25.json`, `experiments/E22_fold_guarded_imc25.json`):
+  - Wiring E19's 100% GT-free fold detector + `K=all` cross-cut edge blacklisting directly into Clean BA lifts 13-collection IMC25 macro score from **`59.41 → 60.30 (+0.89`, 95% CI `[0.00, +2.34]`, `2` improved: `amy_gardens 15.67 → 19.89`, `church 53.02 → 60.35`; `0` hurt; all `11` clean collections untouched)**.
+  - Combining the GT-free fold guard with dataset-level BA-collapse DA3 fallback (`stairs: 1.10 → 10.89`) reaches **`61.05 (+1.64`, 95% CI `[0.00, +3.57]`, `3` improved, `0` hurt)**.
+  - Added real 3D camera-frustum & sparse point-cloud before/after proof (`scripts/make_fold_3d_proof.py` → `docs/report/figures/fig_fold_3d_proof.{png,pdf}`) and forwarded `is_folded_fn` through `_score_reconstructions_imc25`.
+- **E21 — Zero-Shot Validation on 3 Completely Unseen Non-IMC25 ETH3D Collections (`decision: accepted`)** (`scripts/run_e21_eth3d_ood_benchmark.py`, `scripts/make_e21_visuals_and_3dgs.py`, `benchmarks/routing_study/e21_eth3d_ood.json`, `benchmarks/routing_study/e21_ood_3dgs_showcase.json`, `experiments/E21_eth3d_ood.json`):
+  - Built 3 independent unseen multi-scene collections from 10 ETH3D DSLR scenes (294 EXIF-stripped photos, laser-scanned millimeter GT poses, `36` genuine cross-scene OOD distractors with `0%` same-scene leakage).
+  - With zero retraining/retuning: **`36/36 (100%)`** OOD distractors rejected; match-graph partitioning lifts DA3 from **`24.86 → 55.19 (+30.33)`** across all 3 sets; `V5 Router` hits **`88.68`** on `eth3d_indoor_outdoor_4scene` (`+37.54` vs. COLMAP SIFT `51.14`); E19 GT-free fold detector catches the real `179.99°` `relief/relief_2` doppelganger fold zero-shot with `0` false positives on clean models.
+  - Honest OOD failure-mode reporting: on clean DSLR scenes the IMC25 pruner (`τ=0.45`) slightly over-prunes (`V2 70.18` vs. `V1 74.96`, `-4.78`), and learned matching aliases adjacent ETH Zurich facades vs. 10× slower exhaustive SIFT.
+  - End-to-end downstream `gsplat 1.5.3` renders (15k iters, BA+undistort+`fixed_bg`+`cap300k`, median held-out views; non-SOTA) average **`18.76 dB` / SSIM `0.686` / LPIPS `0.345`** across 3 unseen ETH3D scenes (`kicker 20.25 dB`, `courtyard 18.91 dB`, `delivery_area 17.13 dB`) alongside `heritage_wall` **`21.99 dB / LPIPS 0.190`**.
+- **Showcase & Aesthetic Redesign (`gemini-frontend-design` + Nano Banana)**:
+  - Generated 3 unified Swiss-editorial scientific illustrations via Nano Banana (`docs/assets/hero_overview_v45.jpg`, `docs/assets/routing_arch_v45.jpg`, `docs/assets/fold_concept_v45.jpg`, zero garbled text) and 4 real OOD walkthrough/benchmark plates (`fig_ood_{indoor,relief,courtyard}.png`, `fig_e21_ood_results.png`, `fig_ood_3dgs_gallery.png`).
+  - Redesigned `scripts/build_project_page.py` → `docs/index.html` with an interactive 6-case multi-scene switcher (`#cases`) and an interactive 5-scene 3DGS Render-vs-GT slider workbench (`#rendering`), plus fixed legacy E08b table header (`Clean` → `da3_unposed`).
+  - Upgraded to **`22/22` Spec Gate**, **`112` test functions** (`tests/test_e21_e22_contracts.py`), and recompiled technical report PDF with `table_e21_ood.tex` & `table_e22_fold_guarded.tex`.
+
 ## [4.4.0] — 2026-12-24
 
 ### Added & Closed (100% of Round 6 `P0-B` Complete)

@@ -45,6 +45,7 @@ def _run_config(
     depth_dir: Path | None,
     depth_weight: float,
     lpips_fn: Any | None,
+    save_renders_dir: Path | None = None,
 ) -> dict[str, Any]:
     import torch
     import torch.nn.functional as F
@@ -208,6 +209,15 @@ def _run_config(
             if lp is not None:
                 lps.append(lp)
             per_view[vw["name"]] = {"psnr_db": round(psnr, 4), "ssim": round(sv, 4), "lpips": round(lp, 4) if lp is not None else None}
+            if save_renders_dir is not None:
+                from PIL import Image as _PILImage
+
+                save_renders_dir.mkdir(parents=True, exist_ok=True)
+                stem = Path(vw["name"]).stem
+                pr_u8 = (pr.detach().cpu().numpy() * 255.0).round().clip(0, 255).astype(np.uint8)
+                gt_u8 = (vw["image"].detach().cpu().numpy() * 255.0).round().clip(0, 255).astype(np.uint8)
+                _PILImage.fromarray(pr_u8).save(save_renders_dir / f"{stem}_render.png")
+                _PILImage.fromarray(gt_u8).save(save_renders_dir / f"{stem}_gt.png")
     return {
         "seed": seed,
         "ply_file": ply_name,

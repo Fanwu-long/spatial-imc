@@ -1,0 +1,342 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E22_fold_guarded_imc25",
+  "policy": "Zero-hyperparameter GT-free fold guard: run E19 detect_pose_fold; if flagged folded, blacklist all detected cross-cut edges (K=all) and re-run deterministic single-thread BA.",
+  "n_datasets": 13,
+  "n_flagged_folded": 2,
+  "n_clean_untouched": 11,
+  "macros": {
+    "V2_clean_ba": 59.4082,
+    "V2_fold_guarded_clean_ba": 60.2962,
+    "V5_router_e09": 58.4675,
+    "V5_fold_guarded_collapse_router": 61.0495
+  },
+  "paired_bootstrap": {
+    "fold_guarded_ba_vs_v2_clean_ba": {
+      "a_macro": 60.2962,
+      "b_macro": 59.4082,
+      "delta_mean": 0.888,
+      "delta_ci95": [
+        0.0,
+        2.3399
+      ],
+      "n_improved": 2,
+      "n_hurt": 0,
+      "n_tied": 11,
+      "n_boot": 2000,
+      "seed": 0
+    },
+    "fold_guarded_collapse_router_vs_v2_clean_ba": {
+      "a_macro": 61.0495,
+      "b_macro": 59.4082,
+      "delta_mean": 1.6412,
+      "delta_ci95": [
+        0.0,
+        3.5728
+      ],
+      "n_improved": 3,
+      "n_hurt": 0,
+      "n_tied": 10,
+      "n_boot": 2000,
+      "seed": 0
+    },
+    "fold_guarded_collapse_router_vs_v5_router": {
+      "a_macro": 61.0495,
+      "b_macro": 58.4675,
+      "delta_mean": 2.582,
+      "delta_ci95": [
+        0.6158,
+        4.9248
+      ],
+      "n_improved": 6,
+      "n_hurt": 0,
+      "n_tied": 7,
+      "n_boot": 2000,
+      "seed": 0
+    }
+  },
+  "per_dataset": {
+    "ETs": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 63.1579,
+      "v2_fold_guarded_imc25": 63.1579,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 63.1579,
+      "v5_fold_guarded_collapse_router_imc25": 63.1579,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "amy_gardens": {
+      "flagged_folded_gt_free": true,
+      "n_cross_cut_edges_gt_free": 1,
+      "v2_clean_ba_imc25": 15.6725,
+      "v2_fold_guarded_imc25": 19.8857,
+      "delta_vs_v2": 4.2132,
+      "v5_router_imc25": 10.349,
+      "v5_fold_guarded_collapse_router_imc25": 19.8857,
+      "detail": {
+        "action": "blacklist_all_cross_cut (K=1, GT-free)",
+        "repaired_metrics": {
+          "imc25": 19.8857,
+          "maa": 11.04,
+          "clusterness": 100.0,
+          "n_reg": 123,
+          "n_models": 11,
+          "model_sizes": [
+            32,
+            23,
+            23,
+            15,
+            11,
+            9,
+            7,
+            7,
+            6,
+            6,
+            5
+          ]
+        }
+      }
+    },
+    "fbk_vineyard": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 54.9077,
+      "v2_fold_guarded_imc25": 54.9077,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 54.5662,
+      "v5_fold_guarded_collapse_router_imc25": 54.9077,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "imc2023_haiper": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 57.7382,
+      "v2_fold_guarded_imc25": 57.7382,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 57.7382,
+      "v5_fold_guarded_collapse_router_imc25": 57.7382,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "imc2023_heritage": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 56.1449,
+      "v2_fold_guarded_imc25": 56.1449,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 55.0196,
+      "v5_fold_guarded_collapse_router_imc25": 56.1449,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "imc2023_theather_imc2024_church": {
+      "flagged_folded_gt_free": true,
+      "n_cross_cut_edges_gt_free": 261,
+      "v2_clean_ba_imc25": 53.0184,
+      "v2_fold_guarded_imc25": 60.3491,
+      "delta_vs_v2": 7.3307,
+      "v5_router_imc25": 53.0184,
+      "v5_fold_guarded_collapse_router_imc25": 60.3491,
+      "detail": {
+        "action": "blacklist_all_cross_cut (K=261, GT-free)",
+        "repaired_metrics": {
+          "imc25": 60.3491,
+          "maa": 43.21,
+          "clusterness": 100.0,
+          "n_reg": 75,
+          "n_models": 2,
+          "model_sizes": [
+            50,
+            25
+          ]
+        }
+      }
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 14,
+      "v2_clean_ba_imc25": 75.5043,
+      "v2_fold_guarded_imc25": 75.5043,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 72.5664,
+      "v5_fold_guarded_collapse_router_imc25": 75.5043,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "imc2024_lizard_pond": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 43.771,
+      "v2_fold_guarded_imc25": 43.771,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 31.477,
+      "v5_fold_guarded_collapse_router_imc25": 43.771,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "pt_brandenburg_british_buckingham": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 86.911,
+      "v2_fold_guarded_imc25": 86.911,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 86.911,
+      "v5_fold_guarded_collapse_router_imc25": 86.911,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "pt_piazzasanmarco_grandplace": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 3,
+      "v2_clean_ba_imc25": 84.1823,
+      "v2_fold_guarded_imc25": 84.1823,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 84.1823,
+      "v5_fold_guarded_collapse_router_imc25": 84.1823,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "pt_sacrecoeur_trevi_tajmahal": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 90.9779,
+      "v2_fold_guarded_imc25": 90.9779,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 90.9779,
+      "v5_fold_guarded_collapse_router_imc25": 90.9779,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "pt_stpeters_stpauls": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 0,
+      "v2_clean_ba_imc25": 89.222,
+      "v2_fold_guarded_imc25": 89.222,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 89.222,
+      "v5_fold_guarded_collapse_router_imc25": 89.222,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    },
+    "stairs": {
+      "flagged_folded_gt_free": false,
+      "n_cross_cut_edges_gt_free": 2,
+      "v2_clean_ba_imc25": 1.0989,
+      "v2_fold_guarded_imc25": 1.0989,
+      "delta_vs_v2": 0.0,
+      "v5_router_imc25": 10.8911,
+      "v5_fold_guarded_collapse_router_imc25": 10.8911,
+      "detail": {
+        "action": "unchanged (not flagged folded)",
+        "repaired_metrics": null
+      }
+    }
+  },
+  "diagnostic_church_k_sweep_imc25": {
+    "K=1": {
+      "imc25": 53.4031,
+      "maa": 36.43,
+      "clusterness": 100.0,
+      "n_reg": 74,
+      "n_models": 2,
+      "model_sizes": [
+        49,
+        25
+      ]
+    },
+    "K=5": {
+      "imc25": 63.0807,
+      "maa": 46.07,
+      "clusterness": 100.0,
+      "n_reg": 73,
+      "n_models": 2,
+      "model_sizes": [
+        48,
+        25
+      ]
+    },
+    "K=20": {
+      "imc25": 54.1667,
+      "maa": 37.14,
+      "clusterness": 100.0,
+      "n_reg": 74,
+      "n_models": 2,
+      "model_sizes": [
+        49,
+        25
+      ]
+    },
+    "K=50": {
+      "imc25": 64.4068,
+      "maa": 47.5,
+      "clusterness": 100.0,
+      "n_reg": 75,
+      "n_models": 2,
+      "model_sizes": [
+        50,
+        25
+      ]
+    },
+    "K=100": {
+      "imc25": 64.0777,
+      "maa": 47.14,
+      "clusterness": 100.0,
+      "n_reg": 75,
+      "n_models": 2,
+      "model_sizes": [
+        50,
+        25
+      ]
+    },
+    "K=200": {
+      "imc25": 61.3861,
+      "maa": 44.29,
+      "clusterness": 100.0,
+      "n_reg": 74,
+      "n_models": 2,
+      "model_sizes": [
+        49,
+        25
+      ]
+    },
+    "K=261": {
+      "imc25": 60.3491,
+      "maa": 43.21,
+      "clusterness": 100.0,
+      "n_reg": 75,
+      "n_models": 2,
+      "model_sizes": [
+        50,
+        25
+      ]
+    }
+  },
+  "honest_caveats": [
+    "Only 2/13 datasets trigger the fold guard (amy_gardens +4.21, church +7.33); paired bootstrap CI across 13 datasets has lower bound >= 0 (exact 0.00 when resamples miss both folded sets) because 11/13 deltas are identically 0.00.",
+    "On church, removing all 261 cross-cut edges lifts IMC25 from 53.02 to 60.35 (+7.33, 75/76 images in 2 pure models), though 3 unregistered 2-hop bridge views in database.db still leave residual fold inside model 0 (see E19).",
+    "V5_fold_guarded_collapse_router applies DA3 fallback only at dataset-level BA collapse (stairs: 1.10 -> 10.89) without forcing cluster partitioning on clean collections; reported separately from V2_fold_guarded_clean_ba."
+  ]
+}

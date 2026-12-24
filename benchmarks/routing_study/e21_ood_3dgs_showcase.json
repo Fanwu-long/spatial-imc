@@ -1,0 +1,420 @@
+{
+  "schema_version": "1.0",
+  "lpips_backend": "lpips_alex",
+  "selection_policy": "median-PSNR held-out test view per scene (never cherry-picked max view)",
+  "unseen_ood_mean_psnr_db": 18.7645,
+  "unseen_ood_mean_ssim": 0.6857,
+  "unseen_ood_mean_lpips": 0.3447,
+  "scenes": {
+    "courtyard": {
+      "label": "ETH3D Courtyard (unseen OOD)",
+      "source_collection": "eth3d_architecture_courtyard",
+      "is_unseen_ood": true,
+      "iters": 15000,
+      "recipe": "BA + undistort + SH-2 + fixed_bg + cap300k (E20 winning single-factors)",
+      "model_purity": 0.5818,
+      "test_views": [
+        "ood_0000_b2d29a.jpg",
+        "ood_0009_3a312e.jpg",
+        "ood_0016_dd0cc3.jpg",
+        "ood_0028_8cbc7a.jpg",
+        "ood_0036_6f8267.jpg",
+        "ood_0043_b199c2.jpg",
+        "ood_0054_5d94d6.jpg",
+        "ood_0068_53d1a9.jpg",
+        "ood_0085_40cde4.jpg",
+        "ood_0097_ff9c7b.jpg"
+      ],
+      "median_view_for_slider": "ood_0054_5d94d6.jpg",
+      "median_view_metrics": {
+        "psnr_db": 19.2031,
+        "ssim": 0.67,
+        "lpips": 0.3187
+      },
+      "slider_render_rel": "assets/slider_courtyard_render.png",
+      "slider_gt_rel": "assets/slider_courtyard_gt.png",
+      "run": {
+        "seed": 42,
+        "ply_file": "points3d_init.ply",
+        "init_gaussians": 13765,
+        "final_gaussians": 300000,
+        "num_train_views": 45,
+        "num_test_views": 10,
+        "train_seconds": 195.23,
+        "test_psnr_db": 18.9121,
+        "test_ssim": 0.6939,
+        "test_lpips": 0.2897,
+        "per_view": {
+          "ood_0000_b2d29a.jpg": {
+            "psnr_db": 17.8144,
+            "ssim": 0.6697,
+            "lpips": 0.4158
+          },
+          "ood_0009_3a312e.jpg": {
+            "psnr_db": 22.4025,
+            "ssim": 0.7203,
+            "lpips": 0.2392
+          },
+          "ood_0016_dd0cc3.jpg": {
+            "psnr_db": 18.2827,
+            "ssim": 0.7679,
+            "lpips": 0.1884
+          },
+          "ood_0028_8cbc7a.jpg": {
+            "psnr_db": 18.7342,
+            "ssim": 0.7459,
+            "lpips": 0.3443
+          },
+          "ood_0036_6f8267.jpg": {
+            "psnr_db": 21.2294,
+            "ssim": 0.8025,
+            "lpips": 0.1629
+          },
+          "ood_0043_b199c2.jpg": {
+            "psnr_db": 13.8505,
+            "ssim": 0.5904,
+            "lpips": 0.3224
+          },
+          "ood_0054_5d94d6.jpg": {
+            "psnr_db": 19.2031,
+            "ssim": 0.67,
+            "lpips": 0.3187
+          },
+          "ood_0068_53d1a9.jpg": {
+            "psnr_db": 12.9899,
+            "ssim": 0.4414,
+            "lpips": 0.5015
+          },
+          "ood_0085_40cde4.jpg": {
+            "psnr_db": 20.5987,
+            "ssim": 0.705,
+            "lpips": 0.2556
+          },
+          "ood_0097_ff9c7b.jpg": {
+            "psnr_db": 24.0153,
+            "ssim": 0.8257,
+            "lpips": 0.1484
+          }
+        }
+      }
+    },
+    "delivery_area": {
+      "label": "ETH3D Delivery Area (unseen OOD)",
+      "source_collection": "eth3d_architecture_courtyard",
+      "is_unseen_ood": true,
+      "iters": 15000,
+      "recipe": "BA + undistort + SH-2 + fixed_bg + cap300k (E20 winning single-factors)",
+      "model_purity": 1.0,
+      "test_views": [
+        "ood_0004_3d9a00.jpg",
+        "ood_0030_763ab1.jpg",
+        "ood_0057_7b1e2c.jpg",
+        "ood_0065_25fd39.jpg",
+        "ood_0079_20b4b9.jpg",
+        "ood_0095_8f280d.jpg"
+      ],
+      "median_view_for_slider": "ood_0095_8f280d.jpg",
+      "median_view_metrics": {
+        "psnr_db": 17.7885,
+        "ssim": 0.675,
+        "lpips": 0.3
+      },
+      "slider_render_rel": "assets/slider_delivery_area_render.png",
+      "slider_gt_rel": "assets/slider_delivery_area_gt.png",
+      "run": {
+        "seed": 42,
+        "ply_file": "points3d_init.ply",
+        "init_gaussians": 5052,
+        "final_gaussians": 300000,
+        "num_train_views": 21,
+        "num_test_views": 6,
+        "train_seconds": 195.71,
+        "test_psnr_db": 17.1276,
+        "test_ssim": 0.6367,
+        "test_lpips": 0.4287,
+        "per_view": {
+          "ood_0004_3d9a00.jpg": {
+            "psnr_db": 15.2203,
+            "ssim": 0.6072,
+            "lpips": 0.5261
+          },
+          "ood_0030_763ab1.jpg": {
+            "psnr_db": 18.7655,
+            "ssim": 0.5429,
+            "lpips": 0.3717
+          },
+          "ood_0057_7b1e2c.jpg": {
+            "psnr_db": 15.2335,
+            "ssim": 0.7355,
+            "lpips": 0.4256
+          },
+          "ood_0065_25fd39.jpg": {
+            "psnr_db": 21.7602,
+            "ssim": 0.6938,
+            "lpips": 0.352
+          },
+          "ood_0079_20b4b9.jpg": {
+            "psnr_db": 13.9975,
+            "ssim": 0.5659,
+            "lpips": 0.5968
+          },
+          "ood_0095_8f280d.jpg": {
+            "psnr_db": 17.7885,
+            "ssim": 0.675,
+            "lpips": 0.3
+          }
+        }
+      }
+    },
+    "kicker": {
+      "label": "ETH3D Kicker (unseen OOD)",
+      "source_collection": "eth3d_doppelganger_relief",
+      "is_unseen_ood": true,
+      "iters": 15000,
+      "recipe": "BA + undistort + SH-2 + fixed_bg + cap300k (E20 winning single-factors)",
+      "model_purity": 1.0,
+      "test_views": [
+        "ood_0000_14f907.jpg",
+        "ood_0016_301fe0.jpg",
+        "ood_0031_3cf314.jpg",
+        "ood_0047_da322c.jpg",
+        "ood_0074_f6518d.jpg",
+        "ood_0095_08ae75.jpg"
+      ],
+      "median_view_for_slider": "ood_0031_3cf314.jpg",
+      "median_view_metrics": {
+        "psnr_db": 22.7411,
+        "ssim": 0.7769,
+        "lpips": 0.2781
+      },
+      "slider_render_rel": "assets/slider_kicker_render.png",
+      "slider_gt_rel": "assets/slider_kicker_gt.png",
+      "run": {
+        "seed": 42,
+        "ply_file": "points3d_init.ply",
+        "init_gaussians": 4106,
+        "final_gaussians": 243371,
+        "num_train_views": 21,
+        "num_test_views": 6,
+        "train_seconds": 141.21,
+        "test_psnr_db": 20.2538,
+        "test_ssim": 0.7265,
+        "test_lpips": 0.3158,
+        "per_view": {
+          "ood_0000_14f907.jpg": {
+            "psnr_db": 19.5127,
+            "ssim": 0.748,
+            "lpips": 0.3188
+          },
+          "ood_0016_301fe0.jpg": {
+            "psnr_db": 23.3795,
+            "ssim": 0.8192,
+            "lpips": 0.1346
+          },
+          "ood_0031_3cf314.jpg": {
+            "psnr_db": 22.7411,
+            "ssim": 0.7769,
+            "lpips": 0.2781
+          },
+          "ood_0047_da322c.jpg": {
+            "psnr_db": 23.8838,
+            "ssim": 0.8331,
+            "lpips": 0.1555
+          },
+          "ood_0074_f6518d.jpg": {
+            "psnr_db": 18.88,
+            "ssim": 0.6877,
+            "lpips": 0.4116
+          },
+          "ood_0095_08ae75.jpg": {
+            "psnr_db": 13.1255,
+            "ssim": 0.4939,
+            "lpips": 0.5961
+          }
+        }
+      }
+    },
+    "heritage_wall": {
+      "label": "IMC25 Heritage Wall (Clean BA, 43 views)",
+      "source_collection": "imc2023_heritage",
+      "is_unseen_ood": false,
+      "iters": 15000,
+      "recipe": "BA + undistort + SH-2 + fixed_bg + cap300k",
+      "test_views": [
+        "wall_dsc_4928_acr.png",
+        "wall_dsc_4940_acr.png",
+        "wall_dsc_4958_acr.png",
+        "wall_dsc_4973_acr.png",
+        "wall_dsc_4985_acr.png",
+        "wall_dsc_5003_acr.png",
+        "wall_dsc_5018_acr.png",
+        "wall_dsc_5030_acr.png",
+        "wall_dsc_5048_acr.png",
+        "wall_dsc_5063_acr.png"
+      ],
+      "median_view_for_slider": "wall_dsc_4973_acr.png",
+      "median_view_metrics": {
+        "psnr_db": 22.8328,
+        "ssim": 0.7485,
+        "lpips": 0.1727
+      },
+      "slider_render_rel": "assets/slider_heritage_wall_render.png",
+      "slider_gt_rel": "assets/slider_heritage_wall_gt.png",
+      "run": {
+        "seed": 42,
+        "ply_file": "points3d_init.ply",
+        "init_gaussians": 16610,
+        "final_gaussians": 300000,
+        "num_train_views": 33,
+        "num_test_views": 10,
+        "train_seconds": 194.2,
+        "test_psnr_db": 21.9923,
+        "test_ssim": 0.7611,
+        "test_lpips": 0.1895,
+        "per_view": {
+          "wall_dsc_4928_acr.png": {
+            "psnr_db": 11.7648,
+            "ssim": 0.6275,
+            "lpips": 0.3581
+          },
+          "wall_dsc_4940_acr.png": {
+            "psnr_db": 25.4067,
+            "ssim": 0.8219,
+            "lpips": 0.1437
+          },
+          "wall_dsc_4958_acr.png": {
+            "psnr_db": 22.7775,
+            "ssim": 0.7328,
+            "lpips": 0.2148
+          },
+          "wall_dsc_4973_acr.png": {
+            "psnr_db": 22.8328,
+            "ssim": 0.7485,
+            "lpips": 0.1727
+          },
+          "wall_dsc_4985_acr.png": {
+            "psnr_db": 22.4794,
+            "ssim": 0.734,
+            "lpips": 0.1969
+          },
+          "wall_dsc_5003_acr.png": {
+            "psnr_db": 24.4068,
+            "ssim": 0.8132,
+            "lpips": 0.1183
+          },
+          "wall_dsc_5018_acr.png": {
+            "psnr_db": 20.3861,
+            "ssim": 0.8356,
+            "lpips": 0.1308
+          },
+          "wall_dsc_5030_acr.png": {
+            "psnr_db": 28.3776,
+            "ssim": 0.8821,
+            "lpips": 0.0801
+          },
+          "wall_dsc_5048_acr.png": {
+            "psnr_db": 27.4793,
+            "ssim": 0.8683,
+            "lpips": 0.0878
+          },
+          "wall_dsc_5063_acr.png": {
+            "psnr_db": 14.0116,
+            "ssim": 0.547,
+            "lpips": 0.392
+          }
+        }
+      }
+    },
+    "church_repaired": {
+      "label": "IMC25 Church (E19 Fold-Repaired half_g, 25 views)",
+      "source_collection": "imc2023_theather_imc2024_church",
+      "is_unseen_ood": false,
+      "iters": 15000,
+      "recipe": "BA + undistort + SH-2 + fixed_bg + cap300k",
+      "test_views": [
+        "church_00004.png",
+        "church_00006.png",
+        "church_00014.png",
+        "church_00018.png",
+        "church_00020.png",
+        "church_00023.png",
+        "church_00035.png",
+        "church_00039.png",
+        "church_00045.png",
+        "church_00063.png"
+      ],
+      "median_view_for_slider": "church_00004.png",
+      "median_view_metrics": {
+        "psnr_db": 14.568,
+        "ssim": 0.6514,
+        "lpips": 0.3132
+      },
+      "slider_render_rel": "assets/slider_church_repaired_render.png",
+      "slider_gt_rel": "assets/slider_church_repaired_gt.png",
+      "run": {
+        "seed": 42,
+        "ply_file": "points3d_init.ply",
+        "init_gaussians": 3762,
+        "final_gaussians": 300000,
+        "num_train_views": 15,
+        "num_test_views": 10,
+        "train_seconds": 181.29,
+        "test_psnr_db": 13.9626,
+        "test_ssim": 0.5665,
+        "test_lpips": 0.4286,
+        "per_view": {
+          "church_00004.png": {
+            "psnr_db": 14.568,
+            "ssim": 0.6514,
+            "lpips": 0.3132
+          },
+          "church_00006.png": {
+            "psnr_db": 12.3534,
+            "ssim": 0.4842,
+            "lpips": 0.5734
+          },
+          "church_00014.png": {
+            "psnr_db": 15.4443,
+            "ssim": 0.6758,
+            "lpips": 0.2426
+          },
+          "church_00018.png": {
+            "psnr_db": 19.3877,
+            "ssim": 0.8529,
+            "lpips": 0.1668
+          },
+          "church_00020.png": {
+            "psnr_db": 17.1389,
+            "ssim": 0.7047,
+            "lpips": 0.2186
+          },
+          "church_00023.png": {
+            "psnr_db": 16.9844,
+            "ssim": 0.721,
+            "lpips": 0.3287
+          },
+          "church_00035.png": {
+            "psnr_db": 12.4507,
+            "ssim": 0.4763,
+            "lpips": 0.5578
+          },
+          "church_00039.png": {
+            "psnr_db": 7.1985,
+            "ssim": 0.1569,
+            "lpips": 0.7632
+          },
+          "church_00045.png": {
+            "psnr_db": 11.0172,
+            "ssim": 0.4045,
+            "lpips": 0.5314
+          },
+          "church_00063.png": {
+            "psnr_db": 13.0828,
+            "ssim": 0.537,
+            "lpips": 0.5904
+          }
+        }
+      }
+    }
+  }
+}
