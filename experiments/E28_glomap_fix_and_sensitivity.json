@@ -1,0 +1,36 @@
+{
+  "id": "E28_glomap_fix_and_e24_sensitivity",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Fixing the COLMAP 3.12+ SQLite rig/camera-ID crash (Check failed: existing_rig.RefSensorId() == rig.RefSensorId()) in _extract_cluster_sqlite_db via contiguous camera/image re-indexing restores GLOMAP 1.2.0 partitioned reconstruction on E24 from anomalous 9.86 to strongly positive (> GLOMAP_clean 28.22), confirming partition-unlocks-GLOMAP externally; additionally, an official-style fixed-threshold sensitivity audit on E24 quantifies sensitivity of the 4 COLMAP pseudo-GT collections to threshold scale.",
+  "single_change": "Fix _extract_cluster_sqlite_db to rebuild contiguous 1..N camera/image IDs with clean COLMAP rig tables, re-run GLOMAP 1.2.0 partitioned on the identical cached E24 databases/clusters, and re-score all E24 baselines under official-style fixed translation thresholds (0.025..1.0) vs custom relative thresholds (0.5%-20% median baseline).",
+  "frozen_parameters": {
+    "datasets": [
+      "e24_tnt_vehicles_outdoor",
+      "e24_deepblending_mip360_indoor",
+      "e24_mip360_tabletop_interior",
+      "e24_mip360_botanical_foliage",
+      "e24_eth3d_unused_laser_gt"
+    ],
+    "glomap_version": "1.2.0",
+    "glomap_timeout_s": 180,
+    "fixed_thresholds_sensitivity": "0.025;0.05;0.1;0.2;0.5;1.0",
+    "relative_thresholds_original": "0.5%-20% of median baseline"
+  },
+  "invariants": [
+    "Pre-registered and committed BEFORE executing E28 GLOMAP re-run and sensitivity audit",
+    "benchmarks/routing_study/e24_external_validation.json remains strictly unmodified (read-only)",
+    "Uses identical cached E24 clean_ba databases and identical E24 match-graph partitions"
+  ],
+  "split": "All 5 pre-registered E24 external collections (464 images)",
+  "acceptance_gate": [
+    {"metric": "n_collections", "op": "==", "value": 5},
+    {"metric": "glomap_partitioned_fixed_macro", "op": ">", "value": 28.22},
+    {"metric": "glomap_fixed_failed_clusters", "op": "==", "value": 0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E28_glomap_fix_and_sensitivity.json"
+  ]
+}
