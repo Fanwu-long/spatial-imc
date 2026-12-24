@@ -1,0 +1,141 @@
+{
+  "id": "E24_preregistered_external_validation_5collections",
+  "date": "2026-12-24",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "With all parameters frozen from IMC25 (pruner tau=0.45, router 0.40/200, 13 fold-detector constants, E23 BA-stats collapse criterion) and zero retuning, Spatial-IMC's fold-guarded pipeline achieves macro IMC25 >= COLMAP SIFT and >= unpruned ALIKED+LG BA across 5 completely unseen multi-scene collections (16 disjoint scenes from Tanks & Temples, Deep Blending, Mip-NeRF 360, and unused ETH3D laser-GT) with 0 false collapse triggers, while match-graph partitioning lifts feed-forward Pi3 (yyfz233/Pi3) by >= +15.0 macro IMC25.",
+  "single_change": "Pre-registered single-shot external validation across 5 never-used multi-scene collections (464 EXIF-stripped shuffled images, 60 genuine cross-scene OOD distractors, 0% leakage) benchmarking Spatial-IMC against COLMAP SIFT, unpruned ALIKED+LG BA, GLOMAP 1.2.0 (1-comp and partitioned), DA3-BASE (partitioned), and Pi3 (unpartitioned and partitioned).",
+  "frozen_parameters": {
+    "pruner_weights": "models/edge_pruner_lodo.json",
+    "edge_threshold": 0.45,
+    "pruner_min_node_degree": 3,
+    "pruner_min_rescue_prob": 0.2,
+    "partition_min_cluster_size": 3,
+    "partition_prune_weak_bridges": true,
+    "partition_weak_bridge_threshold": 0.62,
+    "partition_max_cluster_size": 128,
+    "router_min_ratio": 0.4,
+    "router_min_sparse_pts": 200,
+    "ba_num_threads": 1,
+    "ba_seed": 42,
+    "fold_detector_constants": {
+      "max_loop_len": 4,
+      "max_l4_cycles": 2500,
+      "min_inliers_two_view": 15,
+      "reproj_inlier_px": 0.7,
+      "min_loop_res_deg": 140.0,
+      "min_cross_ang_deg": 20.0,
+      "min_ang_gap_deg": 15.0,
+      "ang_decay_deg": 25.0,
+      "unknown_e_factor": 0.35,
+      "bad_edge_ang_deg": 120.0,
+      "bad_edge_loop_frac": 0.35,
+      "bad_edge_loop_ang_deg": 45.0,
+      "min_partition_size": 5
+    },
+    "collapse_criterion": {
+      "min_dataset_reg_ratio": 0.4,
+      "min_largest_model_sparse_pts": 200,
+      "partial_reg_ratio_ceil": 0.5,
+      "min_largest_model_share_when_partial": 0.15
+    },
+    "da3_model_id": "depth-anything/DA3-BASE",
+    "da3_process_res": 504,
+    "pi3_model_id": "yyfz233/Pi3",
+    "pi3_pixel_limit": 255000,
+    "glomap_version": "1.2.0"
+  },
+  "collections_spec": {
+    "e24_tnt_vehicles_outdoor": {
+      "targets": {"tnt_truck": 28, "tnt_train": 28, "mip360_bicycle": 28},
+      "distractors": 12,
+      "total_images": 96,
+      "sources": ["Tanks & Temples (INRIA tandt_db.zip)", "Mip-NeRF 360"]
+    },
+    "e24_deepblending_mip360_indoor": {
+      "targets": {"db_drjohnson": 28, "db_playroom": 28, "mip360_room": 28},
+      "distractors": 12,
+      "total_images": 96,
+      "sources": ["Deep Blending (INRIA tandt_db.zip)", "Mip-NeRF 360"]
+    },
+    "e24_mip360_tabletop_interior": {
+      "targets": {"mip360_bonsai": 28, "mip360_counter": 28, "mip360_kitchen": 28},
+      "distractors": 12,
+      "total_images": 96,
+      "sources": ["Mip-NeRF 360"]
+    },
+    "e24_mip360_botanical_foliage": {
+      "targets": {"mip360_flowers": 20, "mip360_garden": 20, "mip360_stump": 20, "mip360_treehill": 20},
+      "distractors": 12,
+      "total_images": 92,
+      "sources": ["Mip-NeRF 360"]
+    },
+    "e24_eth3d_unused_laser_gt": {
+      "targets": {"eth3d_facade": 24, "eth3d_electro": 24, "eth3d_playground": 24},
+      "distractors": 12,
+      "total_images": 84,
+      "sources": ["ETH3D High-Res Training DSLR (unused in E14 & E21, laser-scanned GT)"]
+    }
+  },
+  "baselines": [
+    "V0_colmap_sift",
+    "V1_unpruned_ba",
+    "V2_clean_ba",
+    "V2_fold_guarded_ba",
+    "V4_partition_da3",
+    "V5_router",
+    "V5_fold_guarded_collapse",
+    "GLOMAP_clean",
+    "GLOMAP_partitioned",
+    "Pi3_unpartitioned",
+    "Pi3_partitioned"
+  ],
+  "primary_metric": "Macro IMC25 across all 5 unseen collections (exact official metric.py) with per-collection scores/deltas and exact two-sided binomial sign tests; no subset cherry-picking permitted.",
+  "invariants": [
+    "Pre-registered and committed in git BEFORE any E24 evaluation script is created or executed; frozen_parameters and acceptance_gate MUST NOT be modified after this commit",
+    "Zero overlap with any scene used in E01-E23 (all 16 target scenes are strictly disjoint both from E01-E23 and from each other across the 5 collections)",
+    "Zero same-scene distractor leakage (60/60 distractors drawn strictly from scenes absent from that collection's targets) and zero EXIF bytes remaining",
+    "Single-shot execution: all 11 arms and all 5 collections are reported in benchmarks/routing_study/e24_external_validation.json including any failures or OOMs",
+    "Conclusions are reported strictly as 5-collection macro mean + full per-collection breakdown + exact two-sided sign tests (never cherry-picked subsets)"
+  ],
+  "split": "5 unseen multi-scene collections (16 disjoint scenes, 464 EXIF-stripped shuffled images, 60 OOD distractors)",
+  "acceptance_gate": [
+    {
+      "metric": "n_collections",
+      "op": "==",
+      "value": 5
+    },
+    {
+      "metric": "same_scene_distractor_leakage",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "exif_bytes_remaining",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "collapse_false_triggers",
+      "op": "==",
+      "value": 0
+    },
+    {
+      "metric": "fg_collapse_minus_sift",
+      "op": ">=",
+      "value": 0.0
+    },
+    {
+      "metric": "fg_collapse_minus_unpruned_ba",
+      "op": ">=",
+      "value": 0.0
+    },
+    {
+      "metric": "pi3_partitioned_minus_unpartitioned",
+      "op": ">=",
+      "value": 15.0
+    }
+  ],
+  "metrics": {},
+  "artifacts": []
+}
