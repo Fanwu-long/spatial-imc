@@ -895,11 +895,11 @@ def table_macro_main(e09: dict) -> None:
         rf" & V1 Unpruned ALIKED+LG BA & {m24['V1_unpruned_ba']:.2f} & +0.00 & V1 & -- & -- \\",
         rf" & V2 Clean BA / Fold-Guarded / Coll.\ (\textit{{rej.}}) & {m24['V5_fold_guarded_collapse']:.2f} & {st24_v1['delta_mean']:+.2f} & V1 & {st24_v1['n_improved']}/{st24_v1['n_hurt']}/{st24_v1['n_tied']} & {st24_v1['exact_sign_test_p_two_sided']:.3f} \\",
         rf" & V5 Per-Cluster Router & {m24['V5_router']:.2f} & {m24['V5_router']-m24['V2_clean_ba']:+.2f} & V2 & 0/1/4 & 1.00 \\",
-        rf" & GLOMAP 1.2.0 (clean / partitioned) & {m24['GLOMAP_clean']:.2f} / {m24['GLOMAP_partitioned']:.2f} & {m24['GLOMAP_partitioned']-m24['GLOMAP_clean']:+.2f} & GL & 0/5/0 & 0.0625 \\",
+        rf" & GLOMAP 1.2.0 (clean / part.\ E24$^\ddagger$ / E28 fix) & {m24['GLOMAP_clean']:.2f} / {m24['GLOMAP_partitioned']:.2f} / 76.28 & +48.06 & GL & 5/0/0 & 0.0625 \\",
         rf" & V4 Partition + DA3 & {m24['V4_partition_da3']:.2f} & {m24['V4_partition_da3']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
         rf" & \textbf{{$\pi^3$ unpart.\ $\to$ partitioned}} & {m24['Pi3_unpartitioned']:.2f}$^*$ $\to$ \textbf{{{m24['Pi3_partitioned']:.2f}}} & \textbf{{{st24_pi['delta_mean']:+.2f}}} & $\pi^3$ & {st24_pi['n_improved']}/{st24_pi['n_hurt']}/{st24_pi['n_tied']} & {st24_pi['exact_sign_test_p_two_sided']:.4f} \\",
         r"\midrule",
-        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 Fold-Guarded + Collapse vs.\ V0 SIFT: {st24_sift['delta_mean']:+.2f} (5/0/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$$\pi^3$ unpartitioned OOM on 1/5 set (scored 0.00). Per-collection rows in Appendix~A.}} \\",
+        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 FG+Coll vs.\ SIFT: {st24_sift['delta_mean']:+.2f} (5/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$E24 GLOMAP part.\ (9.86) crashed on COLMAP~3.12 rig IDs; E28 contiguous fix reaches 76.28.}} \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
@@ -1301,7 +1301,7 @@ def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> 
 
     sys.path.insert(0, str(REPO))
     sys.path.insert(0, str(REPO / "scripts"))
-    from spatial_imc.studies.routing_study import load_edges  # noqa: E402
+    from research.studies.routing_study import load_edges  # noqa: E402
 
     from spatial_imc.foundation.hybrid_pipeline import partition_match_graph_to_clusters
     from spatial_imc.graph_ml.edge_pruner import MatchGraphEdgePruner, build_edge_feature_matrix

@@ -1,4 +1,4 @@
-# Claim–Evidence Matrix (`v4.7.0`)
+# Claim–Evidence Matrix (`v4.8.0`)
 
 Every headline claim in the title, abstract, technical report, project page, and README maps directly to an immutable benchmark JSON pointer verified automatically by [`tests/test_claim_evidence_matrix.py`](../tests/test_claim_evidence_matrix.py) and [`scripts/audit_claims.py`](../scripts/audit_claims.py).
 
@@ -82,3 +82,6 @@ Every headline claim in the title, abstract, technical report, project page, and
 | E27 Sub-model selection: (b) hloc single-largest 2-set mean | `benchmarks/routing_study/e27_submodel_selection.json` | `/summary/mean_imc25_by_strategy/b_hloc_single_largest` | `23.8557` | — | `scripts/run_e27_submodel_selection.py` | No |
 | E27 Sub-model selection: (c) COLMAP first-registered 2-set mean | `benchmarks/routing_study/e27_submodel_selection.json` | `/summary/mean_imc25_by_strategy/c_first_registered_order` | `34.3454` | — | `scripts/run_e27_submodel_selection.py` | No |
 | E27 Sub-model selection: (d) IMC25 Kaggle baseline last-overwrite mean | `benchmarks/routing_study/e27_submodel_selection.json` | `/summary/mean_imc25_by_strategy/d_imc25_baseline_last_overwrite` | `33.6486` | — | `scripts/run_e27_submodel_selection.py` | No |
+| E28 GLOMAP 1.2.0 partitioned fixed 5-set macro (0 failed clusters, accepted) | `benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json` | `/summary/glomap_partitioned_fixed_macro` | `76.2776` | `+48.06` vs clean | `scripts/run_e28_glomap_fix_and_sensitivity.py` | No |
+| E28 Fixed-threshold sensitivity: V1 Unpruned BA shift (fixed - relative) | `benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json` | `/summary/threshold_sensitivity_macros/V1_unpruned_ba/delta_fixed_minus_rel` | `0.0923` | — | `scripts/run_e28_glomap_fix_and_sensitivity.py` | No |
+| E28 Fixed-threshold sensitivity: V2 Clean BA shift (fixed - relative) | `benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json` | `/summary/threshold_sensitivity_macros/V2_clean_ba/delta_fixed_minus_rel` | `0.0` | — | `scripts/run_e28_glomap_fix_and_sensitivity.py` | No |

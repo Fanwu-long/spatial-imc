@@ -4,10 +4,10 @@
 
 [English](README.md) | **简体中文** | [**8 页论文 (PDF)**](docs/report/spatial_imc_report.pdf) | [**完整实验结果**](docs/RESULTS.md) | [**学术展示页**](https://fanwu-long.github.io/spatial-imc/) | [**复现指南**](REPRODUCIBILITY.md)
 
-![Release](https://img.shields.io/badge/release-v4.7.0-2563EB)
+![Release](https://img.shields.io/badge/release-v4.8.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-31%2F31%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-33%2F33%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
@@ -20,7 +20,7 @@
 
 | 基准集合（集数 / 图数） | 参考 BA | Clean BA → 折叠守卫（`t=1`） | 前馈 / 路由对照 | 预注册门禁 |
 |---|---:|---:|---:|---|
-| **外部验证 E24** (5 / 464, `73592b5`) | **`V1 79.06`** · `V0 59.77` | `V2/FG/Coll 76.33`（`-2.72` vs V1, `p=0.125`, `0/5` 误报） | **`Pi3` `26.41 → 81.16`**（`+54.75`, `5/0`）· `GLOMAP 9.86` | **未通过**（6/7 门禁；剪枝器过剪） |
+| **外部验证 E24** (5 / 464, `73592b5`) | **`V1 79.06`** · `V0 59.77` | `V2/FG/Coll 76.33`（`-2.72` vs V1, `p=0.125`, `0/5` 误报） | **`Pi3` `26.41 → 81.16`**（`+54.75`, `5/0`）· **`GLOMAP` `28.22 → 76.28`**（E28 修复） | **未通过**（6/7 门禁；剪枝器过剪） |
 | **ETH3D OOD** (E21/E23, 3 / 294) | **`V1 74.96`** · `V0 71.48` | `V2 70.18` → `69.90`（`-0.28`, `p=1.00`, `0/3` 崩溃误报） | `V5 Router 70.46`（`< SIFT`）· `DA3 24.86 → 55.19` | **未通过**（1/1 折叠检出，`-0.83` 切分回退） |
 | IMC25 训练集 (13 / 1,945；样本内校准) | `V1 57.94` · `V0 51.55` | `V2 59.41` → `60.40`（`+0.99`, `p=0.50`） | `V5 Router 58.47`（`[-3.50, +1.48]` vs V2）· `GLOMAP 44.18` | 样本内校准；2/2 折叠检出（E23 崩溃回退未通过，见附录） |
 
@@ -31,14 +31,14 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 134 个测试函数（[web,distributed] 131 收集、17 跳过）+ 31/31 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 138 个测试函数（[web,distributed] 135 收集、19 跳过）+ 33/33 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # 零数据合成冒烟测试
 spatial-imc serve --host 127.0.0.1 --port 8080
 
 # GPU 重建任意无序照片目录（推理期无需任何 GT）
 pip install -e ".[all]"
 pip install --no-deps "git+https://github.com/ByteDance-Seed/Depth-Anything-3.git" && pip install einops safetensors torchvision
-spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard --out-dir out_3d
+spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard --prune-mode off --out-dir out_3d
 ```
 
 ## 文档导航
@@ -53,7 +53,7 @@ spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard
   title   = {Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation},
   author  = {Long, Fanwu},
   year    = {2026},
-  version = {4.7.0},
+  version = {4.8.0},
   url     = {https://github.com/Fanwu-long/spatial-imc}
 }
 ```

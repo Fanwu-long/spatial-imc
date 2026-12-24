@@ -53,7 +53,7 @@ def _run_config(
     from gsplat import DefaultStrategy, rasterization
 
     from spatial_imc.rendering.gsplat_compare import SH_C0, _gaussian_window, _knn_init_scales, _load_ws, _ssim
-    from spatial_imc.studies.e17_gsplat_ablation import EVAL_BG, _cap_gaussians, _scale_shift_inv_depth_loss
+    from research.studies.e17_gsplat_ablation import EVAL_BG, _cap_gaussians, _scale_shift_inv_depth_loss
 
     device = torch.device("cuda")
     torch.manual_seed(seed)

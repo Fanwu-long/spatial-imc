@@ -272,8 +272,8 @@ def run_ood_3dgs_showcase(e21: dict[str, Any], work_root: Path, iters: int = 150
     """Export 3 reconstructed unseen ETH3D scenes + heritage_wall + church_repaired to 3DGS and save Render vs GT PNGs."""
     import torch
     from spatial_imc.rendering.gsplat_compare import _patch_win_msvc_jit, _try_build_lpips
-    from spatial_imc.studies.e19_protocol import _run_config
-    from spatial_imc.studies.p0b_multiscene import _select_equispaced
+    from research.studies.e19_protocol import _run_config
+    from research.studies.p0b_multiscene import _select_equispaced
 
     _patch_win_msvc_jit()
     lpips_fn, lpips_backend = _try_build_lpips(torch.device("cuda"))

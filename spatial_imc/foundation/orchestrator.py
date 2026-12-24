@@ -73,6 +73,7 @@ class OrchestratorConfig:
     use_cgrsb: bool = True
     enable_sparse_ba: bool = True
     enable_fold_guard: bool = False
+    prune_mode: str = "monotone"  # monotone | off (disable IMC25 pruner on clean OOD captures)
     use_connectivity_safe_pruner: bool = True
     pruner_min_node_degree: int = 3
     pruner_min_rescue_prob: float = 0.20
@@ -215,7 +216,7 @@ def _run_default_sparse_frontend(
             pruned_weights: dict[tuple[str, str], float] = {}
             cleaned_before_ba = False
             pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
-            if cfg.use_connectivity_safe_pruner and edge_obs and pruner_path.is_file():
+            if cfg.prune_mode == "monotone" and cfg.use_connectivity_safe_pruner and edge_obs and pruner_path.is_file():
                 pruner = MatchGraphEdgePruner.load(pruner_path)
                 X = build_edge_feature_matrix(edge_obs)
                 probs = pruner.predict_proba(X)

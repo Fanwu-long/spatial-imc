@@ -37,7 +37,7 @@ class _MockBackend:
             return SceneMethodMetrics(
                 method="colmap_sift",
                 status="success",
-                registered_images=3,
+                registered_images=max(0, len(image_names) - 1),
                 total_images=len(image_names),
                 num_points3d=420,
                 mean_reprojection_error=0.85,
@@ -47,7 +47,7 @@ class _MockBackend:
         return SceneMethodMetrics(
             method="sift_lightglue",
             status="success",
-            registered_images=4,
+            registered_images=len(image_names),
             total_images=len(image_names),
             num_points3d=680,
             mean_reprojection_error=0.72,
@@ -160,6 +160,29 @@ class AblationRunnerTests(unittest.TestCase):
                 ok_code = main(["--scene-dir", str(scene), "--output-dir", str(ok_dir), "--device", "cpu"])
             self.assertEqual(ok_code, 0)
             self.assertTrue((ok_dir / "ablation_summary.json").is_file())
+
+    def test_scene_method_metrics_enforces_invariants(self):
+        with self.assertRaises(ValueError):
+            SceneMethodMetrics(
+                method="colmap_sift",
+                status="success",
+                registered_images=4,
+                total_images=3,
+                num_points3d=100,
+                mean_reprojection_error=0.5,
+                elapsed_seconds=1.0,
+            )
+        with self.assertRaises(ValueError):
+            SceneMethodMetrics(
+                method="colmap_sift",
+                status="success",
+                registered_images=2,
+                total_images=3,
+                num_points3d=100,
+                mean_reprojection_error=0.5,
+                elapsed_seconds=1.0,
+                maa_score=105.0,
+            )
 
 
 if __name__ == "__main__":

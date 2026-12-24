@@ -261,6 +261,7 @@ def main() -> None:
     ap.add_argument("--da3-src-path", type=str, default=os.environ.get("DA3_SRC_PATH", ""), help="Optional local Depth-Anything-3 src path")
     ap.add_argument("--use-cgrsb", action="store_true", default=True)
     ap.add_argument("--no-cgrsb", dest="use_cgrsb", action="store_false")
+    ap.add_argument("--export-sample-ply-dataset", type=str, default=None, help="Optional dataset name to export sample Binary PLY")
     args = ap.parse_args()
 
     if args.imc_metric_dir.is_dir():
@@ -354,12 +355,12 @@ def main() -> None:
                 dst_pc.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src_pc, dst_pc)
 
-        # Export compact Binary PLY + Normals sample for ETs from BA model
-        if ds == "ETs" and models_dir.is_dir():
+        # Optional compact Binary PLY + Normals sample export from BA model
+        if args.export_sample_ply_dataset and ds == args.export_sample_ply_dataset and models_dir.is_dir():
             cands = sorted(p for p in models_dir.iterdir() if p.is_dir())
             if cands:
                 best_m = max(cands, key=lambda c: (c / "points3D.bin").stat().st_size if (c / "points3D.bin").is_file() else 0)
-                export_colmap_model_to_ply(best_m, REPO / "docs" / "data" / "ets_hybrid_sample_binary.ply", binary=True)
+                export_colmap_model_to_ply(best_m, REPO / "docs" / "data" / f"{ds.lower()}_hybrid_sample_binary.ply", binary=True)
 
         rec_entry = {
             "dataset": ds,

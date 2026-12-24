@@ -151,7 +151,7 @@ def main() -> int:
     import pandas as pd
     import torch
 
-    from spatial_imc.studies.routing_study import Scorer, compose, load_edges
+    from research.studies.routing_study import Scorer, compose, load_edges
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--e09-json", type=Path, default=DEFAULT_E09)

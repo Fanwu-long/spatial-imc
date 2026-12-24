@@ -1,0 +1,47 @@
+{
+  "id": "E28b_glomap_fix_results",
+  "date": "2026-12-24",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E28_glomap_fix_and_sensitivity.json (commit 820ec3c). Verifies that fixing the COLMAP 3.12+ SQLite rig/camera-ID crash in _extract_cluster_sqlite_db restores GLOMAP 1.2.0 partitioned reconstruction on E24 and quantifies fixed-vs-relative threshold sensitivity.",
+  "single_change": "Zero method changes; pins benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json to Spec Gate verification.",
+  "invariants": [
+    "Immutable pre-registration experiments/E28_glomap_fix_and_sensitivity.json untouched since commit 820ec3c",
+    "benchmarks/routing_study/e24_external_validation.json remains strictly unmodified",
+    "Fixing _extract_cluster_sqlite_db via contiguous 1..N re-indexing eliminates all GLOMAP 1.2.0 RefSensorId crashes (0 failed clusters across all 5 E24 collections)",
+    "GLOMAP 1.2.0 partitioned rises from anomalous 9.8626 to 76.2776 (+48.0577 over unpartitioned GLOMAP 28.2199, 5/0/0), matching Clean BA 76.3319",
+    "Official-style fixed threshold sensitivity (0.025..1.0) shifts E24 macro scores by <0.10 points across V0 (-0.07), V1 (+0.09), V2 (0.00), and GLOMAP_partitioned_fixed (+0.02)"
+  ],
+  "split": "All 5 pre-registered E24 external collections (464 images)",
+  "acceptance_gate": [
+    {"metric": "n_collections", "op": "==", "value": 5},
+    {"metric": "glomap_partitioned_fixed_macro", "op": ">", "value": 28.22},
+    {"metric": "glomap_fixed_failed_clusters", "op": "==", "value": 0}
+  ],
+  "metrics": {
+    "n_collections": 5,
+    "glomap_clean_macro": 28.2199,
+    "glomap_partitioned_buggy_macro": 9.8626,
+    "glomap_partitioned_fixed_macro": 76.2776,
+    "delta_glomap_fixed_vs_clean": 48.0577,
+    "glomap_fixed_failed_clusters": 0,
+    "v2_fixed_thresh_delta": 0.0
+  },
+  "metric_sources": {
+    "n_collections": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/n_collections",
+    "glomap_clean_macro": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/glomap_clean_macro",
+    "glomap_partitioned_buggy_macro": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/glomap_partitioned_buggy_macro",
+    "glomap_partitioned_fixed_macro": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/glomap_partitioned_fixed_macro",
+    "delta_glomap_fixed_vs_clean": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/delta_glomap_fixed_vs_clean",
+    "glomap_fixed_failed_clusters": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/glomap_fixed_failed_clusters",
+    "v2_fixed_thresh_delta": "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json#/summary/threshold_sensitivity_macros/V2_clean_ba/delta_fixed_minus_rel"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json": "caed6d4cb3a02689"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e28_glomap_fix_and_e24_sensitivity.json",
+    "experiments/E28_glomap_fix_and_sensitivity.json",
+    "scripts/run_e28_glomap_fix_and_sensitivity.py"
+  ]
+}

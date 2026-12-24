@@ -57,6 +57,20 @@ class SceneMethodMetrics:
     model_count: int = 0
     error: str | None = None
 
+    def __post_init__(self) -> None:
+        if self.total_images < 0:
+            raise ValueError(f"total_images must be >= 0, got {self.total_images}")
+        if self.registered_images < 0 or self.registered_images > self.total_images:
+            raise ValueError(
+                f"registered_images ({self.registered_images}) must be in [0, total_images={self.total_images}]"
+            )
+        if self.num_points3d < 0:
+            raise ValueError(f"num_points3d must be >= 0, got {self.num_points3d}")
+        if self.elapsed_seconds < 0:
+            raise ValueError(f"elapsed_seconds must be >= 0, got {self.elapsed_seconds}")
+        if self.maa_score is not None and not (0.0 <= self.maa_score <= 100.0):
+            raise ValueError(f"maa_score must be in [0, 100], got {self.maa_score}")
+
 
 class AblationBackend(Protocol):
     """Protocol for running a reconstruction method on a scene directory."""

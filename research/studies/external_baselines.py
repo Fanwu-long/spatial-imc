@@ -52,7 +52,7 @@ if str(REPO) not in sys.path:
 if str(REPO / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO / "scripts"))
 
-from spatial_imc.studies.routing_study import Pred, Scorer, load_edges  # noqa: E402
+from research.studies.routing_study import Pred, Scorer, load_edges  # noqa: E402
 from spatial_imc.foundation.da3_reconstructor import load_da3_model  # noqa: E402
 from spatial_imc.foundation.hybrid_pipeline import (  # noqa: E402
     list_scene_images,
@@ -216,36 +216,120 @@ def run_glomap_on_db(
 
 
 def _extract_cluster_sqlite_db(src_db: Path, dst_db: Path, cluster_names: set[str]) -> int:
-    """Copy a self-contained COLMAP subgraph SQLite DB for one cluster (for fair per-cluster GLOMAP)."""
-    import sqlite3
+    """Rebuild a self-contained contiguous COLMAP subgraph SQLite DB for one cluster.
+
+    Directly deleting non-contiguous ``camera_id``/``image_id`` rows from a COLMAP 3.12+
+    SQLite database triggers ``Check failed: existing_rig.RefSensorId() == rig.RefSensorId()``
+    in GLOMAP 1.2.0. Rebuilding with contiguous ``1..N`` IDs in ascending ``image_id`` order
+    preserves exact ``pair_id`` ordering (``old_i1 < old_i2 => new_i1 < new_i2``) and keeps
+    rig/camera tables consistent for both COLMAP and GLOMAP.
+    """
     from contextlib import closing
+    import sqlite3
 
     stride = 2147483647
     dst_db.parent.mkdir(parents=True, exist_ok=True)
     if dst_db.exists():
         dst_db.unlink()
-    shutil.copy2(src_db, dst_db)
-    with closing(sqlite3.connect(str(dst_db))) as con:
-        rows = con.execute("SELECT image_id, name FROM images").fetchall()
-        keep_ids = {int(iid) for iid, name in rows if name in cluster_names}
-        drop_ids = [(int(iid),) for iid, name in rows if name not in cluster_names]
-        if drop_ids:
-            con.executemany("DELETE FROM keypoints WHERE image_id = ?", drop_ids)
-            con.executemany("DELETE FROM descriptors WHERE image_id = ?", drop_ids)
-            con.executemany("DELETE FROM images WHERE image_id = ?", drop_ids)
-        for tbl in ("matches", "two_view_geometries"):
-            pids = [int(p) for (p,) in con.execute(f"SELECT pair_id FROM {tbl}").fetchall()]
-            bad = [(p,) for p in pids if (p // stride) not in keep_ids or (p % stride) not in keep_ids]
-            if bad:
-                con.executemany(f"DELETE FROM {tbl} WHERE pair_id = ?", bad)
-        # Drop unused cameras / rigs / frames if present
-        used_cams = {int(c) for (c,) in con.execute("SELECT DISTINCT camera_id FROM images").fetchall()}
-        all_cams = [int(c) for (c,) in con.execute("SELECT camera_id FROM cameras").fetchall()]
-        bad_cams = [(c,) for c in all_cams if c not in used_cams]
-        if bad_cams:
-            con.executemany("DELETE FROM cameras WHERE camera_id = ?", bad_cams)
-        con.commit()
-    return len(keep_ids)
+
+    with closing(sqlite3.connect(str(src_db))) as src:
+        cam_rows = {
+            int(r[0]): r
+            for r in src.execute(
+                "SELECT camera_id, model, width, height, params, prior_focal_length FROM cameras"
+            ).fetchall()
+        }
+        img_rows = sorted(
+            src.execute("SELECT image_id, name, camera_id FROM images").fetchall(),
+            key=lambda r: int(r[0]),
+        )
+        kept_imgs = [(int(iid), str(name), int(cid)) for iid, name, cid in img_rows if str(name) in cluster_names]
+        if not kept_imgs:
+            return 0
+
+        old_to_new_cam: dict[int, int] = {}
+        old_to_new_img: dict[int, int] = {}
+
+        try:
+            import pycolmap
+
+            dst_py = pycolmap.Database.open(str(dst_db))
+            for old_iid, name, old_cid in kept_imgs:
+                if old_cid not in old_to_new_cam:
+                    _, model, w, h, params_blob, prior = cam_rows[old_cid]
+                    params = np.frombuffer(params_blob, dtype=np.float64)
+                    cam = pycolmap.Camera(
+                        model=pycolmap.CameraModelId(int(model)),
+                        width=int(w),
+                        height=int(h),
+                        params=params,
+                        has_prior_focal_length=bool(prior),
+                    )
+                    old_to_new_cam[old_cid] = int(dst_py.write_camera(cam))
+                img = pycolmap.Image(name=name, camera_id=old_to_new_cam[old_cid])
+                old_to_new_img[old_iid] = int(dst_py.write_image(img))
+            dst_py.close()
+        except Exception:
+            # Pure-SQLite fallback when pycolmap is unavailable (e.g. lightweight unit tests)
+            shutil.copy2(src_db, dst_db)
+            with closing(sqlite3.connect(str(dst_db))) as dst:
+                tbls = {r[0] for r in dst.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                for t in ("rigs", "rig_sensors", "frames", "frame_data", "pose_priors", "keypoints", "descriptors", "matches", "two_view_geometries", "images", "cameras"):
+                    if t in tbls:
+                        dst.execute(f"DELETE FROM {t}")
+                next_cid, next_iid = 1, 1
+                for old_iid, name, old_cid in kept_imgs:
+                    if old_cid not in old_to_new_cam:
+                        _, model, w, h, params_blob, prior = cam_rows[old_cid]
+                        dst.execute(
+                            "INSERT INTO cameras(camera_id, model, width, height, params, prior_focal_length) VALUES (?,?,?,?,?,?)",
+                            (next_cid, model, w, h, params_blob, prior),
+                        )
+                        old_to_new_cam[old_cid] = next_cid
+                        next_cid += 1
+                    dst.execute(
+                        "INSERT INTO images(image_id, name, camera_id) VALUES (?,?,?)",
+                        (next_iid, name, old_to_new_cam[old_cid]),
+                    )
+                    old_to_new_img[old_iid] = next_iid
+                    next_iid += 1
+                dst.commit()
+
+        with closing(sqlite3.connect(str(dst_db))) as dst:
+            for tbl_k in ("keypoints", "descriptors"):
+                for old_iid, new_iid in old_to_new_img.items():
+                    row = src.execute(
+                        f"SELECT rows, cols, data FROM {tbl_k} WHERE image_id = ?", (old_iid,)
+                    ).fetchone()
+                    if row is not None:
+                        dst.execute(
+                            f"INSERT OR REPLACE INTO {tbl_k}(image_id, rows, cols, data) VALUES (?,?,?,?)",
+                            (new_iid, row[0], row[1], row[2]),
+                        )
+            for tbl in ("matches", "two_view_geometries"):
+                src_cols = [str(r[1]) for r in src.execute(f"PRAGMA table_info({tbl})").fetchall()]
+                dst_cols = {str(r[1]) for r in dst.execute(f"PRAGMA table_info({tbl})").fetchall()}
+                shared_cols = [c for c in src_cols if c in dst_cols]
+                if not shared_cols or "pair_id" not in shared_cols:
+                    continue
+                pid_pos = shared_cols.index("pair_id")
+                col_sql = ",".join(shared_cols)
+                placeholders = ",".join(["?"] * len(shared_cols))
+                for row in src.execute(f"SELECT {col_sql} FROM {tbl}").fetchall():
+                    pid = int(row[pid_pos])
+                    i1, i2 = pid // stride, pid % stride
+                    if i1 in old_to_new_img and i2 in old_to_new_img:
+                        n1, n2 = old_to_new_img[i1], old_to_new_img[i2]
+                        if n1 > n2:
+                            continue
+                        vals = list(row)
+                        vals[pid_pos] = n1 * stride + n2
+                        dst.execute(
+                            f"INSERT OR REPLACE INTO {tbl}({col_sql}) VALUES ({placeholders})",
+                            tuple(vals),
+                        )
+            dst.commit()
+    return len(old_to_new_img)
 
 
 def run_glomap_partitioned_dataset(

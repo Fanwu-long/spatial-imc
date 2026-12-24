@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "E28_glomap_fix_and_e24_sensitivity",
+  "preregistration_file": "experiments/E28_glomap_fix_and_sensitivity.json",
+  "root_cause_fixed": "In E24, _extract_cluster_sqlite_db deleted non-contiguous camera_id/image_id rows from COLMAP 3.12+ SQLite databases, triggering 'Check failed: existing_rig.RefSensorId() == rig.RefSensorId()' (exit 0xC0000409) in GLOMAP 1.2.0. Rebuilding contiguous 1..N IDs via pycolmap.Database.open eliminates the crash.",
+  "summary": {
+    "n_collections": 5,
+    "glomap_clean_macro": 28.2199,
+    "glomap_partitioned_buggy_macro": 9.8626,
+    "glomap_partitioned_fixed_macro": 76.2776,
+    "delta_glomap_fixed_vs_clean": 48.0577,
+    "delta_glomap_fixed_vs_buggy": 66.415,
+    "glomap_fixed_failed_clusters": 0,
+    "threshold_sensitivity_macros": {
+      "V0_colmap_sift": {
+        "relative_thresh_macro": 59.7694,
+        "fixed_thresh_macro": 59.697,
+        "delta_fixed_minus_rel": -0.0723
+      },
+      "V1_unpruned_ba": {
+        "relative_thresh_macro": 79.0561,
+        "fixed_thresh_macro": 79.1484,
+        "delta_fixed_minus_rel": 0.0923
+      },
+      "V2_clean_ba": {
+        "relative_thresh_macro": 76.3319,
+        "fixed_thresh_macro": 76.3319,
+        "delta_fixed_minus_rel": 0.0
+      },
+      "GLOMAP_partitioned_fixed": {
+        "relative_thresh_macro": 76.2776,
+        "fixed_thresh_macro": 76.2984,
+        "delta_fixed_minus_rel": 0.0207
+      }
+    },
+    "preregistered_gate_all_passed": true,
+    "preregistered_verdict": "accepted"
+  },
+  "per_collection": {
+    "e24_tnt_vehicles_outdoor": {
+      "n_clusters": 3,
+      "cluster_sizes": [
+        28,
+        28,
+        27
+      ],
+      "glomap_clean_e24_orig": 25.5144,
+      "glomap_partitioned_e24_buggy": 18.705,
+      "glomap_partitioned_fixed": {
+        "imc25": 69.8482,
+        "maa": 53.67,
+        "clusterness": 100.0,
+        "registered": 70,
+        "n_models": 3,
+        "failed_clusters": 0,
+        "status": "ok",
+        "elapsed_s": 17.09
+      },
+      "threshold_sensitivity": {
+        "V0_colmap_sift": {
+          "relative_thresh_imc25": 51.4851,
+          "fixed_thresh_imc25": 51.4851,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V1_unpruned_ba": {
+          "relative_thresh_imc25": 81.8898,
+          "fixed_thresh_imc25": 81.8898,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V2_clean_ba": {
+          "relative_thresh_imc25": 80.9524,
+          "fixed_thresh_imc25": 80.9524,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "GLOMAP_partitioned_fixed": {
+          "relative_thresh_imc25": 69.8482,
+          "fixed_thresh_imc25": 69.8482,
+          "delta_fixed_minus_rel": 0.0
+        }
+      }
+    },
+    "e24_deepblending_mip360_indoor": {
+      "n_clusters": 5,
+      "cluster_sizes": [
+        28,
+        16,
+        13,
+        9,
+        4
+      ],
+      "glomap_clean_e24_orig": 33.3333,
+      "glomap_partitioned_e24_buggy": 6.338,
+      "glomap_partitioned_fixed": {
+        "imc25": 60.1399,
+        "maa": 43.0,
+        "clusterness": 100.0,
+        "registered": 62,
+        "n_models": 5,
+        "failed_clusters": 0,
+        "status": "ok",
+        "elapsed_s": 14.86
+      },
+      "threshold_sensitivity": {
+        "V0_colmap_sift": {
+          "relative_thresh_imc25": 19.0476,
+          "fixed_thresh_imc25": 19.0476,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V1_unpruned_ba": {
+          "relative_thresh_imc25": 33.3333,
+          "fixed_thresh_imc25": 33.795,
+          "delta_fixed_minus_rel": 0.4617
+        },
+        "V2_clean_ba": {
+          "relative_thresh_imc25": 31.4607,
+          "fixed_thresh_imc25": 31.4607,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "GLOMAP_partitioned_fixed": {
+          "relative_thresh_imc25": 60.1399,
+          "fixed_thresh_imc25": 60.4651,
+          "delta_fixed_minus_rel": 0.3252
+        }
+      }
+    },
+    "e24_mip360_tabletop_interior": {
+      "n_clusters": 3,
+      "cluster_sizes": [
+        28,
+        28,
+        28
+      ],
+      "glomap_clean_e24_orig": 33.3333,
+      "glomap_partitioned_e24_buggy": 0.0,
+      "glomap_partitioned_fixed": {
+        "imc25": 99.1597,
+        "maa": 98.33,
+        "clusterness": 100.0,
+        "registered": 84,
+        "n_models": 3,
+        "failed_clusters": 0,
+        "status": "ok",
+        "elapsed_s": 24.27
+      },
+      "threshold_sensitivity": {
+        "V0_colmap_sift": {
+          "relative_thresh_imc25": 96.0139,
+          "fixed_thresh_imc25": 95.6522,
+          "delta_fixed_minus_rel": -0.3617
+        },
+        "V1_unpruned_ba": {
+          "relative_thresh_imc25": 100.0,
+          "fixed_thresh_imc25": 100.0,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V2_clean_ba": {
+          "relative_thresh_imc25": 100.0,
+          "fixed_thresh_imc25": 100.0,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "GLOMAP_partitioned_fixed": {
+          "relative_thresh_imc25": 99.1597,
+          "fixed_thresh_imc25": 99.1597,
+          "delta_fixed_minus_rel": 0.0
+        }
+      }
+    },
+    "e24_mip360_botanical_foliage": {
+      "n_clusters": 5,
+      "cluster_sizes": [
+        20,
+        20,
+        20,
+        13,
+        6
+      ],
+      "glomap_clean_e24_orig": 25.0,
+      "glomap_partitioned_e24_buggy": 24.27,
+      "glomap_partitioned_fixed": {
+        "imc25": 90.3226,
+        "maa": 82.35,
+        "clusterness": 100.0,
+        "registered": 78,
+        "n_models": 5,
+        "failed_clusters": 0,
+        "status": "ok",
+        "elapsed_s": 21.21
+      },
+      "threshold_sensitivity": {
+        "V0_colmap_sift": {
+          "relative_thresh_imc25": 62.1971,
+          "fixed_thresh_imc25": 62.1971,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V1_unpruned_ba": {
+          "relative_thresh_imc25": 90.101,
+          "fixed_thresh_imc25": 90.101,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V2_clean_ba": {
+          "relative_thresh_imc25": 82.2511,
+          "fixed_thresh_imc25": 82.2511,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "GLOMAP_partitioned_fixed": {
+          "relative_thresh_imc25": 90.3226,
+          "fixed_thresh_imc25": 90.101,
+          "delta_fixed_minus_rel": -0.2216
+        }
+      }
+    },
+    "e24_eth3d_unused_laser_gt": {
+      "n_clusters": 4,
+      "cluster_sizes": [
+        23,
+        23,
+        21,
+        3
+      ],
+      "glomap_clean_e24_orig": 23.9186,
+      "glomap_partitioned_e24_buggy": 0.0,
+      "glomap_partitioned_fixed": {
+        "imc25": 61.9178,
+        "maa": 44.84,
+        "clusterness": 100.0,
+        "registered": 65,
+        "n_models": 4,
+        "failed_clusters": 0,
+        "status": "ok",
+        "elapsed_s": 24.06
+      },
+      "threshold_sensitivity": {
+        "V0_colmap_sift": {
+          "relative_thresh_imc25": 70.1031,
+          "fixed_thresh_imc25": 70.1031,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V1_unpruned_ba": {
+          "relative_thresh_imc25": 89.9563,
+          "fixed_thresh_imc25": 89.9563,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "V2_clean_ba": {
+          "relative_thresh_imc25": 86.9955,
+          "fixed_thresh_imc25": 86.9955,
+          "delta_fixed_minus_rel": 0.0
+        },
+        "GLOMAP_partitioned_fixed": {
+          "relative_thresh_imc25": 61.9178,
+          "fixed_thresh_imc25": 61.9178,
+          "delta_fixed_minus_rel": 0.0
+        }
+      }
+    }
+  }
+}

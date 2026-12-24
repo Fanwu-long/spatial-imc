@@ -1,4 +1,4 @@
-"""Thin CLI wrapper delegating to ``spatial_imc.reporting.throughput``."""
+"""Thin CLI wrapper delegating to ``research.reporting.throughput``."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +8,7 @@ _REPO = Path(__file__).resolve().parents[1]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-from spatial_imc.reporting.throughput import (  # noqa: E402
+from research.reporting.throughput import (  # noqa: E402
     DEFAULT_E09,
     DEFAULT_OUT,
     build_markdown,

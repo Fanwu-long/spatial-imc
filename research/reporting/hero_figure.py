@@ -26,7 +26,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from spatial_imc.studies.routing_study import load_edges  # noqa: E402
+from research.studies.routing_study import load_edges  # noqa: E402
 from spatial_imc.graph_ml.edge_pruner import MatchGraphEdgePruner, build_edge_feature_matrix  # noqa: E402
 
 ACCENT = "#2563EB"

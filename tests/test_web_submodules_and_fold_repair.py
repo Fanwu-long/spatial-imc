@@ -1,6 +1,7 @@
 """Direct unit tests for Fold-Bridge Sim(3) re-unification and refactored web/reporting submodules."""
 from __future__ import annotations
 
+import importlib.util
 from io import BytesIO
 from pathlib import Path
 import tempfile
@@ -17,7 +18,7 @@ from spatial_imc.diagnostics.fold import (
     rot_angle_deg,
     unify_fragmented_fold_poses,
 )
-from spatial_imc.reporting.audit_claims import main as audit_claims_main
+from research.reporting.audit_claims import main as audit_claims_main
 from spatial_imc.web.jobs.execution import detect_runtime
 
 try:
@@ -30,6 +31,8 @@ try:
     HAVE_WEB = True
 except Exception:
     HAVE_WEB = False
+
+HAVE_PANDAS = importlib.util.find_spec("pandas") is not None
 
 
 def _rot_y(deg: float) -> np.ndarray:
@@ -200,6 +203,80 @@ class TestWebSubmodulesAndReportingDirect(unittest.TestCase):
 
     def test_reporting_audit_claims_main_exits_zero(self) -> None:
         self.assertEqual(audit_claims_main(), 0)
+
+    @unittest.skipUnless(HAVE_PANDAS, "pandas unavailable")
+    def test_glomap_cluster_db_extract_reindexes_contiguously(self) -> None:
+        """Contiguous 1..N re-indexing fixes GLOMAP 1.2.0 RefSensorId crash on COLMAP 3.12+ DBs."""
+        from contextlib import closing
+        import sqlite3
+
+        from research.studies.external_baselines import _extract_cluster_sqlite_db
+
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "src.db"
+            dst = Path(td) / "sub.db"
+            with closing(sqlite3.connect(str(src))) as con:
+                con.execute(
+                    "CREATE TABLE cameras (camera_id INTEGER PRIMARY KEY, model INTEGER, width INTEGER, height INTEGER, params BLOB, prior_focal_length INTEGER)"
+                )
+                con.execute("CREATE TABLE images (image_id INTEGER PRIMARY KEY, name TEXT, camera_id INTEGER)")
+                con.execute("CREATE TABLE keypoints (image_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.execute("CREATE TABLE descriptors (image_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.execute("CREATE TABLE matches (pair_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.execute(
+                    "CREATE TABLE two_view_geometries (pair_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB, config INTEGER NOT NULL)"
+                )
+                con.execute("CREATE TABLE rigs (rig_id INTEGER PRIMARY KEY, ref_sensor_id INTEGER)")
+                params = np.array([1000.0, 500.0, 400.0, 0.0], dtype=np.float64).tobytes()
+                for cid in (1, 5, 9):
+                    con.execute("INSERT INTO cameras VALUES (?, 2, 1000, 800, ?, 0)", (cid, params))
+                con.execute("INSERT INTO images VALUES (1, 'drop.jpg', 1)")
+                con.execute("INSERT INTO images VALUES (5, 'keep_a.jpg', 5)")
+                con.execute("INSERT INTO images VALUES (9, 'keep_b.jpg', 9)")
+                con.execute("INSERT INTO rigs VALUES (1, 1)")
+                pid_keep = 5 * COLMAP_PAIR_ID_STRIDE + 9
+                pid_drop = 1 * COLMAP_PAIR_ID_STRIDE + 5
+                for pid in (pid_keep, pid_drop):
+                    con.execute("INSERT INTO matches VALUES (?, 25, 2, X'00')", (pid,))
+                    con.execute("INSERT INTO two_view_geometries VALUES (?, 25, 2, X'00', 2)", (pid,))
+                con.commit()
+
+            n_kept = _extract_cluster_sqlite_db(src, dst, {"keep_a.jpg", "keep_b.jpg"})
+            self.assertEqual(n_kept, 2)
+            with closing(sqlite3.connect(str(dst))) as con:
+                imgs = con.execute("SELECT image_id, name, camera_id FROM images ORDER BY image_id").fetchall()
+                tvgs = con.execute("SELECT pair_id FROM two_view_geometries").fetchall()
+            self.assertEqual(imgs, [(1, "keep_a.jpg", 1), (2, "keep_b.jpg", 2)])
+            self.assertEqual([int(r[0]) for r in tvgs], [1 * COLMAP_PAIR_ID_STRIDE + 2])
+
+    def test_cli_reconstruct_exposes_prune_mode_and_ci_preflight(self) -> None:
+        from scripts.run_ci import check_dependencies
+        from spatial_imc.cli import build_parser
+
+        parser = build_parser()
+        ns = parser.parse_args(["reconstruct", "demo_dir", "--prune-mode", "off", "--fold-guard"])
+        self.assertEqual(ns.prune_mode, "off")
+        self.assertTrue(ns.fold_guard)
+        check_dependencies()  # passes cleanly in test env
+
+    @unittest.skipUnless(HAVE_PANDAS, "pandas unavailable")
+    def test_consistency_ranking_beats_folded_model_zero_on_overlap(self) -> None:
+        from spatial_imc.reconstruction.cluster_benchmark import rank_reconstruction_dirs
+
+        # Synthetic folded model 0 (42 views) vs clean model 1 (33 views)
+        recs = [
+            (42, 6097, Path("0"), None),
+            (33, 5896, Path("1"), None),
+        ]
+        default_order = [p.name for _, _, p, _ in rank_reconstruction_dirs(recs, prefer_consistency=False)]
+        guarded_order = [
+            p.name
+            for _, _, p, _ in rank_reconstruction_dirs(
+                recs, prefer_consistency=True, is_folded_fn=lambda p: p.name == "0"
+            )
+        ]
+        self.assertEqual(default_order, ["0", "1"])
+        self.assertEqual(guarded_order, ["1", "0"])
 
     @unittest.skipUnless(HAVE_WEB, "fastapi/httpx unavailable")
     def test_auth_rate_limiter_and_reconstruct_fold_guard_form_flag(self) -> None:

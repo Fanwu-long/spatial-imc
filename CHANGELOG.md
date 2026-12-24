@@ -3,6 +3,19 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.0] — 2026-12-24
+
+### Scholarly Calibration, Verified Citations & Pre-Registered Audits (E27 & E28)
+- **Claim scoping & Clopper–Pearson CIs**: Replaced `"primary overlooked failure mode"` with `"a recurring failure mode in multi-scene IMC-style pipelines"` across paper, READMEs, project page, and `CITATION.cff`; reported explicit fold denominators (`3/21`: IMC25 `2/13` in-sample, ETH3D `1/3`, E24 `0/5`) with exact Clopper–Pearson 95% CIs (`recall 3/3 [29.2%, 100.0%]`, `prevalence 14.3% [3.0%, 36.3%]`, `FPR 0/18 [0.0%, 18.5%]`); de-bolded in-sample IMC25 numbers and moved rejected E23 collapse macro (`61.16`) strictly to Appendix A / `RESULTS.md`.
+- **Verified classic SfM disambiguation literature**: Corrected `\bibitem{xiao2012}` → `\bibitem{jiang2012}` (**N. Jiang, P. Tan, L.-F. Cheong**, CVPR 2012); added web-verified citations for **Roberts et al. (CVPR 2011)**, **Wilson & Snavely (ICCV 2013)**, **Heinly et al. (ECCV 2014)**, **Yan et al. (CVPR 2017)**, and **GLUEMAP (Pan, Schönberger, Pollefeys, CVPR 2026, arXiv:2605.26103)** with a Related Work comparison table (`Table 1`).
+- **E27 Pre-Registered Sub-Model Assignment Falsification Audit (commit `296ce77`, `accepted`)**: Verified upstream COLMAP `multiple_models=true` + `max_model_overlap=20` (`incremental_pipeline.h#L33-L47`, `.cc#L706-L710`), `hloc/reconstruction.py#L117-L139`, and IMC25 Kaggle baseline overwrite loop on identical cached `amy_gardens` and `church` models. Both `hloc` (`15.67 / 32.04`, mean `23.86`) and COLMAP first-registered order (`15.67 / 53.02`, mean `34.35`) assign `20/20` overlaps to folded `model 0`; IMC25 last-overwrite rescues `amy_gardens` (`19.89`) but degrades `church` (`53.02 → 47.41`, mean `33.65`).
+- **E28 Pre-Registered GLOMAP 1.2.0 SQLite Fix & E24 Threshold Sensitivity Audit (commit `820ec3c`, `accepted`)**: Fixed COLMAP 3.12+ SQLite `Check failed: existing_rig.RefSensorId() == rig.RefSensorId()` crash in `_extract_cluster_sqlite_db` via contiguous `1..N` camera/image re-indexing, restoring E24 partitioned GLOMAP 1.2.0 from buggy `9.86` to **`76.28`** (`+48.06` over unpartitioned `28.22`, `5/0/0`, `0` failed clusters). Re-scoring E24 under official-style fixed thresholds (`0.025..1.0`) shifts macros by `< 0.10` points (`V0 -0.07`, `V1 +0.09`, `V2 0.00`, `GLOMAP +0.02`).
+
+### Engineering & Packaging Closure
+- **Wheel / Research Decoupling**: Moved non-library `studies/` and `reporting/` out of `spatial_imc/` into repo-root `research/`, so `pip install spatial-imc` ships only clean core reconstruction, diagnostics, and FastAPI web code.
+- **Modular `fold` package**: Split `spatial_imc/diagnostics/fold.py` (`1,256` L) into `spatial_imc/diagnostics/_fold/{constants,loops,ncut,repair,bridge,collapse}.py` (all `≤ 400` L) behind a `74`-line public `fold.py` facade (preserving 100% Spec Gate & import compatibility) and added wall-clock `elapsed_seconds` timing to `detect_fold_for_model`.
+- **OOD pruning control, invariants, preflight & hygiene**: Added `--prune-mode {monotone,off}` to `OrchestratorConfig` and `spatial-imc reconstruct`; added `__post_init__` invariant checks (`0 <= registered_images <= total_images`, `0 <= maa_score <= 100`) on `SceneMethodMetrics` and fixed `tests/test_ablation.py`; added dependency preflight check to `scripts/run_ci.py`; removed the last hardcoded `if ds == "ETs"` branch in `routed_hybrid_bench.py`; expanded suite to **138 test functions** and **33/33 Spec Gate PASS**.
+
 ## [4.7.0] — 2026-12-24
 
 ### Pre-Registered Repair Ablations (E25 & E26) & Audit Closure

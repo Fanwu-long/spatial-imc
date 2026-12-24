@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: "Long"
     given-names: "Fanwu"
-version: "4.7.0"
+version: "4.8.0"
 date-released: "2026-12-24"
 license: MIT
 repository-code: "https://github.com/Fanwu-long/spatial-imc"

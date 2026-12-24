@@ -220,7 +220,7 @@ def _compose_fused_preds(
 def main() -> int:
     import pandas as pd
 
-    from spatial_imc.studies.routing_study import Scorer, ba_preds, load_edges
+    from research.studies.routing_study import Scorer, ba_preds, load_edges
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--e09-json", type=Path, default=DEFAULT_E09)

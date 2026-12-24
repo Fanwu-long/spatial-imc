@@ -1,9 +1,9 @@
 {
   "title": "Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation",
   "upload_type": "software",
-  "version": "4.7.0",
+  "version": "4.8.0",
   "publication_date": "2026-12-24",
-  "description": "Inference-time GT-free rotational fold detection, cross-cut repair (--fold-guard in CLI and FastAPI /api/reconstruct), pre-registered external validation across 21 multi-scene collections (2,703 images spanning IMC25, ETH3D, Tanks & Temples, Deep Blending, and Mip-NeRF 360) comparing COLMAP SIFT/BA, GLOMAP 1.2.0, Depth Anything 3, and Pi3, plus pre-registered repair ablations E25 (Pi3 Sim(3) Fold-Bridge) and E26 (selective <90 deg blacklisting). Includes 29 SHA-256 and JSON-pointer verified Spec Gate ledgers, automated claim-to-JSON and 15-rule ruff CI auditing, and an 8-page CVPR-style technical report.",
+  "description": "Inference-time GT-free rotational fold detection, cross-cut repair (--fold-guard in CLI and FastAPI /api/reconstruct, plus --prune-mode off for clean OOD captures), pre-registered external validation across 21 multi-scene collections (2,703 images spanning IMC25, ETH3D, Tanks & Temples, Deep Blending, and Mip-NeRF 360) comparing COLMAP SIFT/BA, GLOMAP 1.2.0 (including E28 contiguous SQLite fix lifting E24 partitioned GLOMAP 9.86 -> 76.28), Depth Anything 3, and Pi3, plus E27 sub-model assignment falsification audit across COLMAP/hloc/IMC25 pipelines. Clean core wheel decoupled from research/ studies & reporting, 33 SHA-256 and JSON-pointer verified Spec Gate ledgers, automated claim-to-JSON and 15-rule ruff CI auditing, and an 8-page CVPR-style technical report.",
   "creators": [
     {
       "name": "Long, Fanwu"
