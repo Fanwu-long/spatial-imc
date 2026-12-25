@@ -14,10 +14,12 @@ REQUIRED_CI_MODULES = ("pydantic", "pydantic_settings", "numpy", "fastapi")
 def check_dependencies() -> None:
     missing = [m for m in REQUIRED_CI_MODULES if importlib.util.find_spec(m) is None]
     if missing:
-        raise SystemExit(
+        print(
             f"[CI] Missing required package(s): {', '.join(missing)}.\n"
-            'Install them first with: pip install -e ".[web,distributed]"'
+            'Install them first with: pip install -e ".[web]"',
+            file=sys.stderr,
         )
+        raise SystemExit(2)
     print("[CI] Dependency preflight: OK")
 
 

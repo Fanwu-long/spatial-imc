@@ -88,6 +88,7 @@ spatial-imc = "spatial_imc.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["spatial_imc*"]
+exclude = ["research*", "tests*", "scripts*", "docs*"]
 
 [tool.setuptools.package-data]
 "spatial_imc.web" = ["static/*"]

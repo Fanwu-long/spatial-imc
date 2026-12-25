@@ -162,6 +162,9 @@ class AblationRunnerTests(unittest.TestCase):
             self.assertTrue((ok_dir / "ablation_summary.json").is_file())
 
     def test_scene_method_metrics_enforces_invariants(self):
+        from spatial_imc.foundation.da3_reconstructor import DA3ReconstructionResult
+        from spatial_imc.foundation.route import FoundationSceneBenchmark
+
         with self.assertRaises(ValueError):
             SceneMethodMetrics(
                 method="colmap_sift",
@@ -172,16 +175,47 @@ class AblationRunnerTests(unittest.TestCase):
                 mean_reprojection_error=0.5,
                 elapsed_seconds=1.0,
             )
+        for bad_maa in (-0.01, 1.05):
+            with self.assertRaises(ValueError):
+                SceneMethodMetrics(
+                    method="colmap_sift",
+                    status="success",
+                    registered_images=2,
+                    total_images=3,
+                    num_points3d=100,
+                    mean_reprojection_error=0.5,
+                    elapsed_seconds=1.0,
+                    maa_score=bad_maa,
+                )
         with self.assertRaises(ValueError):
             SceneMethodMetrics(
                 method="colmap_sift",
                 status="success",
                 registered_images=2,
                 total_images=3,
-                num_points3d=100,
+                num_points3d=-1,
                 mean_reprojection_error=0.5,
                 elapsed_seconds=1.0,
-                maa_score=105.0,
+            )
+        with self.assertRaises(ValueError):
+            DA3ReconstructionResult(
+                model_id="da3",
+                num_images=3,
+                registered_images=4,
+                num_points3d=10,
+                elapsed_seconds=0.1,
+            )
+        with self.assertRaises(ValueError):
+            FoundationSceneBenchmark(
+                dataset="demo",
+                mode="routed_hybrid",
+                model_id="da3",
+                num_images=3,
+                num_clusters=-1,
+                cluster_sizes=[],
+                num_outliers=0,
+                total_points3d=0,
+                elapsed_seconds=0.1,
             )
 
 

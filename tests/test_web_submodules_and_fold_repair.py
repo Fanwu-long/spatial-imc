@@ -250,6 +250,9 @@ class TestWebSubmodulesAndReportingDirect(unittest.TestCase):
             self.assertEqual([int(r[0]) for r in tvgs], [1 * COLMAP_PAIR_ID_STRIDE + 2])
 
     def test_cli_reconstruct_exposes_prune_mode_and_ci_preflight(self) -> None:
+        import io
+        from unittest.mock import patch
+
         from scripts.run_ci import check_dependencies
         from spatial_imc.cli import build_parser
 
@@ -258,6 +261,15 @@ class TestWebSubmodulesAndReportingDirect(unittest.TestCase):
         self.assertEqual(ns.prune_mode, "off")
         self.assertTrue(ns.fold_guard)
         check_dependencies()  # passes cleanly in test env
+        err_buf = io.StringIO()
+        with (
+            patch("scripts.run_ci.importlib.util.find_spec", return_value=None),
+            patch("sys.stderr", err_buf),
+            self.assertRaises(SystemExit) as ctx,
+        ):
+            check_dependencies()
+        self.assertEqual(ctx.exception.code, 2)
+        self.assertIn('pip install -e ".[web]"', err_buf.getvalue())
 
     @unittest.skipUnless(HAVE_PANDAS, "pandas unavailable")
     def test_consistency_ranking_beats_folded_model_zero_on_overlap(self) -> None:

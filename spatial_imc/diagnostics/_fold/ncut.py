@@ -349,12 +349,7 @@ def detect_fold_for_model(
             bad_edges.append(e)
 
     sp = normalized_cut_fold_bipartition(
-        nodes,
-        w_good,
-        ang_mat,
-        c_cnt,
-        c_err,
-        max_loop_residual_deg=max_res,
+        nodes, w_good, ang_mat, c_cnt, c_err, max_loop_residual_deg=max_res
     )
     b_nodes = sp["folded_images"]
     g_nodes = sp["good_images"]

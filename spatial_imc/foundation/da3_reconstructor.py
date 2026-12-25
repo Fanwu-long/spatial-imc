@@ -80,6 +80,20 @@ class DA3ReconstructionResult:
     effective_process_res: int | None = None
     poses_w2c: dict[str, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        if self.num_images < 0:
+            raise ValueError(f"num_images must be >= 0, got {self.num_images}")
+        if self.registered_images < 0 or self.registered_images > self.num_images:
+            raise ValueError(
+                f"registered_images ({self.registered_images}) must be in [0, num_images={self.num_images}]"
+            )
+        if self.num_points3d < 0:
+            raise ValueError(f"num_points3d must be >= 0, got {self.num_points3d}")
+        if self.raw_valid_points3d < 0:
+            raise ValueError(f"raw_valid_points3d must be >= 0, got {self.raw_valid_points3d}")
+        if self.elapsed_seconds < 0:
+            raise ValueError(f"elapsed_seconds must be >= 0, got {self.elapsed_seconds}")
+
 
 def _ensure_da3_importable(da3_src_path: str | None = None) -> None:
     """Ensure ``depth_anything_3`` can be imported without bloated video deps."""

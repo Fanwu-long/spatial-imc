@@ -66,10 +66,14 @@ class SceneMethodMetrics:
             )
         if self.num_points3d < 0:
             raise ValueError(f"num_points3d must be >= 0, got {self.num_points3d}")
+        if self.model_count < 0:
+            raise ValueError(f"model_count must be >= 0, got {self.model_count}")
+        if self.mean_reprojection_error is not None and self.mean_reprojection_error < 0.0:
+            raise ValueError(f"mean_reprojection_error must be >= 0, got {self.mean_reprojection_error}")
         if self.elapsed_seconds < 0:
             raise ValueError(f"elapsed_seconds must be >= 0, got {self.elapsed_seconds}")
-        if self.maa_score is not None and not (0.0 <= self.maa_score <= 100.0):
-            raise ValueError(f"maa_score must be in [0, 100], got {self.maa_score}")
+        if self.maa_score is not None and not (0.0 <= self.maa_score <= 1.0):
+            raise ValueError(f"maa_score must be in [0, 1], got {self.maa_score}")
 
 
 class AblationBackend(Protocol):

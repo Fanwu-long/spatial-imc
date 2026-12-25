@@ -35,6 +35,18 @@ class FoundationSceneBenchmark:
     imc25_clust: float | None = None
     cluster_results: list[dict[str, Any]] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        if self.num_images < 0:
+            raise ValueError(f"num_images must be >= 0, got {self.num_images}")
+        if self.num_clusters < 0:
+            raise ValueError(f"num_clusters must be >= 0, got {self.num_clusters}")
+        if self.num_outliers < 0:
+            raise ValueError(f"num_outliers must be >= 0, got {self.num_outliers}")
+        if self.total_points3d < 0:
+            raise ValueError(f"total_points3d must be >= 0, got {self.total_points3d}")
+        if self.elapsed_seconds < 0:
+            raise ValueError(f"elapsed_seconds must be >= 0, got {self.elapsed_seconds}")
+
 
 @dataclass
 class RoutingPolicy:
