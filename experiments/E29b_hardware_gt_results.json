@@ -1,0 +1,65 @@
+{
+  "id": "E29b_hardware_gt_external_and_vggt_results",
+  "date": "2026-12-25",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E29.json (frozen in commit 8180287 and GitHub pre-release e29-prereg before downloading TUM/7-Scenes archives or running evaluation). Evaluates 4 mutually disjoint pure hardware-GT collections (12 scenes, 384 images, 0% COLMAP pseudo-GT, 48 singleton OOD distractors) across COLMAP SIFT, ALIKED+LG BA, V2 Clean BA, OOD-safe BA, GLOMAP 1.2.0, DA3, Pi3, and VGGT-1B, plus completes VGGT-1B across ETH3D (3) + E24 (5) + E29 (4) = 12 external collections (1,142 images).",
+  "single_change": "Zero post-preregistration edits to thresholds, scenes, or acceptance gates; binds benchmarks/routing_study/e29_hardware_gt.json to SHA-256 and JSON-pointer Spec Gate verification without modifying immutable experiments/E29.json.",
+  "invariants": [
+    "Immutable pre-registration experiments/E29.json remains strictly unmodified since tag e29-prereg (commit 8180287)",
+    "All 12 physical scenes across the 4 E29 collections are 100% mutually disjoint and use pure hardware GT (Vicon/MotionAnalysis MoCap + KinectFusion RGB-D; 0% COLMAP pseudo-GT)",
+    "GT-vs-GT self-check equals 100.00 on 4/4 collections and 48/48 (100%) singleton OOD distractors are rejected cleanly",
+    "GT-free fold detector yields 0/4 false positives on clean hardware-GT models/0 (0.74-1.66s per collection)",
+    "Verdict is strictly rejected: 3/4 pre-registered gates pass by 2-3x margin (Pi3 +38.31 > 15.0; VGGT HW-GT +48.64 > 15.0; VGGT 12-set external +55.96 > 25.0; plus DA3 +43.20 and GLOMAP +37.26), while Gate 3 (OOD-safe BA minus V2 Clean BA > 0.0) fails at 0.00 because the IMC25 z-score rule kept standard mode on all 4 indoor RGB-D collections even though V2 over-pruned V1 by -6.70 (75.73 -> 69.03)"
+  ],
+  "split": "4 mutually disjoint pure hardware-GT multi-scene collections (12 scenes, 384 images) + VGGT-1B completion on ETH3D (3 sets, 294 imgs) & E24 (5 sets, 464 imgs) = 12 external collections (1,142 images)",
+  "acceptance_gate": [
+    {"metric": "hwgt_pi3_part_minus_unpart_macro", "op": ">", "value": 15.0},
+    {"metric": "hwgt_vggt_part_minus_unpart_macro", "op": ">", "value": 15.0},
+    {"metric": "hwgt_ood_safe_ba_minus_v2_clean_ba", "op": ">", "value": 0.0},
+    {"metric": "external12_vggt_part_minus_unpart_macro", "op": ">", "value": 25.0}
+  ],
+  "metrics": {
+    "hwgt_pi3_part_minus_unpart_macro": 38.3086,
+    "hwgt_vggt_part_minus_unpart_macro": 48.6425,
+    "hwgt_da3_part_minus_unpart_macro": 43.1996,
+    "hwgt_glomap_part_minus_unpart_macro": 37.2596,
+    "hwgt_ood_safe_ba_minus_v2_clean_ba": 0.0,
+    "external12_vggt_part_minus_unpart_macro": 55.9559,
+    "hwgt_v1_unpruned_ba_macro": 75.7325,
+    "hwgt_v2_clean_ba_macro": 69.0331,
+    "hwgt_pi3_partitioned_macro": 74.6618,
+    "hwgt_vggt_partitioned_macro": 72.0703,
+    "hwgt_da3_partitioned_macro": 69.5007,
+    "hwgt_glomap_partitioned_macro": 72.3199,
+    "external12_vggt_part_macro": 76.3823,
+    "external12_vggt_unpart_macro": 20.4264,
+    "total_ood_rejected": 48
+  },
+  "metric_sources": {
+    "hwgt_pi3_part_minus_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/hwgt_pi3_part_minus_unpart_macro",
+    "hwgt_vggt_part_minus_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/hwgt_vggt_part_minus_unpart_macro",
+    "hwgt_da3_part_minus_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/hwgt_da3_part_minus_unpart_macro",
+    "hwgt_glomap_part_minus_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/hwgt_glomap_part_minus_unpart_macro",
+    "hwgt_ood_safe_ba_minus_v2_clean_ba": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/hwgt_ood_safe_ba_minus_v2_clean_ba",
+    "external12_vggt_part_minus_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/gate_metrics/external12_vggt_part_minus_unpart_macro",
+    "hwgt_v1_unpruned_ba_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/V1_unpruned_ba",
+    "hwgt_v2_clean_ba_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/V2_clean_ba",
+    "hwgt_pi3_partitioned_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/Pi3_partitioned",
+    "hwgt_vggt_partitioned_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/VGGT_partitioned",
+    "hwgt_da3_partitioned_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/DA3_partitioned",
+    "hwgt_glomap_partitioned_macro": "benchmarks/routing_study/e29_hardware_gt.json#/hwgt_macros/GLOMAP_partitioned",
+    "external12_vggt_part_macro": "benchmarks/routing_study/e29_hardware_gt.json#/vggt_external_summary/external_12_part_macro",
+    "external12_vggt_unpart_macro": "benchmarks/routing_study/e29_hardware_gt.json#/vggt_external_summary/external_12_unpart_macro",
+    "total_ood_rejected": "benchmarks/routing_study/e29_hardware_gt.json#/total_ood_rejected"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e29_hardware_gt.json": "4211c0380091c750"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e29_hardware_gt.json",
+    "experiments/E29.json",
+    "research/studies/e29_hardware_gt.py",
+    "scripts/run_e29_hardware_gt.py"
+  ]
+}

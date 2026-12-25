@@ -7,7 +7,7 @@
 ![Release](https://img.shields.io/badge/release-v4.8.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-36%2F36%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-37%2F37%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
