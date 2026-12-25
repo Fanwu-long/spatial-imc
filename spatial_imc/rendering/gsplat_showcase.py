@@ -115,7 +115,8 @@ def _load_workspace(workspace: Path, max_side: int, device: torch.device) -> tup
         ip = workspace / fr["file_path"]
         if not ip.is_file():
             continue
-        im = Image.open(ip).convert("RGB")
+        with Image.open(ip) as raw_im:
+            im = raw_im.convert("RGB")
         ow, oh = im.size
         sc = min(1.0, float(max_side) / float(max(ow, oh)))
         nw = max(16, (int(round(ow * sc)) // 2) * 2)
@@ -168,7 +169,7 @@ def train_gsplat(
     if _os.name == "nt":
         _orig_jit = _ce._jit_compile
         def _win_jit_compile(*args, **kwargs):
-            if "extra_cflags" in kwargs and kwargs["extra_cflags"]:
+            if kwargs.get("extra_cflags"):
                 fixed = []
                 for fl in kwargs["extra_cflags"]:
                     if fl == "-Wno-attributes":

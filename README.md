@@ -31,7 +31,7 @@ In unordered multi-scene SfM, **bimodal rotational pose folds** combined with **
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 143 test functions ([web,distributed] 140 collected, 19 skipped) + 35/35 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 147 test functions ([web,distributed] 144 collected, 19 skipped) + 35/35 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 
@@ -43,8 +43,8 @@ spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard
 
 ## Documentation
 
-- [**8-Page CVPR-Style Paper (PDF)**](docs/report/spatial_imc_report.pdf) — Single-claim failure analysis, fold schematic, 17-constant table, and Appendices A–D
-- [**`docs/RESULTS.md`**](docs/RESULTS.md) — Complete per-collection tables (E09–E24), Delta dot plot, 3DGS ablations, and determinism audit
+- [**CVPR-Style Technical Paper (PDF)**](docs/report/spatial_imc_report.pdf) — Single-claim failure analysis, fold schematic, 17-constant & runtime-scaling tables, and Appendices A–D
+- [**`docs/RESULTS.md`**](docs/RESULTS.md) — Complete per-collection tables (E09–E28), Delta dot plot, 3DGS ablations, and determinism audit
 - [**`docs/CLAIM_EVIDENCE_MATRIX.md`**](docs/CLAIM_EVIDENCE_MATRIX.md) — JSON-pointer audit matrix verified by CI (`tests/test_claim_evidence_matrix.py`)
 - [**`REPRODUCIBILITY.md`**](REPRODUCIBILITY.md) · [**`docs/THROUGHPUT.md`**](docs/THROUGHPUT.md) · [**`docs/CASE_STUDY_church.md`**](docs/CASE_STUDY_church.md) · [**`docs/ENGINEERING_DESIGN.md`**](docs/ENGINEERING_DESIGN.md) · [**`CHANGELOG.md`**](CHANGELOG.md)
 

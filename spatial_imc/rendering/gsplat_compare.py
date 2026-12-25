@@ -136,7 +136,8 @@ def _load_ws(
         ip = ws / fr["file_path"]
         if not ip.is_file():
             continue
-        im = Image.open(ip).convert("RGB")
+        with Image.open(ip) as raw_im:
+            im = raw_im.convert("RGB")
         ow, oh = im.size
         fx_orig = float(fr["fl_x"])
         fy_orig = float(fr["fl_y"])

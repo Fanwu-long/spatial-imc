@@ -16,6 +16,15 @@ async function fetchJSON(url) {
   return res.json();
 }
 
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function fmtNum(v, digits = 2) {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
   return typeof v === "number" ? v.toFixed(digits) : String(v);
@@ -36,10 +45,10 @@ async function loadHealth() {
   const gpuLabel = rt.cuda_available ? rt.gpu_name : "CPU Mode";
   document.getElementById("kpi-gpu").textContent = rt.cuda_available ? "RTX GPU CUDA" : "CPU";
   badges.innerHTML = [
-    `<span class="badge ${rt.cuda_available ? "ok" : ""}">${gpuLabel}</span>`,
-    `<span class="badge accent">PyTorch ${rt.torch || "N/A"}</span>`,
-    `<span class="badge">pycolmap ${rt.pycolmap || "N/A"}</span>`,
-    `<span class="badge">API v${data.version || "2.0"}</span>`,
+    `<span class="badge ${rt.cuda_available ? "ok" : ""}">${escHtml(gpuLabel)}</span>`,
+    `<span class="badge accent">PyTorch ${escHtml(rt.torch || "N/A")}</span>`,
+    `<span class="badge">pycolmap ${escHtml(rt.pycolmap || "N/A")}</span>`,
+    `<span class="badge">API v${escHtml(data.version || "4.8.0")}</span>`,
   ].join("");
 }
 
@@ -309,10 +318,10 @@ async function refreshJobs() {
     const clusterRows = clusters.length > 1
       ? `<div class="diag-list" style="margin-top:0.55rem;">${clusters.map((c) => `
           <div class="controls-inline" style="font-size:0.82rem;opacity:0.95;">
-            <span><strong>${c.cluster}</strong> (${c.route || "da3"}, ${c.num_images} imgs, ${c.exported_points3d} pts)</span>
-            ${c.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${j.job_id}/clusters/${c.index}/pointcloud', 'Job ${j.job_id} · ${c.cluster}')">View 3D</button>` : ""}
-            ${c.has_ply ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/clusters/${c.index}/export.ply" download>.PLY</a>` : ""}
-            ${c.has_transforms ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/clusters/${c.index}/transforms.json" download>3DGS JSON</a>` : ""}
+            <span><strong>${escHtml(c.cluster)}</strong> (${escHtml(c.route || "da3")}, ${c.num_images} imgs, ${c.exported_points3d} pts)</span>
+            ${c.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${encodeURIComponent(j.job_id)}/clusters/${Number(c.index)}/pointcloud', 'Job ${escHtml(j.job_id)} · ${escHtml(c.cluster)}')">View 3D</button>` : ""}
+            ${c.has_ply ? `<a class="btn secondary" href="/api/jobs/${encodeURIComponent(j.job_id)}/clusters/${Number(c.index)}/export.ply" download>.PLY</a>` : ""}
+            ${c.has_transforms ? `<a class="btn secondary" href="/api/jobs/${encodeURIComponent(j.job_id)}/clusters/${Number(c.index)}/transforms.json" download>3DGS JSON</a>` : ""}
           </div>
         `).join("")}</div>`
       : "";
@@ -320,12 +329,12 @@ async function refreshJobs() {
     const qaBlock = qa
       ? `<div style="margin-top:0.45rem;font-size:0.8rem;opacity:0.95;">
            <span class="badge ${qa.status === "healthy" ? "ok" : "accent"}">Capture QA: ${String(qa.status || "").toUpperCase()} · ${qa.coverage_score}%</span>
-           ${(qa.recommendations || []).slice(0, 2).map((r) => `<div class="muted" style="margin-top:0.2rem;">• ${r}</div>`).join("")}
+           ${(qa.recommendations || []).slice(0, 2).map((r) => `<div class="muted" style="margin-top:0.2rem;">• ${escHtml(r)}</div>`).join("")}
          </div>`
       : "";
     return `
     <div class="diag-item">
-      <h4>Job ${j.job_id} · ${j.method}${j.frontend_mode ? ` (${j.frontend_mode})` : ""} · <span class="${j.status === "completed" ? "delta-pos" : ""}">${j.status.toUpperCase()} (${j.stage})</span></h4>
+      <h4>Job ${escHtml(j.job_id)} · ${escHtml(j.method)}${j.frontend_mode ? ` (${escHtml(j.frontend_mode)})` : ""} · <span class="${j.status === "completed" ? "delta-pos" : ""}">${escHtml(String(j.status || "").toUpperCase())} (${escHtml(j.stage)})</span></h4>
       <div class="diag-kv">
         <span>Images: <strong>${j.registered_images}/${j.num_images}</strong></span>
         <span>Clusters: <strong>${j.num_clusters ?? clusters.length}</strong></span>
@@ -333,13 +342,13 @@ async function refreshJobs() {
         <span>Elapsed: <strong>${fmtNum(j.elapsed_seconds, 2)} s</strong></span>
       </div>
       ${qaBlock}
-      ${j.error ? `<div class="delta-neg" style="margin-top:0.3rem;font-size:0.8rem;">${j.error}</div>` : ""}
+      ${j.error ? `<div class="delta-neg" style="margin-top:0.3rem;font-size:0.8rem;">${escHtml(j.error)}</div>` : ""}
       ${j.status === "completed" ? `
         <div class="controls-inline" style="margin-top:0.6rem;">
-          ${j.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${j.job_id}/pointcloud', 'Job ${j.job_id}')">View 3D</button>` : ""}
-          ${j.has_bundle ? `<a class="btn primary" href="/api/jobs/${j.job_id}/bundle.zip" download>Download All Clusters (.ZIP)</a>` : ""}
-          ${j.has_ply ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/export.ply" download>Primary .PLY</a>` : ""}
-          ${j.has_cameras ? `<a class="btn secondary" href="/api/jobs/${j.job_id}/cameras.json" download>cameras.json</a>` : ""}
+          ${j.has_pointcloud ? `<button class="btn" onclick="loadPointCloud('/api/jobs/${encodeURIComponent(j.job_id)}/pointcloud', 'Job ${escHtml(j.job_id)}')">View 3D</button>` : ""}
+          ${j.has_bundle ? `<a class="btn primary" href="/api/jobs/${encodeURIComponent(j.job_id)}/bundle.zip" download>Download All Clusters (.ZIP)</a>` : ""}
+          ${j.has_ply ? `<a class="btn secondary" href="/api/jobs/${encodeURIComponent(j.job_id)}/export.ply" download>Primary .PLY</a>` : ""}
+          ${j.has_cameras ? `<a class="btn secondary" href="/api/jobs/${encodeURIComponent(j.job_id)}/cameras.json" download>cameras.json</a>` : ""}
         </div>
         ${clusterRows}
       ` : ""}
@@ -395,10 +404,17 @@ function drawMatchVisualization(img0El, img1El, payload) {
 
 function fileToImage(file) {
   return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url);
+      reject(err);
+    };
+    img.src = url;
   });
 }
 
@@ -471,13 +487,13 @@ function bindEvents() {
       const [im0, im1] = await Promise.all([fileToImage(f0), fileToImage(f1)]);
       drawMatchVisualization(im0, im1, payload);
       document.getElementById("match-stats").innerHTML = [
-        `<span class="badge ok">${payload.method} (${payload.device})</span>`,
-        `<span class="badge accent">${payload.total_matches} matches</span>`,
-        `<span class="badge">KP: ${payload.keypoints_0} vs ${payload.keypoints_1}</span>`,
-        `<span class="badge">${payload.elapsed_ms} ms</span>`,
+        `<span class="badge ok">${escHtml(payload.method)} (${escHtml(payload.device)})</span>`,
+        `<span class="badge accent">${Number(payload.total_matches)} matches</span>`,
+        `<span class="badge">KP: ${Number(payload.keypoints_0)} vs ${Number(payload.keypoints_1)}</span>`,
+        `<span class="badge">${Number(payload.elapsed_ms)} ms</span>`,
       ].join("");
     } catch (err) {
-      document.getElementById("match-stats").innerHTML = `<span class="badge">Error: ${err.message}</span>`;
+      document.getElementById("match-stats").innerHTML = `<span class="badge">Error: ${escHtml(err.message)}</span>`;
     } finally {
       btn.disabled = false; btn.textContent = "Run Live Match";
     }

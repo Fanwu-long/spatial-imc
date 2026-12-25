@@ -21,6 +21,7 @@ from __future__ import annotations
 from spatial_imc.config import get_settings
 
 import argparse
+import contextlib
 import hashlib
 import json
 from pathlib import Path
@@ -59,7 +60,7 @@ def _strip_resize_save(im: Image.Image, out_path: Path, max_side: int = 1600, qu
 def _extract_7z(archive: Path, dest: Path) -> None:
     import py7zr
 
-    if dest.is_dir() and any(dest.rglob("*.JPG")) or any(dest.rglob("*.jpg")):
+    if dest.is_dir() and (any(dest.rglob("*.JPG")) or any(dest.rglob("*.jpg"))):
         print(f"[E14 cache] {archive.name} already extracted -> {dest}", flush=True)
         return
     dest.mkdir(parents=True, exist_ok=True)
@@ -412,10 +413,8 @@ def main() -> int:
         for cd in cl_diags:
             cid = cd.get("cluster", "")
             if isinstance(cid, str) and cid.startswith("cluster_"):
-                try:
+                with contextlib.suppress(Exception):
                     by_idx[int(cid.split("_")[1])] = cd
-                except Exception:
-                    pass
         da3_clusters = []
         ba_clusters = []
         for pc in diag["per_cluster"]:

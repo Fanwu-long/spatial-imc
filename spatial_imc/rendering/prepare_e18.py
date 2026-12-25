@@ -154,7 +154,8 @@ def _export_pose_conditioned_da3(
         if proc_imgs is not None:
             rgb_i = np.asarray(proc_imgs[i], dtype=np.uint8)
         else:
-            rgb_i = np.asarray(Image.open(img_paths[i]).convert("RGB").resize((d.shape[1], d.shape[0])), dtype=np.uint8)
+            with Image.open(img_paths[i]) as raw_im:
+                rgb_i = np.asarray(raw_im.convert("RGB").resize((d.shape[1], d.shape[0])), dtype=np.uint8)
         # Ensure pose is (4,4)
         e_i = p_exts[i]
         if e_i.shape == (3, 4):

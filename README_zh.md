@@ -31,7 +31,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 143 个测试函数（[web,distributed] 140 收集、19 跳过）+ 35/35 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 147 个测试函数（[web,distributed] 144 收集、19 跳过）+ 35/35 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # 零数据合成冒烟测试
 spatial-imc serve --host 127.0.0.1 --port 8080
 
@@ -43,8 +43,8 @@ spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --fold-guard
 
 ## 文档导航
 
-- [**8 页 CVPR 风格论文 (PDF)**](docs/report/spatial_imc_report.pdf) — 单主张失败分析、折叠检测示意图、17 常数表与附录 A–D
-- [**`docs/RESULTS.md`**](docs/RESULTS.md) — E09–E24 完整逐集合明细、Delta 点图、3DGS 消融与确定性审计
+- [**CVPR 风格技术论文 (PDF)**](docs/report/spatial_imc_report.pdf) — 单主张失败分析、折叠检测示意图、17 常数与运行时间缩放表及附录 A–D
+- [**`docs/RESULTS.md`**](docs/RESULTS.md) — E09–E28 完整逐集合明细、Delta 点图、3DGS 消融与确定性审计
 - [**`docs/CLAIM_EVIDENCE_MATRIX.md`**](docs/CLAIM_EVIDENCE_MATRIX.md) — CI 自动核验的 JSON pointer 证据矩阵
 - [**`REPRODUCIBILITY.md`**](REPRODUCIBILITY.md) · [**`docs/THROUGHPUT.md`**](docs/THROUGHPUT.md) · [**`docs/CASE_STUDY_church.md`**](docs/CASE_STUDY_church.md) · [**`docs/ENGINEERING_DESIGN.md`**](docs/ENGINEERING_DESIGN.md) · [**`CHANGELOG.md`**](CHANGELOG.md)
 

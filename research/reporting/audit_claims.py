@@ -300,6 +300,9 @@ def check_claims(root: Path = REPO) -> list[str]:
     citation_cff_p = root / "CITATION.cff"
     citation_cff = citation_cff_p.read_text(encoding="utf-8") if citation_cff_p.is_file() else ""
     report_tex = (root / "docs/report/spatial_imc_report.tex").read_text(encoding="utf-8")
+    index_html_p = root / "docs/index.html"
+    results_md_p = root / "docs/RESULTS.md"
+    pkg_init_p = root / "spatial_imc/__init__.py"
     ver_en = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_en)
     ver_zh = re.search(r"release-v([0-9]+\.[0-9]+\.[0-9]+)-", readme_zh)
     ver_cl = re.search(r"^##\s+\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?", changelog, re.M)
@@ -319,8 +322,27 @@ def check_claims(root: Path = REPO) -> list[str]:
         "README_zh.md CITATION": ver_cit_zh.group(1) if ver_cit_zh else None,
         "report title": ver_rpt.group(1) if ver_rpt else None,
     }
+    if pkg_init_p.is_file():
+        ver_init = re.search(r'^__version__\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"', pkg_init_p.read_text(encoding="utf-8"), re.M)
+        versions["spatial_imc.__version__"] = ver_init.group(1) if ver_init else None
+    if index_html_p.is_file():
+        ver_cit_html = re.search(r"version\s*=\s*\{([0-9]+\.[0-9]+\.[0-9]+)\}", index_html_p.read_text(encoding="utf-8"))
+        versions["docs/index.html CITATION"] = ver_cit_html.group(1) if ver_cit_html else None
+    if results_md_p.is_file():
+        ver_results = re.search(r"Results\s*\(`v([0-9]+\.[0-9]+\.[0-9]+)`\)", results_md_p.read_text(encoding="utf-8"))
+        versions["docs/RESULTS.md"] = ver_results.group(1) if ver_results else None
     if len(set(versions.values())) != 1 or None in versions.values():
         errors.append(f"Release version mismatch across docs: {versions}")
+
+    # 5b. Web Studio static header major.minor parity
+    web_idx_p = root / "spatial_imc/web/static/index.html"
+    if web_idx_p.is_file() and ver_py:
+        expected_mm = ".".join(ver_py.group(1).split(".")[:2])
+        web_mm = re.search(r"Spatial-IMC Studio.*?v([0-9]+\.[0-9]+)", web_idx_p.read_text(encoding="utf-8"))
+        if not web_mm or web_mm.group(1) != expected_mm:
+            errors.append(
+                f"spatial_imc/web/static/index.html: Studio version is v{web_mm.group(1) if web_mm else '<missing>'}, expected v{expected_mm}"
+            )
 
     # 6. Spec-gate badge parity with actual experiments/*.json count
     n_specs = len(list((root / "experiments").glob("*.json")))

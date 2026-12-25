@@ -39,6 +39,8 @@ class DistributedJobSpec:
     method: str
     min_score: float
     images_uri: str
+    fold_guard: bool = False
+    prune_mode: str = "monotone"
     status: str = "queued"  # queued | running | completed | failed | cancelled | dead_letter
     stage: str = "queued"
     created_at_utc: str = field(default_factory=_utc_now)
@@ -655,7 +657,7 @@ def run_gpu_worker_loop(
                 root = img_dir.resolve()
                 for info in zf.infolist():
                     target = (root / info.filename).resolve()
-                    if not str(target).startswith(str(root)):
+                    if not target.is_relative_to(root):
                         raise ValueError(f"Unsafe ZIP member: {info.filename}")
                 zf.extractall(root)
 
@@ -665,6 +667,8 @@ def run_gpu_worker_loop(
                 min_score=spec.min_score,
                 edge_threshold=0.45,
                 enable_sparse_ba=(spec.method == "routed_hybrid"),
+                enable_fold_guard=bool(spec.fold_guard),
+                prune_mode=str(spec.prune_mode or "monotone"),
                 enable_sim3_overlap=True,
                 normal_mode="surface",
                 rescale_intrinsics_to_source=True,

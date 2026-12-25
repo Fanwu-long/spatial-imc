@@ -168,8 +168,10 @@ def run_live_pair_match(
     t0 = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="imc_live_") as tmp:
         tmp_path = Path(tmp)
-        im0 = Image.open(BytesIO(img0_bytes)).convert("RGB")
-        im1 = Image.open(BytesIO(img1_bytes)).convert("RGB")
+        with Image.open(BytesIO(img0_bytes)) as raw0:
+            im0 = raw0.convert("RGB")
+        with Image.open(BytesIO(img1_bytes)) as raw1:
+            im1 = raw1.convert("RGB")
         im0.thumbnail((960, 960))
         im1.thumbnail((960, 960))
         p0 = tmp_path / "img0.png"
@@ -348,6 +350,7 @@ def run_async_reconstruction(
     update_stage,
     *,
     enable_fold_guard: bool = False,
+    prune_mode: str = "monotone",
 ) -> dict[str, Any]:
     """Execute end-to-end 3D SfM/Foundation reconstruction for uploaded photos and export PLY + 3DGS."""
     from spatial_imc.reconstruction.cluster_benchmark import (
@@ -377,6 +380,7 @@ def run_async_reconstruction(
             use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation")),
             enable_sparse_ba=(method == "routed_hybrid"),
             enable_fold_guard=bool(enable_fold_guard),
+            prune_mode=str(prune_mode),
             binary_ply=True,
             sampling_method="voxel",
             normal_mode="surface",

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from io import BytesIO
@@ -365,11 +366,8 @@ class ReconstructionJobManager:
         if self._watchdog_thread is not None and self._watchdog_thread.is_alive():
             self._watchdog_thread.join(timeout=1.0)
         self._executor.shutdown(wait=wait)
-        with self._lock:
-            try:
-                self._db_conn.close()
-            except Exception:
-                pass
+        with self._lock, contextlib.suppress(Exception):
+            self._db_conn.close()
 
     def _evict_stale_jobs_locked(self) -> None:
         if len(self._jobs) <= self.max_jobs_retained:

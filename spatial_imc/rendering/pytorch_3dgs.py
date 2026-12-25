@@ -128,7 +128,7 @@ def _quat_to_rotmat(quats: torch.Tensor) -> torch.Tensor:
 
     q = F.normalize(quats, dim=-1)
     w, x, y, z = q.unbind(-1)
-    r = torch.stack(
+    return torch.stack(
         [
             1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
             2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
@@ -136,7 +136,6 @@ def _quat_to_rotmat(quats: torch.Tensor) -> torch.Tensor:
         ],
         dim=-1,
     ).reshape(-1, 3, 3)
-    return r
 
 
 def _load_workspace(
@@ -157,7 +156,8 @@ def _load_workspace(
         img_p = workspace / fr["file_path"]
         if not img_p.is_file():
             continue
-        im = Image.open(img_p).convert("RGB")
+        with Image.open(img_p) as raw_im:
+            im = raw_im.convert("RGB")
         ow, oh = im.size
         scale = min(1.0, float(max_side) / float(max(ow, oh)))
         nw = max(16, (int(round(ow * scale)) // 8) * 8)
@@ -510,7 +510,7 @@ def train_and_evaluate(
             eval_samples.append((vw["name"], vw["image"].cpu().numpy(), pred.cpu().numpy(), psnr, ssim_v))
 
         # Save first held-out comparison PNG
-        name0, gt0, pr0, p0, s0 = eval_samples[0]
+        _name0, gt0, pr0, _p0, _s0 = eval_samples[0]
         Image.fromarray((np.clip(gt0, 0, 1) * 255).astype(np.uint8)).save(out_dir / "heldout_gt.png")
         Image.fromarray((np.clip(pr0, 0, 1) * 255).astype(np.uint8)).save(out_dir / "heldout_render.png")
 

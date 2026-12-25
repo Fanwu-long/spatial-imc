@@ -148,9 +148,10 @@ class VisualRetriever:
             with torch.inference_mode():
                 for start in range(0, len(image_paths), batch_size):
                     batch_paths = image_paths[start : start + batch_size]
-                    tensors = [
-                        self._transform(Image.open(p).convert("RGB")) for p in batch_paths
-                    ]
+                    tensors = []
+                    for p in batch_paths:
+                        with Image.open(p) as raw_im:
+                            tensors.append(self._transform(raw_im.convert("RGB")))
                     x = torch.stack(tensors, dim=0).to(self._device)
                     feats = self._model(x).float()
                     feats = torch.nn.functional.normalize(feats, p=2, dim=-1)
@@ -160,7 +161,8 @@ class VisualRetriever:
         # Deterministic offline spatial-color histogram fallback (no network required)
         out = []
         for p in image_paths:
-            arr = np.asarray(Image.open(p).convert("RGB").resize((64, 64)), dtype=np.float32) / 255.0
+            with Image.open(p) as raw_im:
+                arr = np.asarray(raw_im.convert("RGB").resize((64, 64)), dtype=np.float32) / 255.0
             hists = []
             for ch in range(3):
                 h, _ = np.histogram(arr[:, :, ch], bins=32, range=(0.0, 1.0))

@@ -1367,7 +1367,7 @@ def fig_teaser(e09: dict, ds: str = "imc2023_haiper", max_per_row: int = 14) -> 
     rng = np.random.default_rng(3)
     shuffled = list(names)
     rng.shuffle(shuffled)
-    rows = [("Input: %d unordered photos" % len(names), shuffled[: max_per_row * 2], None)]
+    rows = [(f"Input: {len(names)} unordered photos", shuffled[: max_per_row * 2], None)]
     for ci, cl in enumerate(part.clusters):
         f = feats.get(ci, {})
         route = {"ba": "BA poses", "da3": "DA3 poses"}.get(f.get("rule_choice", ""), "")

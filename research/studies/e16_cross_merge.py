@@ -294,7 +294,7 @@ def main() -> int:
         cache_nosim3: dict[tuple[Any, ...], float] = {}
 
         # Fast exact reuse: if no cross-model merge differs from E15, reuse E15's exact official score
-        g_base, same_base, _, resc_base = _dual_regime_merge(part.clusters, evs, tau_cross=1.01, m_cross=9999)
+        g_base, _same_base, _, resc_base = _dual_regime_merge(part.clusters, evs, tau_cross=1.01, m_cross=9999)
         base_key = (tuple(tuple(g) for g in g_base), ())
         e15_ref_sc = e15.get("per_dataset_lodo", {}).get(ds, {}).get("holdout_merge_imc25")
         if e15_ref_sc is not None:

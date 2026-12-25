@@ -220,7 +220,8 @@ class Pi3Backend(FeedForwardBackend):
 
         if not paths:
             return {}
-        w0, h0 = Image.open(paths[0]).size
+        with Image.open(paths[0]) as im0:
+            w0, h0 = im0.size
         scale = math.sqrt(float(self.pixel_limit) / float(max(1, w0 * h0)))
         wt, ht = w0 * scale, h0 * scale
         k, m = round(wt / 14.0), round(ht / 14.0)
@@ -402,7 +403,7 @@ class VGGTBackend(FeedForwardBackend):
 
         if self.vggt_ckpt_path and Path(self.vggt_ckpt_path).is_file():
             model = VGGT().eval()
-            state = torch.load(str(self.vggt_ckpt_path), map_location="cpu")
+            state = torch.load(str(self.vggt_ckpt_path), map_location="cpu", weights_only=True)
             model.load_state_dict(state)
         else:
             model = VGGT.from_pretrained(self.model_id).eval()

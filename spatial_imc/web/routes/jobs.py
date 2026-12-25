@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -32,10 +32,10 @@ def build_jobs_router(
 
     @router.post("/api/match/live", dependencies=[Depends(auth.require_auth), Depends(auth.check_rate_limit)])
     async def match_live(
-        image0: UploadFile = File(...),
-        image1: UploadFile = File(...),
-        method: str = Form("aliked_lightglue"),
-        min_score: float = Form(0.25),
+        image0: Annotated[UploadFile, File(...)],
+        image1: Annotated[UploadFile, File(...)],
+        method: Annotated[str, Form()] = "aliked_lightglue",
+        min_score: Annotated[float, Form()] = 0.25,
     ):
         valid_m = ("colmap_sift", "sift_lightglue", "aliked_lightglue", "disk_lightglue")
         if method not in valid_m:
@@ -69,10 +69,11 @@ def build_jobs_router(
 
     @router.post("/api/reconstruct", dependencies=[Depends(auth.require_auth), Depends(auth.check_rate_limit)])
     async def submit_reconstruction(
-        files: list[UploadFile] = File(...),
-        method: str = Form("routed_hybrid"),
-        min_score: float = Form(0.25),
-        fold_guard: bool = Form(False),
+        files: Annotated[list[UploadFile], File(...)],
+        method: Annotated[str, Form()] = "routed_hybrid",
+        min_score: Annotated[float, Form()] = 0.25,
+        fold_guard: Annotated[bool, Form()] = False,
+        prune_mode: Annotated[str, Form()] = "monotone",
     ):
         valid_recon = (
             "routed_hybrid",
@@ -85,6 +86,8 @@ def build_jobs_router(
         )
         if method not in valid_recon:
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
+        if prune_mode not in ("monotone", "off"):
+            raise HTTPException(status_code=400, detail="prune_mode must be 'monotone' or 'off'")
         if not 0.0 <= min_score <= 1.0:
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
         if len(files) < 3 or len(files) > 50:
@@ -140,6 +143,8 @@ def build_jobs_router(
                         method=method,
                         min_score=float(min_score),
                         images_uri=uri,
+                        fold_guard=bool(fold_guard),
+                        prune_mode=str(prune_mode),
                     )
                 )
                 return {
@@ -161,10 +166,16 @@ def build_jobs_router(
                 ms: float,
                 cb: Any,
                 _fg: bool = bool(fold_guard),
+                _pm: str = str(prune_mode),
                 _base: Any = base_runner,
             ) -> dict[str, Any]:
-                if _fg:
-                    return _base(img_dir, out_dir, m, ms, cb, enable_fold_guard=True)
+                if _fg or _pm != "monotone":
+                    kw: dict[str, Any] = {}
+                    if _fg:
+                        kw["enable_fold_guard"] = True
+                    if _pm != "monotone":
+                        kw["prune_mode"] = _pm
+                    return _base(img_dir, out_dir, m, ms, cb, **kw)
                 return _base(img_dir, out_dir, m, ms, cb)
 
             job = job_manager.submit_files(
@@ -256,6 +267,15 @@ def build_jobs_router(
             raise HTTPException(status_code=404, detail="Filename map not available")
         return fmap
 
+    def _safe_job_file(raw: Any) -> Path | None:
+        if not raw:
+            return None
+        cand = Path(str(raw)).resolve()
+        root = Path(job_manager.work_root).resolve()
+        if not cand.is_relative_to(root) or not cand.is_file():
+            return None
+        return cand
+
     @router.get("/api/jobs/{job_id}/fused.ply", dependencies=[Depends(auth.require_auth)])
     def export_job_fused_ply(job_id: str):
         job = job_manager.get_job(job_id)
@@ -263,9 +283,10 @@ def build_jobs_router(
             raise HTTPException(status_code=404, detail="Job not found")
         diag = job.extra.get("diagnostics") if isinstance(job.extra, dict) else None
         raw = diag.get("fused_ply_path") if isinstance(diag, dict) else None
-        if not raw or not Path(str(raw)).is_file():
+        safe_path = _safe_job_file(raw)
+        if safe_path is None:
             raise HTTPException(status_code=404, detail="Sim(3)-fused global PLY not available for this job")
-        return FileResponse(raw, media_type="application/octet-stream", filename=f"{job_id}_fused_global.ply")
+        return FileResponse(safe_path, media_type="application/octet-stream", filename=f"{job_id}_fused_global.ply")
 
     @router.get("/api/jobs/{job_id}/pointcloud", dependencies=[Depends(auth.require_auth)])
     def get_job_pointcloud(job_id: str):
@@ -291,9 +312,10 @@ def build_jobs_router(
     @router.get("/api/jobs/{job_id}/bundle.zip", dependencies=[Depends(auth.require_auth)])
     def export_job_bundle(job_id: str):
         job = job_manager.get_job(job_id)
-        if job is None or not job.bundle_zip_path or not Path(job.bundle_zip_path).is_file():
+        safe_path = _safe_job_file(job.bundle_zip_path) if job is not None else None
+        if safe_path is None:
             raise HTTPException(status_code=404, detail="Multi-cluster bundle not available")
-        return FileResponse(job.bundle_zip_path, media_type="application/zip", filename=f"{job_id}_all_clusters.zip")
+        return FileResponse(safe_path, media_type="application/zip", filename=f"{job_id}_all_clusters.zip")
 
     @router.get("/api/jobs/{job_id}/clusters/{cluster_idx}/pointcloud", dependencies=[Depends(auth.require_auth)])
     def get_job_cluster_pointcloud(job_id: str, cluster_idx: int):

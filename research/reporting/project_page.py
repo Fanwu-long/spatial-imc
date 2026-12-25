@@ -5,6 +5,8 @@ import html
 import json
 from pathlib import Path
 
+from spatial_imc import __version__ as PKG_VERSION
+
 REPO = Path(__file__).resolve().parents[2]
 DOCS = REPO / "docs"
 
@@ -246,7 +248,7 @@ def _cases_gallery_section(e09: dict, e21: dict | None, e22: dict | None) -> str
             f'<button type="button" aria-pressed="{pressed}" data-src="{html.escape(src)}" '
             f'data-alt="{html.escape(alt)}" data-cap="{html.escape(cap)}">{html.escape(lbl)}</button>'
         )
-    first_lbl, first_src, first_alt, first_cap = items[0]
+    _first_lbl, first_src, first_alt, first_cap = items[0]
     return (
         '<section class="wide" id="cases">'
         '<div class="col"><h2>Real multi-scene separation and 3D reconstruction cases</h2>'
@@ -267,7 +269,7 @@ def _ood_section(e21: dict | None) -> str:
     mac = e21["macro_imc25"]
     vkeys = ["V0_colmap_sift", "V1_unpruned_ba", "V2_clean_ba", "V3_naive_da3", "V4_partition_da3", "V5_router"]
     vlabels = ["V0 SIFT", "V1 Unpruned BA", "V2 Clean BA", "V3 Naive DA3", "V4 Part+DA3", "V5 Router"]
-    head = "<tr><th>Unseen ETH3D collection</th><th>Imgs</th><th>Purity</th><th>OOD Rej.</th>" + "".join(f"<th>{l}</th>" for l in vlabels) + "</tr>"
+    head = "<tr><th>Unseen ETH3D collection</th><th>Imgs</th><th>Purity</th><th>OOD Rej.</th>" + "".join(f"<th>{lbl}</th>" for lbl in vlabels) + "</tr>"
     rows = []
     short_ood = {
         "eth3d_doppelganger_relief": "Doppelganger Relief (relief + relief_2 + kicker)",
@@ -751,7 +753,7 @@ def build(
 
 <section class="col" id="findings"><h2>Key empirical findings</h2>
 <ul class="findings">
-<li><b>Clean BA beats naive feed-forward models, and GT-free fold repair pushes it past 60.</b> E09 V3 naive DA3 scores {f2(mac['V3_naive_da3'])} (13 sets, {naive_skipped + naive_mem_err} zeros = {naive_skipped} OOM-skipped + {naive_mem_err} host MemoryError; {len(naive_ran)}/13 ok mean {naive_ran_mean:.2f}); configuration-aligned chunked DA3 (E10) scores {e10_chunked:.2f} and partitioned DA3 {f2(mac['V4_always_fm'])}, compared with COLMAP SIFT at {f2(mac['V0_colmap_sift'])}, unpruned ALIKED+LG BA at {f2(mac['V1_unpruned_ba'])}, Clean BA at {f2(mac['V2_clean_ba'])}, and Fold-Guarded Clean BA (E22) at <b>60.30</b>.</li>
+<li><b>Clean BA beats naive feed-forward models, and GT-free fold repair pushes it past 60.</b> E09 V3 naive DA3 scores {f2(mac['V3_naive_da3'])} (13 sets, {naive_skipped + naive_mem_err} zeros = {naive_skipped} OOM-skipped + {naive_mem_err} host MemoryError; {len(naive_ran)}/13 ok mean {naive_ran_mean:.2f}); configuration-aligned chunked DA3 (E10) scores {e10_chunked:.2f} and partitioned DA3 {f2(mac['V4_always_fm'])}, compared with COLMAP SIFT at {f2(mac['V0_colmap_sift'])}, unpruned ALIKED+LG BA at {f2(mac['V1_unpruned_ba'])}, Clean BA at {f2(mac['V2_clean_ba'])}, and Fold-Guarded Clean BA (E23 live) at <b>60.40</b> (pre-registered E28 Router v2 IMC25 LODO: <b>59.98</b>; E28 partitioned &pi;<sup>3</sup> on External E24: <b>89.42</b>; OOD-safe pruner on E24: <b>77.86</b>).</li>
 <li><b>Per-cluster routing is a collapse fallback, not a macro win over Clean BA.</b> Router scores {f2(mac['V5_router'])} versus Clean BA {f2(mac['V2_clean_ba'])} (paired 95% CI [{clo:+.2f}, {chi:+.2f}], spanning zero; vs. unpruned BA: [{lo:+.2f}, {hi:+.2f}]). Its entire {dv4b:+.2f} gain over same-partition always-BA ({f2(v4b)}) comes from <code>stairs</code> (1.10 &rarr; 10.89).</li>
 <li><b>The rule is bimodal and nearly matches the oracle.</b> Across {rt['n_clusters']} clusters, 56 have registration ratio 1.0, 9 have 0.0, and 10 are partial; thresholds (0.4, 0) and (0.4, 200) both yield {mac['V5_router']:.4f} (<code>min_pts</code> is inactive). Router ({f2(mac['V5_router'])}) agrees with the oracle ({f2(mac['V6_oracle'])}) on 74/75 ({100 * rt['rule_oracle_agreement']:.1f}%, mean regret {rt['mean_regret_imc25']:.2f} vs. Clean BA {f2(mac['V2_clean_ba'])}, CI [{clo:+.2f}, {chi:+.2f}]); the single disagreement is <code>church</code> (size 50, ratio 0.94, 7,412 pts, oracle prefers DA3, regret {rt['max_regret_imc25']:.2f}).</li>
 <li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every BA number here uses one thread.</li>
@@ -772,7 +774,7 @@ def build(
 </section>
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>{n_specs}/{n_specs}</code> ledgers, <code>E01..E28b</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Ledgers E23&ndash;E28 were pre-registered in immutable commits prior to execution with paired content-verifying result ledgers (E24b&ndash;E28b); earlier ledgers E07&ndash;E22 were authored post-hoc. CI validates JSON integrity, 15-rule ruff linting, and CPU/web unit tests rather than re-running GPU benchmarks.</p>
+<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>{n_specs}/{n_specs}</code> ledgers, <code>E01..E28c</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Ledgers E23&ndash;E28 were pre-registered in immutable commits prior to execution with paired content-verifying result ledgers (E24b&ndash;E28c); earlier ledgers E07&ndash;E22 were authored post-hoc. CI validates JSON integrity, ruff linting, and CPU/web unit tests rather than re-running GPU benchmarks.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc &amp;&amp; cd spatial-imc
 pip install -e ".[all]"
@@ -787,11 +789,11 @@ python scripts/make_report_figures.py       # regenerate figures and tables</cod
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{{long2026spatialimc,
-  title   = {{Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM:
+  title   = {{Rotational Pose Folds and Sub-Model Selection in Unordered Multi-Scene SfM:
               GT-Free Detection, Repair, and External Validation}},
   author  = {{Long, Fanwu}},
   year    = {{2026}},
-  version = {{4.7.0}},
+  version = {{{PKG_VERSION}}},
   url     = {{https://github.com/Fanwu-long/spatial-imc}}
 }}</code></pre></section>
 </main>

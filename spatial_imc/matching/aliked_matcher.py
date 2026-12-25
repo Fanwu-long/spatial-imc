@@ -99,7 +99,8 @@ def extract_neural_features(
     import torch
 
     ext, _, dev = load_kornia_extractor_and_matcher(method, device=device)
-    im = Image.open(image_path).convert("RGB")
+    with Image.open(image_path) as raw_im:
+        im = raw_im.convert("RGB")
     orig_w, orig_h = im.size
     scale = min(1.0, float(max_image_size) / float(max(orig_w, orig_h)))
     if scale < 1.0:
@@ -184,8 +185,18 @@ def match_neural_feature_pair(
 
     matches_list = out["matches"]
     scores_list = out["scores"]
-    m_arr = (matches_list[0] if isinstance(matches_list, list) else matches_list[0]).detach().cpu().numpy()
-    s_arr = (scores_list[0] if isinstance(scores_list, list) else scores_list[0]).detach().cpu().numpy().astype(np.float32)
+    m_item = (
+        matches_list[0]
+        if isinstance(matches_list, (list, tuple)) or getattr(matches_list, "ndim", 0) == 3
+        else matches_list
+    )
+    s_item = (
+        scores_list[0]
+        if isinstance(scores_list, (list, tuple)) or getattr(scores_list, "ndim", 0) == 2
+        else scores_list
+    )
+    m_arr = m_item.detach().cpu().numpy()
+    s_arr = s_item.detach().cpu().numpy().astype(np.float32)
 
     if len(m_arr) == 0:
         return PairMatchOutput(

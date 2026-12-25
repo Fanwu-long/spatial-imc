@@ -127,7 +127,7 @@ footer{max-width:65ch;margin:64px auto 44px;padding-top:22px;border-top:1px soli
 
 <section class="col" id="findings"><h2>Key empirical findings</h2>
 <ul class="findings">
-<li><b>Clean BA beats naive feed-forward models, and GT-free fold repair pushes it past 60.</b> E09 V3 naive DA3 scores 4.8 (13 sets, 7 zeros = 5 OOM-skipped + 2 host MemoryError; 6/13 ok mean 10.35); configuration-aligned chunked DA3 (E10) scores 15.76 and partitioned DA3 23.1, compared with COLMAP SIFT at 51.5, unpruned ALIKED+LG BA at 57.9, Clean BA at 59.4, and Fold-Guarded Clean BA (E22) at <b>60.30</b>.</li>
+<li><b>Clean BA beats naive feed-forward models, and GT-free fold repair pushes it past 60.</b> E09 V3 naive DA3 scores 4.8 (13 sets, 7 zeros = 5 OOM-skipped + 2 host MemoryError; 6/13 ok mean 10.35); configuration-aligned chunked DA3 (E10) scores 15.76 and partitioned DA3 23.1, compared with COLMAP SIFT at 51.5, unpruned ALIKED+LG BA at 57.9, Clean BA at 59.4, and Fold-Guarded Clean BA (E23 live) at <b>60.40</b> (pre-registered E28 Router v2 IMC25 LODO: <b>59.98</b>; E28 partitioned &pi;<sup>3</sup> on External E24: <b>89.42</b>; OOD-safe pruner on E24: <b>77.86</b>).</li>
 <li><b>Per-cluster routing is a collapse fallback, not a macro win over Clean BA.</b> Router scores 58.5 versus Clean BA 59.4 (paired 95% CI [-3.50, +1.48], spanning zero; vs. unpruned BA: [-6.67, +8.18]). Its entire +0.75 gain over same-partition always-BA (57.7) comes from <code>stairs</code> (1.10 &rarr; 10.89).</li>
 <li><b>The rule is bimodal and nearly matches the oracle.</b> Across 75 clusters, 56 have registration ratio 1.0, 9 have 0.0, and 10 are partial; thresholds (0.4, 0) and (0.4, 200) both yield 58.4675 (<code>min_pts</code> is inactive). Router (58.5) agrees with the oracle (58.8) on 74/75 (98.7%, mean regret 0.37 vs. Clean BA 59.4, CI [-3.50, +1.48]); the single disagreement is <code>church</code> (size 50, ratio 0.94, 7,412 pts, oracle prefers DA3, regret 4.85).</li>
 <li><b>Multithreaded BA is not reproducible.</b> The same database gives IMC25 between 59.5 and 63.2 across five 8-thread runs; single-thread runs are identical, so every BA number here uses one thread.</li>
@@ -148,7 +148,7 @@ footer{max-width:65ch;margin:64px auto 44px;padding-top:22px;border-top:1px soli
 </section>
 
 <section class="col" id="system"><h2>Built to be rerun</h2>
-<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>35/35</code> ledgers, <code>E01..E28b</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Ledgers E23&ndash;E28 were pre-registered in immutable commits prior to execution with paired content-verifying result ledgers (E24b&ndash;E28b); earlier ledgers E07&ndash;E22 were authored post-hoc. CI validates JSON integrity, 15-rule ruff linting, and CPU/web unit tests rather than re-running GPU benchmarks.</p>
+<p>Every figure and table on this page is generated directly from JSON written by the benchmark scripts. An experiment gate (<code>35/35</code> ledgers, <code>E01..E28c</code>) checks 64-bit SHA-256 artifact prefixes (16 hex chars), resolves each reported metric via JSON pointer back to the file that produced it, and fails CI on drift. Ledgers E23&ndash;E28 were pre-registered in immutable commits prior to execution with paired content-verifying result ledgers (E24b&ndash;E28c); earlier ledgers E07&ndash;E22 were authored post-hoc. CI validates JSON integrity, ruff linting, and CPU/web unit tests rather than re-running GPU benchmarks.</p>
 <p>The reconstruction service survives worker crashes: jobs move atomically from a pending list to a processing list under a renewable lease, expired leases are retried with exponential backoff and jitter, repeated failures go to a dead-letter list, and duplicate submissions are deduplicated by key. Cancellation is checked at every pipeline stage and a watchdog fails stalled jobs. Design decisions are recorded in <a href="https://github.com/Fanwu-long/spatial-imc/tree/main/docs/adr">architecture decision records</a>.</p>
 <pre><code>git clone https://github.com/Fanwu-long/spatial-imc &amp;&amp; cd spatial-imc
 pip install -e ".[all]"
@@ -163,11 +163,11 @@ python scripts/make_report_figures.py       # regenerate figures and tables</cod
 
 <section class="col" id="cite"><h2>Cite</h2>
 <pre><code>@techreport{long2026spatialimc,
-  title   = {Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM:
+  title   = {Rotational Pose Folds and Sub-Model Selection in Unordered Multi-Scene SfM:
               GT-Free Detection, Repair, and External Validation},
   author  = {Long, Fanwu},
   year    = {2026},
-  version = {4.7.0},
+  version = {4.8.0},
   url     = {https://github.com/Fanwu-long/spatial-imc}
 }</code></pre></section>
 </main>

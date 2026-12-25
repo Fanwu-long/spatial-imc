@@ -35,7 +35,7 @@ class TestClaimEvidenceMatrix(unittest.TestCase):
         rows = []
         for line in MATRIX.read_text(encoding="utf-8").splitlines():
             s = line.strip()
-            if not s.startswith("|") or s.startswith("| Claim |") or s.startswith("|---"):
+            if not s.startswith("|") or s.startswith(("| Claim |", "|---")):
                 continue
             cols = [c.strip() for c in s.strip("|").split("|")]
             self.assertEqual(len(cols), 7, f"Expected 7 columns in row: {s}")

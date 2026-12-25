@@ -194,9 +194,8 @@ def main(argv: list[str] | None = None) -> int:
                                 cfw = im.cam_from_world() if callable(im.cam_from_world) else im.cam_from_world
                                 r0_map[im.name] = np.asarray(cfw.rotation.matrix(), dtype=np.float64)
                         for nm in ov_imgs:
-                            if nm in assigned and nm in r0_map:
-                                if float(np.max(np.abs(assigned[nm][1] - r0_map[nm]))) < 1e-6:
-                                    ov_to_m0 += 1
+                            if nm in assigned and nm in r0_map and float(np.max(np.abs(assigned[nm][1] - r0_map[nm]))) < 1e-6:
+                                ov_to_m0 += 1
                 strat_out[st] = {
                     **scored,
                     "assigned_from_model_0": assigned_from_m0,

@@ -1,6 +1,6 @@
-# Spatial-IMC Detailed Benchmark Results (`v4.7.0`)
+# Spatial-IMC Detailed Benchmark Results (`v4.8.0`)
 
-Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`29/29` ledgers) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`, `E24`, `E25`, and `E26` were committed in immutable pre-registration commits `9201858`, `73592b5`, `b23825f`, and `59bedab` prior to execution, with paired content-verifying result ledgers `E24b`/`E25b`/`E26b`).
+Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`35/35` ledgers, `E01..E28c`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E28` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Release `e28-prereg`, with paired content-verifying result ledgers `E24b`–`E28c`).
 
 ![Delta IMC25 relative to Clean BA across 13 IMC25 collections](report/figures/fig_main_results.png)
 
@@ -95,6 +95,8 @@ Frozen in immutable commit `73592b5` ([`../experiments/E24.json`](../experiments
 
 - <sup>*</sup>`Pi3_unpartitioned` hit 12 GB CUDA OOM on `e24_deepblending_mip360_indoor` (scored `0.00`; 4 non-OOM sets `33.02 → 89.53`).
 - **Pre-registered verdict (`rejected`, 6/7 passed)**: `V5 Fold-Guarded + Collapse` (`76.33`, `0/5` fold FP, `0/5` collapse FP) exceeds `V0 SIFT` (`+16.56`, `5/0`, `p=0.0625`) and `GLOMAP`, and partitioning lifts $\pi^3$ by `+54.75` (`5/0`, `p=0.0625`), but trails `V1 Unpruned BA` (`79.06`, `-2.72`, `0/4/1`, `p=0.125`).
+- **E28b GLOMAP 1.2.0 SQLite Fix & Threshold Sensitivity (`accepted`)**: Fixing the COLMAP 3.12+ SQLite rig-ID mismatch (`1..N` contiguous camera/image re-indexing in `_extract_cluster_sqlite_db`) lifts E24 partitioned GLOMAP 1.2.0 from buggy `9.86` to **`76.28`** (`e28_glomap_fix_and_e24_sensitivity.json`, `+48.06` vs. unpartitioned `28.22`, `0/20` failed clusters; standalone re-run `e24_glomap_fix.json`: **`76.41`**). Fixed-threshold re-scoring (`0.025..1.0`) shifts E24 macros by `< 0.10` points (`V1 +0.09`, `V2 0.00`).
+- **E27 Sub-Model Selection Audit (`accepted`)**: On cached `amy_gardens` and `church` models, both `hloc` single-largest (`23.86` mean) and COLMAP creation-order (`34.35`) assign `20/20` overlaps to folded `model 0`; IMC25 Kaggle last-overwrite (`33.65`) rescues `amy_gardens` (`19.89`) but drops `church` (`53.02 → 47.41`).
 
 ### C. Pre-Registered Partition-First Backends, Router v2 & OOD-Safe Pruner (`E28` · All 21 Collections · 2,703 Photos · `rejected`)
 
@@ -123,3 +125,6 @@ Pre-registered in immutable commit `78343d3` and GitHub Pre-Release [`e28-prereg
 - **Sim(3) Cluster Re-Merging (`E15` / `E16`)**: `E15` LODO (`τ=0.65, m=80` across 13/13 folds) lifts partitioned BA `57.71 → 58.83` (`+1.12`, `[0.00, +2.46]`, `9/9` true merges, `0` false merges; 5-set rescued BA mean `+0.81`, driven by `amy_gardens +4.21`; `lizard_pond -0.18`; `3/5` unchanged). `E16` cross-BA-model Sim(3) reaches `59.49` in-sample but drops to `58.83` under strict 13-fold LODO (`rejected`).
 - **Downstream 3DGS Quantitative Ablation (`E08b v2`, `E18`, `E20`, non-SOTA / `rejected`)**: Both legacy `E08b v2` arms (`da3_unposed`, deprecated alias `clean`, vs. `naive`; `12.48` vs. `10.63 dB`, `+1.85 dB`, `20,000` iters, `SH-2`, `e08_3dgs_closure` removed from disk) used unposed DA3 poses. Controlled 3-seed `E18` (`30,000` iters, `SH-3`, `lpips_alex`) measured `A0 11.94 dB` → `A3 13.69 dB` (`+1.76 dB`) → `A4 13.37 dB / LPIPS 0.5341` (`+1.43 dB`), failing all 3 gates (`still <15 dB / not usable`). `E20` measured `A0` export variance `std 0.61 dB` and reached `21.46 dB / LPIPS 0.159` on `heritage_wall` and `14.19 dB` on repaired `church` (`1/4 ≥ 18 dB`, `rejected`). CI runs CPU/web-only checks and does not execute GPU 3DGS tests (`tests/test_3dgs_smoke.py`).
 - **Single-Thread BA Determinism (`n=5`)**: 8-thread COLMAP BA varies by `±1.66` on `ETs` (`59.46–63.16`); 1-thread BA with fixed seed 42 is bit-identical (`ETs 63.16 ± 0.00`, `haiper 57.74 ± 0.00`).
+- **Fold Detector Runtime Scaling (`benchmarks/routing_study/fold_runtime_profile.json`, single-thread CPU, `tracemalloc` peak Python heap)**:
+  - Controlled ($\bar{d}=18$): `N=50` (`450` edges, `4,300` loops) = **`3.07 s` / `2.40 MB`**; `N=100` (`900` edges, `6,100` loops) = **`11.01 s` / `2.83 MB`**; `N=200` (`1,800` edges, `9,700` loops) = **`43.66 s` / `7.17 MB`**.
+  - Real IMC25 `models/0`: `church` (`N=47`, `585` edges, `6,327` loops) = `4.56 s` / `3.77 MB`; `baalshamin` (`N=49`, `533` edges, `5,838` loops) = `3.48 s` / `4.35 MB`; `stpeters+` (`N=100`, `1,750` edges, `15,847` loops) = `38.73 s` / `25.16 MB`.

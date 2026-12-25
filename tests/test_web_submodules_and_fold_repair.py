@@ -344,6 +344,178 @@ class TestWebSubmodulesAndReportingDirect(unittest.TestCase):
         self.assertEqual(captured.get("method"), "routed_hybrid")
         self.assertTrue(captured.get("enable_fold_guard"))
 
+    @unittest.skipUnless(HAVE_WEB, "fastapi/httpx unavailable")
+    def test_distributed_reconstruct_forwards_fold_guard_and_prune_mode(self) -> None:
+        from spatial_imc.web.distributed import (
+            DistributedJobSpec,
+            InMemoryRedisLike,
+            LocalArtifactStore,
+            RedisJobQueue,
+        )
+
+        # Round-trip serialization preserves fold_guard and prune_mode
+        spec = DistributedJobSpec(
+            job_id="j1",
+            method="routed_hybrid",
+            min_score=0.25,
+            images_uri="file:///tmp/in.zip",
+            fold_guard=True,
+            prune_mode="off",
+        )
+        restored = DistributedJobSpec.from_json(spec.to_json())
+        self.assertTrue(restored.fold_guard)
+        self.assertEqual(restored.prune_mode, "off")
+
+        def _png_bytes(val: int) -> bytes:
+            buf = BytesIO()
+            Image.fromarray(np.full((32, 32, 3), val, dtype=np.uint8)).save(buf, format="PNG")
+            return buf.getvalue()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            q = RedisJobQueue(InMemoryRedisLike())
+            store = LocalArtifactStore(Path(tmp) / "store")
+            app = create_app(jobs_dir=Path(tmp) / "jobs", distributed_queue=q, artifact_store=store)
+            with TestClient(app) as client:
+                files = [
+                    ("files", ("a.png", _png_bytes(30), "image/png")),
+                    ("files", ("b.png", _png_bytes(60), "image/png")),
+                    ("files", ("c.png", _png_bytes(90), "image/png")),
+                ]
+                bad = client.post(
+                    "/api/reconstruct",
+                    files=files,
+                    data={"method": "routed_hybrid", "prune_mode": "invalid"},
+                )
+                self.assertEqual(bad.status_code, 400)
+
+                ok = client.post(
+                    "/api/reconstruct",
+                    files=files,
+                    data={"method": "routed_hybrid", "fold_guard": "true", "prune_mode": "off"},
+                )
+                self.assertEqual(ok.status_code, 200)
+                jid = ok.json()["job_id"]
+                queued = q.get_job(jid)
+                self.assertIsNotNone(queued)
+                assert queued is not None
+                self.assertTrue(queued.fold_guard)
+                self.assertEqual(queued.prune_mode, "off")
+            if hasattr(app.state, "job_manager"):
+                app.state.job_manager.shutdown(wait=True)
+
+    @unittest.skipUnless(HAVE_WEB, "fastapi/httpx unavailable")
+    def test_job_artifact_endpoints_block_paths_outside_work_root(self) -> None:
+        from spatial_imc.web.job_manager import ReconstructionJob
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            secret = root / "outside_secret.ply"
+            secret.write_bytes(b"ply\n")
+            app = create_app(jobs_dir=root / "jobs")
+            job = ReconstructionJob(
+                job_id="escape01",
+                status="completed",
+                stage="completed",
+                method="routed_hybrid",
+                num_images=3,
+                min_score=0.25,
+                created_at_utc="2026-12-25T00:00:00+00:00",
+                bundle_zip_path=str(secret),
+                extra={"diagnostics": {"fused_ply_path": str(secret)}},
+            )
+            with app.state.job_manager._lock:
+                app.state.job_manager._jobs[job.job_id] = job
+            with TestClient(app) as client:
+                self.assertEqual(client.get("/api/jobs/escape01/fused.ply").status_code, 404)
+                self.assertEqual(client.get("/api/jobs/escape01/bundle.zip").status_code, 404)
+            app.state.job_manager.shutdown(wait=True)
+
+    def test_zip_slip_sibling_prefix_rejected_by_is_relative_to(self) -> None:
+        """Sibling prefix paths like '/tmp/root_evil/x' must fail containment against '/tmp/root'."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = (Path(tmp) / "images").resolve()
+            root.mkdir()
+            sibling = (root / "../images_evil/pwn.png").resolve()
+            self.assertTrue(str(sibling).startswith(str(root)))  # why naive startswith was unsafe
+            self.assertFalse(sibling.is_relative_to(root))
+
+    def test_aliked_matcher_handles_2d_and_3d_match_tensors(self) -> None:
+        """Regression test for RUF034: 2D (K, 2) match tensors must not be indexed down to a single row."""
+        from spatial_imc.matching.aliked_matcher import LocalFeatureSet, match_neural_feature_pair
+
+        class _FakeTensor:
+            def __init__(self, arr: np.ndarray) -> None:
+                self._arr = arr
+                self.ndim = arr.ndim
+
+            def __getitem__(self, idx):
+                return _FakeTensor(self._arr[idx])
+
+            def detach(self):
+                return self
+
+            def cpu(self):
+                return self
+
+            def numpy(self) -> np.ndarray:
+                return self._arr
+
+        raw_m = np.array([[0, 1], [1, 2], [2, 0]], dtype=np.int64)
+        raw_s = np.array([0.9, 0.8, 0.1], dtype=np.float32)
+
+        f0 = LocalFeatureSet(
+            keypoints=np.zeros((3, 2), dtype=np.float32),
+            descriptors=np.zeros((3, 128), dtype=np.float32),
+            scores=np.ones((3,), dtype=np.float32),
+            image_size=(64, 64),
+        )
+        f1 = LocalFeatureSet(
+            keypoints=np.zeros((3, 2), dtype=np.float32),
+            descriptors=np.zeros((3, 128), dtype=np.float32),
+            scores=np.ones((3,), dtype=np.float32),
+            image_size=(64, 64),
+        )
+
+        class _FakeTorch:
+            class _NoGrad:
+                def __enter__(self):
+                    return None
+
+                def __exit__(self, *a):
+                    return False
+
+            def inference_mode(self):
+                return self._NoGrad()
+
+            def from_numpy(self, arr):
+                class _T:
+                    def unsqueeze(self, _d):
+                        return self
+
+                    def to(self, _dev):
+                        return self
+
+                return _T()
+
+            def tensor(self, *_a, **_kw):
+                return self.from_numpy(None)
+
+        for out_payload in (
+            {"matches": [_FakeTensor(raw_m)], "scores": [_FakeTensor(raw_s)]},
+            {"matches": _FakeTensor(raw_m), "scores": _FakeTensor(raw_s)},
+            {"matches": _FakeTensor(raw_m[None]), "scores": _FakeTensor(raw_s[None])},
+        ):
+            with (
+                patch.dict("sys.modules", {"torch": _FakeTorch()}),
+                patch(
+                    "spatial_imc.matching.aliked_matcher.load_kornia_extractor_and_matcher",
+                    return_value=(None, lambda _p, _o=out_payload: _o, "cpu"),
+                ),
+            ):
+                res = match_neural_feature_pair(f0, f1, min_score=0.5, device="cpu")
+                self.assertEqual(res.matches.shape, (2, 2))
+                self.assertEqual(res.scores.shape, (2,))
+
 
 if __name__ == "__main__":
     unittest.main()

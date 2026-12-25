@@ -194,7 +194,7 @@ def run_dataset(ds: str, args: argparse.Namespace, imc_metric: Any, gt_all: pd.D
     if not (cl_models.is_dir() and any(cl_models.iterdir())):
         run_pruned_sfm_from_db(db, img_dir, names, work / "clean_ba", drop_pairs=drops, num_threads=args.ba_threads)
     timings["clean_ba_s"] = round(time.perf_counter() - t0, 2)
-    cl_poses, cl_mids, cl_total, cl_pts_by_model = extract_ba_poses_with_model_counts(cl_models)
+    cl_poses, cl_mids, _cl_total, cl_pts_by_model = extract_ba_poses_with_model_counts(cl_models)
     v2 = score(ba_preds(cl_poses, cl_mids, all_names))
 
     # --- partition -------------------------------------------------------------------

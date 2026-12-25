@@ -63,7 +63,7 @@ class TestTrueNormalsAnd3DGSResolutionParity(unittest.TestCase):
         k = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]], dtype=np.float32)
         ext = np.hstack([np.eye(3, dtype=np.float32), np.zeros((3, 1), dtype=np.float32)])
         # Tilted plane: X + Z = 4.0  =>  Z = 4.0 / (1 + (u-cx)/fx)
-        xs, ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        xs, _ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
         z = 4.0 / (1.0 + (xs - cx) / fx)
         depths = z[None, :, :]
         pts, cols, nrms, raw_cnt = unproject_depth_to_world_points_with_normals(

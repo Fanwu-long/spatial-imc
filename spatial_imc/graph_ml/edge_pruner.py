@@ -545,7 +545,7 @@ def evaluate_lodo_cv(
             entry["recall_at_050"] = round(float((p >= 0.5).mean()), 4)
         per_dataset[holdout] = entry
 
-    overall = {
+    return {
         "n_datasets": len(unique_ds),
         "n_edges": len(edges),
         "pos_edges": int(y.sum()),
@@ -555,4 +555,3 @@ def evaluate_lodo_cv(
         "oof_f1_at_050": round(float(f1_score(y, oof_proba >= 0.5)), 4) if len(np.unique(y)) == 2 else None,
         "per_dataset": per_dataset,
     }
-    return overall
