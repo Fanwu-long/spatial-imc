@@ -18,9 +18,9 @@ $\theta_{\mathrm{bad,lp}}$ & \texttt{bad\_edge\_loop\_ang\_deg} & 45.0$^\circ$ &
 $n_{\min}^{\mathrm{part}}$ & \texttt{min\_partition\_size} & 5 & Lower bound on each half ($\max(n_{\min}^{\mathrm{part}},\lfloor N/6\rfloor)$) & IMC25 in-sample \\
 \midrule
 \multicolumn{5}{l}{\textit{Dataset-level BA-statistics collapse trigger (4 parameters, zero GT)}} \\
-$\rho_{\mathrm{ds}}^{\star}$ & \texttt{min\_dataset\_reg\_ratio} & 0.40 & Dataset BA registration ratio collapse floor & Pre-reg.\ E23/E24 \\
-$s_{\max}^{\star}$ & \texttt{min\_largest\_model\_sparse\_pts} & 200 & Largest BA sub-model sparse point floor & Pre-reg.\ E23/E24 \\
-$\rho_{\mathrm{part}}$ & \texttt{partial\_reg\_ratio\_ceil} & 0.50 & Partial registration ceiling paired with $\mathrm{sh}_{\max}$ & Pre-reg.\ E23/E24 \\
-$\mathrm{sh}_{\max}^{\star}$ & \texttt{min\_largest\_model\_share\_when\_partial} & 0.15 & Largest sub-model image-share floor when $\rho_{\mathrm{ds}}<0.50$ & Pre-reg.\ E23/E24 \\
+$\rho_{\mathrm{ds}}^{\star}$ & \texttt{min\_dataset\_reg\_ratio} & 0.40 & Dataset BA registration ratio collapse floor & Pre-registered \\
+$s_{\max}^{\star}$ & \texttt{min\_largest\_model\_sparse\_pts} & 200 & Largest BA sub-model sparse point floor & Pre-registered \\
+$\rho_{\mathrm{part}}$ & \texttt{partial\_reg\_ratio\_ceil} & 0.50 & Partial registration ceiling paired with $\mathrm{sh}_{\max}$ & Pre-registered \\
+$\mathrm{sh}_{\max}^{\star}$ & \texttt{min\_largest\_model\_share\_when\_partial} & 0.15 & Largest sub-model image-share floor when $\rho_{\mathrm{ds}}<0.50$ & Pre-registered \\
 \bottomrule
 \end{tabular}

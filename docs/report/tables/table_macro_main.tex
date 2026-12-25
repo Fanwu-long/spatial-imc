@@ -14,16 +14,16 @@ Benchmark (Sets / Imgs) & Pipeline / Method & Macro IMC25 & $\Delta$ vs.\ Ref. &
  & V2 Clean BA (pruned) & 70.18 & +0.00 & V2 & -- & -- \\
  & V5 Router (trails SIFT \& V1) & 70.46 & -1.02 & V0 & -- & -- \\
  & V3 $\to$ V4 Partition + DA3 & 24.86 $\to$ 55.19 & +30.33 & V3 & 3/0/0 & 0.25 \\
- & V5 + Fold Guard + Collapse (E23, \textit{rej.}) & 69.90 & -0.28 & V2 & 0/1/2 & 1.00 \\
+ & V5 + Fold Guard + Collapse (\textit{rej.}) & 69.90 & -0.28 & V2 & 0/1/2 & 1.00 \\
 \midrule
-\multirow{7}{*}{External E24 (5 / 464)} & V0 COLMAP SIFT & 59.77 & -19.29 & V1 & -- & -- \\
+\multirow{7}{*}{External Val.\ (5 / 464)} & V0 COLMAP SIFT & 59.77 & -19.29 & V1 & -- & -- \\
  & V1 Unpruned ALIKED+LG BA & 79.06 & +0.00 & V1 & -- & -- \\
  & V2 Clean BA / Fold-Guarded / Coll.\ (\textit{rej.}) & 76.33 & -2.72 & V1 & 0/4/1 & 0.125 \\
  & V5 Per-Cluster Router & 74.16 & -2.17 & V2 & 0/1/4 & 1.00 \\
- & GLOMAP 1.2.0 (clean / part.\ E24$^\ddagger$ / E28 fix) & 28.22 / 9.86 / 76.28 & +48.06 & GL & 5/0/0 & 0.0625 \\
+ & GLOMAP 1.2.0 (clean / raw$^\ddagger$ / fixed) & 28.22 / 9.86 / 76.28 & +48.06 & GL & 5/0/0 & 0.0625 \\
  & V4 Partition + DA3 & 70.92 & -8.14 & V1 & -- & -- \\
  & \textbf{$\pi^3$ unpart.\ $\to$ partitioned} & 26.41$^*$ $\to$ \textbf{81.16} & \textbf{+54.75} & $\pi^3$ & 5/0/0 & 0.0625 \\
 \midrule
-\multicolumn{7}{l}{\scriptsize E24 FG+Coll vs.\ SIFT: +16.56 (5/0, $p=0.0625$). $^*$\,$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$E24 GLOMAP part.\ (9.86) crashed on COLMAP~3.12 rig IDs; E28 contiguous fix reaches 76.28.} \\
+\multicolumn{7}{l}{\scriptsize External FG+Coll vs.\ SIFT: +16.56 (5/0, $p=0.0625$). $^*$\,$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$Raw partitioned GLOMAP (9.86) crashed on COLMAP~3.12 rig IDs; contiguous DB fix reaches 76.28.} \\
 \bottomrule
 \end{tabular}

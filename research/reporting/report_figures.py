@@ -129,186 +129,125 @@ def fig_method() -> None:
 
 
 def fig_fold_method() -> None:
-    """CVPR-style vector schematic: loop-closure residuals + error-weighted normalized cut + repair."""
-    fig, ax = plt.subplots(figsize=(12.6, 3.65))
-    ax.set_xlim(0, 140)
+    """Camera-ready 5-stage vector schematic (strict 3-color palette, light-gray borders, <=2 lines/col).
+
+    All thresholds live in Table 1 (constants table). Canvas width 10.2 in rendered at 6.95 in
+    (scale 0.681), so all fonts >= 10.6 pt yield >= 7.2 pt effective print size.
+    """
+    fig, ax = plt.subplots(figsize=(10.6, 2.95), dpi=300, facecolor="#FFFFFF")
+    ax.set_xlim(0, 152)
     ax.set_ylim(0, 40)
     ax.axis("off")
     ax.grid(False)
 
-    RED = "#b91c1c"
-    RED_BG = "#fef2f2"
-    BLUE = "#1d4ed8"
-    BLUE_BG = "#eff6ff"
-    TEAL = "#0f766e"
-    TEAL_BG = "#f0fdfa"
-    AMBER = "#b45309"
-    AMBER_BG = "#fffbeb"
-    SLATE = "#334155"
+    BLUE = "#2563EB"
+    RED = "#DC2626"
+    BORDER = "#D1D5DB"
+    HEADER_BG = "#F3F4F6"
+    GRAY_TEXT = "#374151"
+    GRAY_LINE = "#6B7280"
 
-    def panel(x, y, w, h, step_num, title, fc="#ffffff", ec="#cbd5e1"):
+    def panel(x: float, w: float, num: str, title: str, line1: str, line2: str) -> None:
         ax.add_patch(
             FancyBboxPatch(
-                (x, y), w, h,
-                boxstyle="round,pad=0.25,rounding_size=1.1",
-                fc=fc, ec=ec, lw=1.1, zorder=1,
+                (x, 1.4), w, 37.0,
+                boxstyle="round,pad=0.2,rounding_size=1.0",
+                fc="#FFFFFF", ec=BORDER, lw=1.0, zorder=1,
             )
         )
-        # Header band
         ax.add_patch(
             FancyBboxPatch(
-                (x + 0.5, y + h - 4.7), w - 1.0, 4.1,
-                boxstyle="round,pad=0.1,rounding_size=0.7",
-                fc="#f8fafc", ec="none", zorder=2,
+                (x + 0.4, 32.0), w - 0.8, 5.8,
+                boxstyle="round,pad=0.1,rounding_size=0.6",
+                fc=HEADER_BG, ec="none", zorder=2,
             )
         )
         ax.text(
-            x + 1.4, y + h - 2.65, f"{step_num}",
-            ha="center", va="center", fontsize=7.6, weight="bold", color="white",
-            bbox=dict(boxstyle="circle,pad=0.22", fc=SLATE, ec="none"), zorder=4,
+            x + 2.5, 34.9, num, ha="center", va="center",
+            fontsize=10.8, weight="bold", color="#FFFFFF",
+            bbox=dict(boxstyle="circle,pad=0.18", fc=INK, ec="none"), zorder=4,
         )
+        ax.text(x + 5.0, 34.9, title, ha="left", va="center", fontsize=10.8, weight="bold", color=INK, zorder=4)
         ax.text(
-            x + 3.4, y + h - 2.65, title,
-            ha="left", va="center", fontsize=8.3, weight="bold", color=INK, zorder=4,
+            x + 0.5 * w, 7.2, f"{line1}\n{line2}",
+            ha="center", va="center", fontsize=10.8, color=GRAY_TEXT, linespacing=1.35, zorder=4,
         )
 
-    def arrow(x0, y0, x1, y1, color=SLATE):
+    def arrow(x0: float, x1: float) -> None:
         ax.add_patch(
-            FancyArrowPatch(
-                (x0, y0), (x1, y1),
-                arrowstyle="-|>", mutation_scale=11, lw=1.3, color=color, zorder=5,
-            )
+            FancyArrowPatch((x0, 20.5), (x1, 20.5), arrowstyle="-|>", mutation_scale=12, lw=1.3, color=GRAY_LINE, zorder=5)
         )
 
-    # --- Panel 1: Input Folded BA Sub-Model ---
-    p1x, p1w = 0.6, 25.0
-    panel(p1x, 2.0, p1w, 36.2, "1", "Folded BA Sub-Model", fc="#ffffff", ec="#94a3b8")
-    # Two rigid camera halves S (blue) and T (red) welded by false edges
-    s_pts = [(5.2, 26.5), (9.0, 29.0), (11.5, 25.0), (6.8, 22.0)]
-    t_pts = [(16.5, 28.5), (21.2, 26.8), (22.0, 22.2), (17.5, 21.8)]
-    # Intra-half solid edges
+    w_col = 27.6
+    gap = 3.2
+    xs = [0.6 + i * (w_col + gap) for i in range(5)]
+
+    p1x = xs[0]
+    panel(p1x, w_col, "1", "Folded BA", "Two rigid halves", "false bridge edges")
+    s_pts = [(p1x + 4.4, 26.2), (p1x + 8.4, 28.4), (p1x + 10.6, 23.2), (p1x + 5.6, 20.8)]
+    t_pts = [(p1x + 17.0, 28.0), (p1x + 22.2, 26.2), (p1x + 23.0, 21.2), (p1x + 18.0, 20.8)]
     for pts, col in ((s_pts, BLUE), (t_pts, RED)):
         for i in range(len(pts)):
             for j in range(i + 1, len(pts)):
-                ax.plot([pts[i][0], pts[j][0]], [pts[i][1], pts[j][1]], color=col, lw=1.0, alpha=0.65, zorder=2)
-    # Cross-half false symmetric edges (dashed red/amber)
-    for a, b in ((s_pts[1], t_pts[0]), (s_pts[2], t_pts[3]), (s_pts[2], t_pts[0])):
-        ax.plot([a[0], b[0]], [a[1], b[1]], color=AMBER, lw=1.35, ls=(0, (3, 2)), zorder=3)
+                ax.plot([pts[i][0], pts[j][0]], [pts[i][1], pts[j][1]], color=col, lw=1.1, alpha=0.7, zorder=2)
+    for a, b in ((s_pts[1], t_pts[0]), (s_pts[2], t_pts[3])):
+        ax.plot([a[0], b[0]], [a[1], b[1]], color=RED, lw=1.4, ls="--", zorder=3)
     for x, y in s_pts:
-        ax.scatter([x], [y], s=42, c=BLUE, edgecolors="white", lw=0.7, zorder=4)
+        ax.scatter([x], [y], s=44, c=BLUE, edgecolors="#FFFFFF", lw=0.7, zorder=4)
     for x, y in t_pts:
-        ax.scatter([x], [y], s=42, c=RED, edgecolors="white", lw=0.7, zorder=4)
-    ax.text(6.9, 18.6, r"Half $S$ ($\approx 0^\circ$)", ha="center", va="center", fontsize=6.7, weight="bold", color=BLUE)
-    ax.text(19.6, 18.6, r"Half $T$ ($\approx 180^\circ$)", ha="center", va="center", fontsize=6.7, weight="bold", color=RED)
-    ax.text(13.1, 31.3, "false symmetric edges", ha="center", va="center", fontsize=6.8, color=AMBER, weight="bold")
-    ax.add_patch(FancyBboxPatch((2.0, 3.6), 22.2, 12.2, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc="#f8fafc", ec="#cbd5e1", lw=0.8, zorder=2))
-    ax.text(13.1, 12.4, "Largest-First Selection Bias", ha="center", va="center", fontsize=7.3, weight="bold", color=INK)
-    ax.text(13.1, 7.6, "Folded model 0 merges $|S|+|T|$\nviews -> outranks smaller clean\nsub-models on image count",
-            ha="center", va="center", fontsize=6.7, color=MUTED, linespacing=1.32)
+        ax.scatter([x], [y], s=44, c=RED, edgecolors="#FFFFFF", lw=0.7, zorder=4)
+    ax.text(p1x + 7.5, 16.4, r"$S$", ha="center", va="center", fontsize=11.0, weight="bold", color=BLUE)
+    ax.text(p1x + 20.2, 16.4, r"$T$", ha="center", va="center", fontsize=11.0, weight="bold", color=RED)
 
-    # --- Panel 2: Loop-Closure Residuals (L <= 4) ---
-    p2x, p2w = 28.4, 27.0
-    panel(p2x, 2.0, p2w, 36.2, "2", "Loop Residuals (L <= 4)", fc="#ffffff", ec=AMBER)
-    # Clean intra-half triangle
-    tri_c = [(32.5, 29.8), (37.8, 29.8), (35.1, 24.4)]
+    p2x = xs[1]
+    panel(p2x, w_col, "2", "Loop Check", r"Cycles ($L \leq 4$)", r"chain two-view $R^E$")
+    tri_c = [(p2x + 3.6, 27.8), (p2x + 9.4, 27.8), (p2x + 6.5, 22.0)]
     for i in range(3):
         a, b = tri_c[i], tri_c[(i + 1) % 3]
-        ax.plot([a[0], b[0]], [a[1], b[1]], color=BLUE, lw=1.3, zorder=3)
-    for (x, y), lbl in zip(tri_c, ("a", "b", "c")):
-        ax.scatter([x], [y], s=48, c=BLUE, edgecolors="white", lw=0.7, zorder=4)
-        ax.text(x, y + 1.6 if lbl != "c" else y - 1.8, lbl, ha="center", va="center", fontsize=6.9, color=INK)
-    ax.text(35.1, 20.5, r"$\theta_{\mathrm{loop}} \approx 0^\circ$", ha="center", va="center",
-            fontsize=7.3, weight="bold", color=BLUE)
-    # Cross-half 4-cycle
-    cyc_b = [(44.2, 30.0), (50.8, 30.0), (50.8, 24.4), (44.2, 24.4)]
+        ax.plot([a[0], b[0]], [a[1], b[1]], color=BLUE, lw=1.4, zorder=3)
+    for x, y in tri_c:
+        ax.scatter([x], [y], s=44, c=BLUE, edgecolors="#FFFFFF", lw=0.7, zorder=4)
+    ax.text(p2x + 6.5, 16.6, r"$\theta \approx 0^\circ$", ha="center", va="center", fontsize=10.8, weight="bold", color=BLUE)
+    cyc_b = [(p2x + 16.2, 27.8), (p2x + 22.8, 27.8), (p2x + 22.8, 22.0), (p2x + 16.2, 22.0)]
     ax.plot([cyc_b[0][0], cyc_b[3][0]], [cyc_b[0][1], cyc_b[3][1]], color=BLUE, lw=1.4, zorder=3)
     ax.plot([cyc_b[1][0], cyc_b[2][0]], [cyc_b[1][1], cyc_b[2][1]], color=RED, lw=1.4, zorder=3)
-    ax.plot([cyc_b[0][0], cyc_b[1][0]], [cyc_b[0][1], cyc_b[1][1]], color=AMBER, lw=1.5, ls="--", zorder=3)
-    ax.plot([cyc_b[2][0], cyc_b[3][0]], [cyc_b[2][1], cyc_b[3][1]], color=AMBER, lw=1.5, ls="--", zorder=3)
+    ax.plot([cyc_b[0][0], cyc_b[1][0]], [cyc_b[0][1], cyc_b[1][1]], color=RED, lw=1.5, ls="--", zorder=3)
+    ax.plot([cyc_b[2][0], cyc_b[3][0]], [cyc_b[2][1], cyc_b[3][1]], color=RED, lw=1.5, ls="--", zorder=3)
     for idx, (x, y) in enumerate(cyc_b):
-        c = BLUE if idx in (0, 3) else RED
-        ax.scatter([x], [y], s=48, c=c, edgecolors="white", lw=0.7, zorder=4)
-    ax.text(47.5, 20.5, r"$\theta_{\mathrm{loop}} \geq 140^\circ$", ha="center", va="center",
-            fontsize=7.3, weight="bold", color=RED)
-    # Equation box
-    ax.add_patch(FancyBboxPatch((29.8, 3.6), 24.2, 13.8, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc=AMBER_BG, ec="#f59e0b", lw=0.85, zorder=2))
-    ax.text(41.9, 14.3, r"$R_{\mathrm{cyc}} = R_{ab} R_{bc} R_{cd} R_{da}$",
-            ha="center", va="center", fontsize=7.6, color=INK, zorder=3)
-    ax.text(41.9, 10.4, r"$\theta_{\mathrm{loop}} = \arccos\!\left(\frac{\mathrm{tr}(R_{\mathrm{cyc}})-1}{2}\right)$",
-            ha="center", va="center", fontsize=7.4, color=INK, zorder=3)
-    ax.text(41.9, 5.9, "Exact all $L{=}3$ + sampled $L{=}4$ ($\\leq 2500$)\nTwo-view $R_{ij}^E$ from verified matches",
-            ha="center", va="center", fontsize=6.1, color=MUTED, linespacing=1.32, zorder=3)
+        ax.scatter([x], [y], s=44, c=BLUE if idx in (0, 3) else RED, edgecolors="#FFFFFF", lw=0.7, zorder=4)
+    ax.text(p2x + 19.5, 16.6, r"$\theta \gg 0^\circ$", ha="center", va="center", fontsize=10.8, weight="bold", color=RED)
 
-    # --- Panel 3: BA-vs-E Affinity Weighting ---
-    p3x, p3w = 58.2, 26.8
-    panel(p3x, 2.0, p3w, 36.2, "3", "Error-Weighted Affinity", fc="#ffffff", ec=BLUE)
-    ax.add_patch(FancyBboxPatch((59.6, 20.8), 24.0, 11.4, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc=BLUE_BG, ec="#93c5fd", lw=0.85, zorder=2))
-    ax.text(71.6, 29.0, r"$W_{ij} = w^{\mathrm{good}}_{ij}\cdot\exp\!\left(-\frac{d_{\mathrm{ang}}(R^{\mathrm{BA}}_{ij}, R^{E}_{ij})}{25^\circ}\right)$",
-            ha="center", va="center", fontsize=7.4, color=INK, zorder=3)
-    ax.text(71.6, 23.6, r"$w^{\mathrm{good}}_{ij}$: shared 3D pts ($e_{\mathrm{reproj}} < 0.7\,\mathrm{px}$)" + "\nno two-view $E$ $\\Rightarrow$ factor $0.35$",
-            ha="center", va="center", fontsize=6.1, color=MUTED, linespacing=1.35, zorder=3)
-    # Mini bar plot illustrating intra vs cross weight collapse
-    ax.add_patch(FancyBboxPatch((59.6, 3.6), 24.0, 15.2, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc="#f8fafc", ec="#cbd5e1", lw=0.8, zorder=2))
-    ax.text(71.6, 16.5, "Affinity Suppression Across Fold", ha="center", va="center", fontsize=7.1, weight="bold", color=INK)
-    # Two horizontal bars
-    ax.text(60.5, 12.2, "Intra-half", ha="left", va="center", fontsize=6.6, color=BLUE, weight="bold")
-    ax.add_patch(FancyBboxPatch((68.8, 11.0), 12.8, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4", fc=BLUE, ec="none", zorder=3))
-    ax.text(75.2, 12.15, r"$d_{\mathrm{ang}}\!\approx\!2^\circ \Rightarrow 0.92$", ha="center", va="center", fontsize=6.2, color="white", weight="bold", zorder=4)
-    ax.text(60.3, 7.2, "Cross-half", ha="left", va="center", fontsize=6.5, color=RED, weight="bold")
-    ax.add_patch(FancyBboxPatch((68.6, 6.0), 1.6, 2.3, boxstyle="round,pad=0.05,rounding_size=0.4", fc=RED, ec="none", zorder=3))
-    ax.text(71.0, 7.15, r"$d_{\mathrm{ang}}\!\approx\!178^\circ \Rightarrow 10^{-3}$", ha="left", va="center", fontsize=6.1, color=RED, weight="bold", zorder=4)
+    p3x = xs[2]
+    panel(p3x, w_col, "3", "BA-vs-E", r"Affinity $W_{ij}$", "suppresses folds")
+    ax.text(p3x + 1.8, 25.6, "Intra", ha="left", va="center", fontsize=10.8, color=BLUE, weight="bold")
+    ax.add_patch(FancyBboxPatch((p3x + 12.6, 24.0), 13.0, 3.2, boxstyle="round,pad=0.05,rounding_size=0.4", fc=BLUE, ec="none", zorder=3))
+    ax.text(p3x + 1.8, 18.6, "Cross", ha="left", va="center", fontsize=10.8, color=RED, weight="bold")
+    ax.add_patch(FancyBboxPatch((p3x + 12.6, 17.0), 2.2, 3.2, boxstyle="round,pad=0.05,rounding_size=0.4", fc=RED, ec="none", zorder=3))
 
-    # --- Panel 4: Weighted Normalized Cut + Gate ---
-    p4x, p4w = 87.8, 26.2
-    panel(p4x, 2.0, p4w, 36.2, "4", "Normalized Cut & Gate", fc="#ffffff", ec=TEAL)
-    # 1D Fiedler ordering visual
-    ax.plot([90.0, 111.8], [26.0, 26.0], color="#cbd5e1", lw=1.2, zorder=2)
-    f_blue = [91.5, 93.2, 95.0, 96.4, 98.1]
-    f_red = [104.2, 106.0, 107.8, 109.6]
-    ax.scatter(f_blue, [26.0] * len(f_blue), s=38, c=BLUE, zorder=4)
-    ax.scatter(f_red, [26.0] * len(f_red), s=38, c=RED, zorder=4)
-    ax.plot([101.2, 101.2], [22.0, 30.8], color=TEAL, lw=1.6, ls="--", zorder=5)
-    ax.text(101.2, 31.8, r"min conductance $\phi(S,T)$", ha="center", va="center", fontsize=6.8, weight="bold", color=TEAL)
-    ax.text(94.8, 22.7, r"$S$", ha="center", va="center", fontsize=7.4, weight="bold", color=BLUE)
-    ax.text(107.0, 22.7, r"$T$", ha="center", va="center", fontsize=7.4, weight="bold", color=RED)
-    ax.text(100.9, 19.6, r"$L_{\mathrm{sym}} = I - D^{-1/2} W D^{-1/2}$, sweep $v_1, v_2$",
-            ha="center", va="center", fontsize=6.5, color=MUTED)
-    # 3-condition verification box
-    ax.add_patch(FancyBboxPatch((89.2, 3.6), 23.4, 13.8, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc=TEAL_BG, ec=TEAL, lw=0.85, zorder=2))
-    ax.text(100.9, 14.9, "GT-Free Firing Gate (ALL 3)", ha="center", va="center", fontsize=7.1, weight="bold", color=TEAL)
-    ax.text(100.9, 9.0,
-            r"1) $\max \theta_{\mathrm{loop}} \geq 140^\circ$" + "\n"
-            + r"2) $\mathrm{med}_{\mathrm{cross}}(d_{\mathrm{ang}}) \geq 20^\circ$" + "\n"
-            + r"3) $\Delta_{\mathrm{ang}} = \mathrm{med}_{\mathrm{cross}} - \mathrm{med}_{\mathrm{intra}} \geq 15^\circ$",
-            ha="center", va="center", fontsize=6.6, color=INK, linespacing=1.42)
+    p4x = xs[3]
+    panel(p4x, w_col, "4", "N-Cut Gate", r"Min cut $\phi(S,T)$", "3-rule gate (Tab. 1)")
+    ax.plot([p4x + 2.8, p4x + 24.8], [23.2, 23.2], color=BORDER, lw=1.4, zorder=2)
+    for xv in (p4x + 4.4, p4x + 6.9, p4x + 9.4, p4x + 11.7):
+        ax.scatter([xv], [23.2], s=44, c=BLUE, zorder=4)
+    for xv in (p4x + 16.2, p4x + 18.6, p4x + 21.0, p4x + 23.2):
+        ax.scatter([xv], [23.2], s=44, c=RED, zorder=4)
+    ax.plot([p4x + 14.0, p4x + 14.0], [17.4, 28.8], color=INK, lw=1.6, ls="--", zorder=5)
+    ax.text(p4x + 8.0, 16.8, r"$S$", ha="center", va="center", fontsize=11.0, weight="bold", color=BLUE)
+    ax.text(p4x + 19.7, 16.8, r"$T$", ha="center", va="center", fontsize=11.0, weight="bold", color=RED)
 
-    # --- Panel 5: Sub-Model Repair & Collapse Guard ---
-    p5x, p5w = 116.8, 22.6
-    panel(p5x, 2.0, p5w, 36.2, "5", "Repair & Collapse", fc="#ffffff", ec=SLATE)
-    ax.add_patch(FancyBboxPatch((118.2, 20.6), 19.8, 11.8, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc=BLUE_BG, ec=BLUE, lw=0.9, zorder=2))
-    ax.text(128.1, 29.8, "Fold Repair", ha="center", va="center", fontsize=7.4, weight="bold", color=BLUE)
-    ax.text(128.1, 24.7, r"Split-BA ($S$, $T$ disjoint)" + "\n" + r"or Blacklist ($K{=}\mathrm{all}$)" + "\n" + "cross-cut edges + re-BA",
-            ha="center", va="center", fontsize=6.5, color=INK, linespacing=1.32)
-    ax.add_patch(FancyBboxPatch((118.2, 3.6), 19.8, 14.6, boxstyle="round,pad=0.2,rounding_size=0.7",
-                                fc=RED_BG, ec="#ef4444", lw=0.9, zorder=2))
-    ax.text(128.1, 15.6, "BA-Stats Collapse", ha="center", va="center", fontsize=7.4, weight="bold", color=RED)
-    ax.text(128.1, 9.2, r"$\rho_{\mathrm{ds}} < 0.40$ or $s_{\max} < 200$" + "\n"
-            + r"or ($\rho_{\mathrm{ds}} < 0.50 \wedge \mathrm{sh}_{\max} < 0.15$)" + "\n"
-            + r"$\Rightarrow$ fallback to DA3",
-            ha="center", va="center", fontsize=6.35, color=INK, linespacing=1.38)
+    p5x = xs[4]
+    panel(p5x, w_col, "5", "Repair", "Split-BA / Blacklist", "collapse fallback")
+    for xv, yv in ((p5x + 4.0, 26.0), (p5x + 7.8, 27.4), (p5x + 8.4, 22.0), (p5x + 4.4, 21.6)):
+        ax.scatter([xv], [yv], s=42, c=BLUE, edgecolors="#FFFFFF", lw=0.6, zorder=4)
+    ax.plot([p5x + 4.0, p5x + 7.8, p5x + 8.4, p5x + 4.4, p5x + 4.0], [26.0, 27.4, 22.0, 21.6, 26.0], color=BLUE, lw=1.1, alpha=0.75, zorder=3)
+    for xv, yv in ((p5x + 18.6, 26.2), (p5x + 23.0, 27.2), (p5x + 23.6, 21.8), (p5x + 19.2, 21.6)):
+        ax.scatter([xv], [yv], s=42, c=BLUE, edgecolors="#FFFFFF", lw=0.6, zorder=4)
+    ax.plot([p5x + 18.6, p5x + 23.0, p5x + 23.6, p5x + 19.2, p5x + 18.6], [26.2, 27.2, 21.8, 21.6, 26.2], color=BLUE, lw=1.1, alpha=0.75, zorder=3)
+    ax.plot([p5x + 13.6, p5x + 13.6], [18.4, 29.0], color=RED, lw=1.4, ls="--", zorder=3)
+    ax.text(p5x + 13.6, 16.0, "cut", ha="center", va="center", fontsize=10.8, color=RED, weight="bold")
 
-    # Connecting arrows between panels
-    for x0, x1 in ((p1x + p1w + 0.2, p2x - 0.2),
-                   (p2x + p2w + 0.2, p3x - 0.2),
-                   (p3x + p3w + 0.2, p4x - 0.2),
-                   (p4x + p4w + 0.2, p5x - 0.2)):
-        arrow(x0, 20.5, x1, 20.5)
+    for i in range(4):
+        arrow(xs[i] + w_col + 0.35, xs[i + 1] - 0.35)
 
     save(fig, "fig_fold_method")
 
@@ -826,10 +765,10 @@ def table_fold_constants() -> None:
         (r"$n_{\min}^{\mathrm{part}}$", r"\texttt{min\_partition\_size}", f"{fc['min_partition_size']}", "Lower bound on each half ($\\max(n_{\\min}^{\\mathrm{part}},\\lfloor N/6\\rfloor)$)", "IMC25 in-sample"),
     ]
     rows_coll = [
-        (r"$\rho_{\mathrm{ds}}^{\star}$", r"\texttt{min\_dataset\_reg\_ratio}", f"{cc['min_dataset_reg_ratio']:.2f}", "Dataset BA registration ratio collapse floor", "Pre-reg.\\ E23/E24"),
-        (r"$s_{\max}^{\star}$", r"\texttt{min\_largest\_model\_sparse\_pts}", f"{cc['min_largest_model_sparse_pts']}", "Largest BA sub-model sparse point floor", "Pre-reg.\\ E23/E24"),
-        (r"$\rho_{\mathrm{part}}$", r"\texttt{partial\_reg\_ratio\_ceil}", f"{cc['partial_reg_ratio_ceil']:.2f}", "Partial registration ceiling paired with $\\mathrm{sh}_{\\max}$", "Pre-reg.\\ E23/E24"),
-        (r"$\mathrm{sh}_{\max}^{\star}$", r"\texttt{min\_largest\_model\_share\_when\_partial}", f"{cc['min_largest_model_share_when_partial']:.2f}", "Largest sub-model image-share floor when $\\rho_{\\mathrm{ds}}<0.50$", "Pre-reg.\\ E23/E24"),
+        (r"$\rho_{\mathrm{ds}}^{\star}$", r"\texttt{min\_dataset\_reg\_ratio}", f"{cc['min_dataset_reg_ratio']:.2f}", "Dataset BA registration ratio collapse floor", "Pre-registered"),
+        (r"$s_{\max}^{\star}$", r"\texttt{min\_largest\_model\_sparse\_pts}", f"{cc['min_largest_model_sparse_pts']}", "Largest BA sub-model sparse point floor", "Pre-registered"),
+        (r"$\rho_{\mathrm{part}}$", r"\texttt{partial\_reg\_ratio\_ceil}", f"{cc['partial_reg_ratio_ceil']:.2f}", "Partial registration ceiling paired with $\\mathrm{sh}_{\\max}$", "Pre-registered"),
+        (r"$\mathrm{sh}_{\max}^{\star}$", r"\texttt{min\_largest\_model\_share\_when\_partial}", f"{cc['min_largest_model_share_when_partial']:.2f}", "Largest sub-model image-share floor when $\\rho_{\\mathrm{ds}}<0.50$", "Pre-registered"),
     ]
     lines = [
         r"\begin{tabular}{llrlc}",
@@ -888,18 +827,18 @@ def table_macro_main(e09: dict) -> None:
         rf" & V2 Clean BA (pruned) & {m21['V2_clean_ba']:.2f} & +0.00 & V2 & -- & -- \\",
         rf" & V5 Router (trails SIFT \& V1) & {m21['V5_router']:.2f} & {m21['V5_router']-m21['V0_colmap_sift']:+.2f} & V0 & -- & -- \\",
         rf" & V3 $\to$ V4 Partition + DA3 & {m21['V3_naive_da3']:.2f} $\to$ {m21['V4_partition_da3']:.2f} & {m21['V4_partition_da3']-m21['V3_naive_da3']:+.2f} & V3 & 3/0/0 & 0.25 \\",
-        rf" & V5 + Fold Guard + Collapse (E23, \textit{{rej.}}) & {m23_e['V5_fold_guarded_collapse_router']:.2f} & {st23_ef['delta_mean']:+.2f} & V2 & {st23_ef['n_improved']}/{st23_ef['n_hurt']}/{st23_ef['n_tied']} & {st23_ef['exact_sign_test_p_two_sided']:.2f} \\",
+        rf" & V5 + Fold Guard + Collapse (\textit{{rej.}}) & {m23_e['V5_fold_guarded_collapse_router']:.2f} & {st23_ef['delta_mean']:+.2f} & V2 & {st23_ef['n_improved']}/{st23_ef['n_hurt']}/{st23_ef['n_tied']} & {st23_ef['exact_sign_test_p_two_sided']:.2f} \\",
         r"\midrule",
-        # --- Pre-Registered External E24 ---
-        rf"\multirow{{7}}{{*}}{{External E24 (5 / 464)}} & V0 COLMAP SIFT & {m24['V0_colmap_sift']:.2f} & {m24['V0_colmap_sift']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
+        # --- Pre-Registered External Validation ---
+        rf"\multirow{{7}}{{*}}{{External Val.\ (5 / 464)}} & V0 COLMAP SIFT & {m24['V0_colmap_sift']:.2f} & {m24['V0_colmap_sift']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
         rf" & V1 Unpruned ALIKED+LG BA & {m24['V1_unpruned_ba']:.2f} & +0.00 & V1 & -- & -- \\",
         rf" & V2 Clean BA / Fold-Guarded / Coll.\ (\textit{{rej.}}) & {m24['V5_fold_guarded_collapse']:.2f} & {st24_v1['delta_mean']:+.2f} & V1 & {st24_v1['n_improved']}/{st24_v1['n_hurt']}/{st24_v1['n_tied']} & {st24_v1['exact_sign_test_p_two_sided']:.3f} \\",
         rf" & V5 Per-Cluster Router & {m24['V5_router']:.2f} & {m24['V5_router']-m24['V2_clean_ba']:+.2f} & V2 & 0/1/4 & 1.00 \\",
-        rf" & GLOMAP 1.2.0 (clean / part.\ E24$^\ddagger$ / E28 fix) & {m24['GLOMAP_clean']:.2f} / {m24['GLOMAP_partitioned']:.2f} / 76.28 & +48.06 & GL & 5/0/0 & 0.0625 \\",
+        rf" & GLOMAP 1.2.0 (clean / raw$^\ddagger$ / fixed) & {m24['GLOMAP_clean']:.2f} / {m24['GLOMAP_partitioned']:.2f} / 76.28 & +48.06 & GL & 5/0/0 & 0.0625 \\",
         rf" & V4 Partition + DA3 & {m24['V4_partition_da3']:.2f} & {m24['V4_partition_da3']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
         rf" & \textbf{{$\pi^3$ unpart.\ $\to$ partitioned}} & {m24['Pi3_unpartitioned']:.2f}$^*$ $\to$ \textbf{{{m24['Pi3_partitioned']:.2f}}} & \textbf{{{st24_pi['delta_mean']:+.2f}}} & $\pi^3$ & {st24_pi['n_improved']}/{st24_pi['n_hurt']}/{st24_pi['n_tied']} & {st24_pi['exact_sign_test_p_two_sided']:.4f} \\",
         r"\midrule",
-        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 FG+Coll vs.\ SIFT: {st24_sift['delta_mean']:+.2f} (5/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$\,$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$E24 GLOMAP part.\ (9.86) crashed on COLMAP~3.12 rig IDs; E28 contiguous fix reaches 76.28.}} \\",
+        rf"\multicolumn{{7}}{{l}}{{\scriptsize External FG+Coll vs.\ SIFT: {st24_sift['delta_mean']:+.2f} (5/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$\,$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$Raw partitioned GLOMAP (9.86) crashed on COLMAP~3.12 rig IDs; contiguous DB fix reaches 76.28.}} \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
@@ -921,9 +860,9 @@ def table_fold_summary() -> None:
         r"\toprule",
         r"Split & Sets & GT & Det. & FP & Coll.\ FP & $\Delta$ V2 \\",
         r"\midrule",
-        rf"IMC25 (calib.) & 13 & 2 & 2 & 0/11 & 0/12 & {d_imc:+.2f} \\",
-        rf"ETH3D E21 (0-shot) & 3 & 1 & 1 & 0/2 & 0/3 & {d_eth:+.2f} \\",
-        r"Ext.\ E24 (pre-reg.) & 5 & 0 & 0 & 0/5 & 0/5 & +0.00 \\",
+        rf"IMC25 (in-sample) & 13 & 2 & 2 & 0/11 & 0/12 & {d_imc:+.2f} \\",
+        rf"ETH3D OOD (0-shot) & 3 & 1 & 1 & 0/2 & 0/3 & {d_eth:+.2f} \\",
+        r"External val.\ (pre-reg.) & 5 & 0 & 0 & 0/5 & 0/5 & +0.00 \\",
         r"\midrule",
         r"\textbf{Total (4 datasets)} & \textbf{21} & \textbf{3} & \textbf{3} & \textbf{0/18} & \textbf{0/20} & \textbf{3/3, 0 FP} \\",
         r"\bottomrule",
@@ -1094,6 +1033,45 @@ def table_e28_router_v2() -> None:
     lines.extend([r"\bottomrule", r"\end{tabular}"])
     (TAB / "table_e28_router_v2.tex").write_text("\n".join(lines), encoding="utf-8")
     print("saved table_e28_router_v2.tex")
+
+
+def table_detector_runtime() -> None:
+    """Detector runtime, loop count, and peak memory scaling table at N=50/100/200 + real IMC25 refs."""
+    prof = _load_json_opt("benchmarks/routing_study/fold_runtime_profile.json")
+    if not prof:
+        return
+    syn = prof["synthetic_scaling"]
+    real = prof.get("real_imc25_reference", {})
+    lines = [
+        r"\begin{tabular}{lrrrrr}",
+        r"\toprule",
+        r"Sub-Model Setting & Views ($N$) & Edges & Loops ($L\!\leq\!4$) & Time (s) & Peak Mem (MB) \\",
+        r"\midrule",
+    ]
+    for key in ("N=50", "N=100", "N=200"):
+        r = syn[key]
+        lines.append(
+            f"Controlled ($\\bar{{d}}=18$) & {r['n_images']} & {r['n_edges_checked']:,} & "
+            f"{r['n_loops_total']:,} & {r['median_seconds']:.2f} & {r['peak_py_mem_mb']:.2f} \\\\"
+        )
+    if real:
+        lines.append(r"\midrule")
+        real_labels = {
+            "imc2023_theather_imc2024_church": r"IMC25 \texttt{church} (m0)",
+            "imc2024_dioscuri_baalshamin": r"IMC25 \texttt{baalshamin} (m0)",
+            "pt_stpeters_stpauls": r"IMC25 \texttt{stpeters+} (m0)",
+        }
+        for ds, lbl in real_labels.items():
+            if ds not in real:
+                continue
+            r = real[ds]
+            lines.append(
+                f"{lbl} & {r['n_images']} & {r['n_edges_checked']:,} & "
+                f"{r['n_loops_total']:,} & {r['median_seconds']:.2f} & {r['peak_py_mem_mb']:.2f} \\\\"
+            )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_detector_runtime.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_detector_runtime.tex")
 
 
 def write_macros(e09: dict) -> None:
@@ -1445,6 +1423,7 @@ def main() -> None:
     table_e24_per_collection()
     table_e27_submodel_selection()
     table_e28_router_v2()
+    table_detector_runtime()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

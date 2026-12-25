@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "method": "detect_fold_for_model (single-threaded CPU, tracemalloc peak Python heap)",
+  "repeats": 2,
+  "synthetic_scaling": {
+    "N=50": {
+      "n_images": 50,
+      "n_edges_checked": 450,
+      "n_loops_total": 4300,
+      "max_loop_residual_deg": 3.71,
+      "fold_detected": false,
+      "median_seconds": 3.073,
+      "min_seconds": 3.067,
+      "max_seconds": 3.08,
+      "peak_py_mem_mb": 2.4
+    },
+    "N=100": {
+      "n_images": 100,
+      "n_edges_checked": 900,
+      "n_loops_total": 6100,
+      "max_loop_residual_deg": 7.55,
+      "fold_detected": false,
+      "median_seconds": 11.01,
+      "min_seconds": 10.827,
+      "max_seconds": 11.194,
+      "peak_py_mem_mb": 2.83
+    },
+    "N=200": {
+      "n_images": 200,
+      "n_edges_checked": 1800,
+      "n_loops_total": 9700,
+      "max_loop_residual_deg": 180.0,
+      "fold_detected": true,
+      "median_seconds": 43.656,
+      "min_seconds": 40.903,
+      "max_seconds": 46.409,
+      "peak_py_mem_mb": 7.17
+    }
+  },
+  "real_imc25_reference": {
+    "imc2023_theather_imc2024_church": {
+      "n_images": 47,
+      "n_edges_checked": 585,
+      "n_loops_total": 6327,
+      "max_loop_residual_deg": 179.91,
+      "fold_detected": true,
+      "median_seconds": 4.562,
+      "min_seconds": 4.562,
+      "max_seconds": 4.562,
+      "peak_py_mem_mb": 3.77
+    },
+    "imc2024_dioscuri_baalshamin": {
+      "n_images": 49,
+      "n_edges_checked": 533,
+      "n_loops_total": 5838,
+      "max_loop_residual_deg": 179.97,
+      "fold_detected": false,
+      "median_seconds": 3.477,
+      "min_seconds": 3.477,
+      "max_seconds": 3.477,
+      "peak_py_mem_mb": 4.35
+    },
+    "pt_stpeters_stpauls": {
+      "n_images": 100,
+      "n_edges_checked": 1750,
+      "n_loops_total": 15847,
+      "max_loop_residual_deg": 66.99,
+      "fold_detected": false,
+      "median_seconds": 38.729,
+      "min_seconds": 38.729,
+      "max_seconds": 38.729,
+      "peak_py_mem_mb": 25.16
+    }
+  }
+}
