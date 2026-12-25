@@ -338,22 +338,124 @@ class Pi3Backend(FeedForwardBackend):
 
 
 class VGGTBackend(FeedForwardBackend):
-    """Optional VGGT (CVPR 2025) feed-forward backend — cleanly skips when absent."""
+    """VGGT-1B (CVPR 2025) feed-forward backend with Sim(3) window chunking.
+
+    Cleanly returns ``status='skipped'`` with an explicit reason when ``torch``,
+    ``vggt`` source/package, or local/configured weights are unavailable.
+    """
 
     name = "VGGT"
 
+    def __init__(
+        self,
+        *,
+        vggt_src_path: Path | None = None,
+        vggt_ckpt_path: Path | None = None,
+        model_id: str = "facebook/VGGT-1B",
+        allow_hf_download: bool = False,
+        max_window_views: int = 48,
+        window_overlap: int = 6,
+    ) -> None:
+        s = get_settings()
+        self.vggt_src_path = vggt_src_path or s.vggt_src_path
+        self.vggt_ckpt_path = vggt_ckpt_path or s.vggt_ckpt_path
+        self.model_id = model_id
+        self.allow_hf_download = bool(allow_hf_download)
+        self.max_window_views = int(max_window_views)
+        self.window_overlap = int(window_overlap)
+        self._model: Any = None
+        self._device: str | None = None
+
     def is_available(self) -> bool:
-        return (
-            importlib.util.find_spec("torch") is not None
-            and importlib.util.find_spec("vggt") is not None
+        if importlib.util.find_spec("torch") is None:
+            return False
+        has_src = importlib.util.find_spec("vggt") is not None or bool(
+            self.vggt_src_path and Path(self.vggt_src_path).is_dir()
         )
+        if not has_src:
+            return False
+        has_ckpt = bool(self.vggt_ckpt_path and Path(self.vggt_ckpt_path).is_file())
+        return has_ckpt or self.allow_hf_download
 
     def unavailable_reason(self) -> str | None:
         if importlib.util.find_spec("torch") is None:
             return "torch not installed"
-        if importlib.util.find_spec("vggt") is None:
-            return "vggt package not installed in current environment"
+        has_src = importlib.util.find_spec("vggt") is not None or bool(
+            self.vggt_src_path and Path(self.vggt_src_path).is_dir()
+        )
+        if not has_src:
+            return "vggt package not installed and SPATIAL_IMC_VGGT_SRC_PATH not configured"
+        if not (self.vggt_ckpt_path and Path(self.vggt_ckpt_path).is_file()) and not self.allow_hf_download:
+            return "SPATIAL_IMC_VGGT_CKPT_PATH weight file missing (set allow_hf_download=True to fetch facebook/VGGT-1B)"
         return None
+
+    def _ensure_model(self, device: str) -> Any:
+        if self._model is not None and self._device == device:
+            return self._model
+        import sys
+
+        import torch
+
+        if self.vggt_src_path and str(self.vggt_src_path) not in sys.path:
+            sys.path.insert(0, str(self.vggt_src_path))
+        from vggt.models.vggt import VGGT
+
+        if self.vggt_ckpt_path and Path(self.vggt_ckpt_path).is_file():
+            model = VGGT().eval()
+            state = torch.load(str(self.vggt_ckpt_path), map_location="cpu")
+            model.load_state_dict(state)
+        else:
+            model = VGGT.from_pretrained(self.model_id).eval()
+        self._model = model.to(device)
+        self._device = device
+        return self._model
+
+    def unload(self) -> None:
+        if self._model is not None:
+            self._model = None
+            self._device = None
+            try:
+                import gc
+                import torch
+
+                torch.cuda.empty_cache()
+                gc.collect()
+            except Exception:
+                pass
+
+    def _run_window(self, model: Any, paths: list[Path], device: str) -> PoseMap:
+        import torch
+        from vggt.utils.load_fn import load_and_preprocess_images
+        from vggt.utils.pose_enc import pose_encoding_to_extri_intri
+
+        if not paths:
+            return {}
+        images = load_and_preprocess_images([str(p) for p in paths]).to(device)
+        dtype = (
+            torch.bfloat16
+            if (device.startswith("cuda") and torch.cuda.is_bf16_supported())
+            else torch.float16
+        )
+        with torch.no_grad():
+            if device.startswith("cuda"):
+                with torch.amp.autocast("cuda", dtype=dtype):
+                    agg, _ = model.aggregator(images[None])
+                pose_enc = model.camera_head(agg)[-1]
+            else:
+                agg, _ = model.aggregator(images[None])
+                pose_enc = model.camera_head(agg)[-1]
+        extrinsics, _ = pose_encoding_to_extri_intri(pose_enc, images.shape[-2:], build_intrinsics=False)
+        ext_np = extrinsics[0].detach().float().cpu().numpy()  # (N, 3, 4) w2c OpenCV
+        poses: PoseMap = {}
+        for p, mat in zip(paths, ext_np):
+            poses[p.name] = (
+                np.asarray(mat[:3, :3], dtype=np.float64),
+                np.asarray(mat[:3, 3], dtype=np.float64),
+            )
+        del images, agg, pose_enc, extrinsics
+        if device.startswith("cuda") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        return poses
 
     def reconstruct_cluster(
         self,
@@ -361,13 +463,77 @@ class VGGTBackend(FeedForwardBackend):
         work_dir: Path,
         *,
         device: str = "cuda",
+        max_window_views: int | None = None,
+        window_overlap: int | None = None,
     ) -> FeedForwardClusterResult:
-        del image_paths, work_dir, device
-        return FeedForwardClusterResult(
-            backend=self.name,
-            status="skipped",
-            error=self.unavailable_reason() or "vggt backend not configured",
-        )
+        del work_dir
+        if not self.is_available():
+            return FeedForwardClusterResult(
+                backend=self.name, status="skipped", error=self.unavailable_reason()
+            )
+        import torch
+
+        from spatial_imc.diagnostics.fold import align_poses_to_reference_sim3, apply_sim3_to_w2c_poses
+
+        win_views = int(max_window_views) if max_window_views is not None else self.max_window_views
+        win_ov = int(window_overlap) if window_overlap is not None else self.window_overlap
+        t0 = time.perf_counter()
+        if device.startswith("cuda") and torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+        try:
+            model = self._ensure_model(device)
+            n = len(image_paths)
+            if n <= win_views:
+                poses = self._run_window(model, image_paths, device)
+                n_win = 1
+            else:
+                step = max(1, win_views - win_ov)
+                merged: PoseMap = {}
+                n_win = 0
+                for start in range(0, n, step):
+                    end = min(n, start + win_views)
+                    win_paths = image_paths[start:end]
+                    if len(win_paths) < 2:
+                        break
+                    w_poses = self._run_window(model, win_paths, device)
+                    n_win += 1
+                    if not merged:
+                        merged.update(w_poses)
+                    else:
+                        sim3 = align_poses_to_reference_sim3(w_poses, merged)
+                        if sim3 and sim3.get("ok"):
+                            aligned = apply_sim3_to_w2c_poses(
+                                w_poses, float(sim3["scale"]), sim3["rotation"], sim3["translation"]
+                            )
+                            for k, v in aligned.items():
+                                merged.setdefault(k, v)
+                        else:
+                            for k, v in w_poses.items():
+                                merged.setdefault(k, v)
+                    if end >= n:
+                        break
+                poses = merged
+            peak_gb = (
+                float(torch.cuda.max_memory_allocated()) / (1024.0**3)
+                if (device.startswith("cuda") and torch.cuda.is_available())
+                else 0.0
+            )
+            return FeedForwardClusterResult(
+                backend=self.name,
+                poses_w2c=poses,
+                elapsed_seconds=round(time.perf_counter() - t0, 3),
+                peak_vram_gb=round(peak_gb, 3),
+                status="ok",
+                n_windows=n_win,
+            )
+        except Exception as exc:
+            status = "oom" if "out of memory" in str(exc).lower() else "error"
+            return FeedForwardClusterResult(
+                backend=self.name,
+                elapsed_seconds=round(time.perf_counter() - t0, 3),
+                status=status,
+                error=f"{type(exc).__name__}: {str(exc)[:180]}",
+            )
 
 
 def list_feedforward_backends(**kwargs: Any) -> dict[str, FeedForwardBackend]:
@@ -385,7 +551,11 @@ def list_feedforward_backends(**kwargs: Any) -> dict[str, FeedForwardBackend]:
             max_window_views=int(kwargs.get("pi3_max_window_views", 64)),
             window_overlap=int(kwargs.get("pi3_window_overlap", 8)),
         ),
-        "VGGT": VGGTBackend(),
+        "VGGT": VGGTBackend(
+            vggt_src_path=kwargs.get("vggt_src_path"),
+            vggt_ckpt_path=kwargs.get("vggt_ckpt_path"),
+            allow_hf_download=bool(kwargs.get("vggt_allow_hf_download", False)),
+        ),
     }
 
 

@@ -899,7 +899,7 @@ def table_macro_main(e09: dict) -> None:
         rf" & V4 Partition + DA3 & {m24['V4_partition_da3']:.2f} & {m24['V4_partition_da3']-m24['V1_unpruned_ba']:+.2f} & V1 & -- & -- \\",
         rf" & \textbf{{$\pi^3$ unpart.\ $\to$ partitioned}} & {m24['Pi3_unpartitioned']:.2f}$^*$ $\to$ \textbf{{{m24['Pi3_partitioned']:.2f}}} & \textbf{{{st24_pi['delta_mean']:+.2f}}} & $\pi^3$ & {st24_pi['n_improved']}/{st24_pi['n_hurt']}/{st24_pi['n_tied']} & {st24_pi['exact_sign_test_p_two_sided']:.4f} \\",
         r"\midrule",
-        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 FG+Coll vs.\ SIFT: {st24_sift['delta_mean']:+.2f} (5/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$E24 GLOMAP part.\ (9.86) crashed on COLMAP~3.12 rig IDs; E28 contiguous fix reaches 76.28.}} \\",
+        rf"\multicolumn{{7}}{{l}}{{\scriptsize E24 FG+Coll vs.\ SIFT: {st24_sift['delta_mean']:+.2f} (5/0, $p={st24_sift['exact_sign_test_p_two_sided']:.4f}$). $^*$\,$\pi^3$ unpart.\ OOM 1/5 (0.00). $^\ddagger$E24 GLOMAP part.\ (9.86) crashed on COLMAP~3.12 rig IDs; E28 contiguous fix reaches 76.28.}} \\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
@@ -1007,11 +1007,15 @@ def table_e24_per_collection() -> None:
         def _c(val: float, _best: float = best) -> str:
             t = f"{val:.1f}"
             return rf"\textbf{{{t}}}" if abs(val - _best) < 1e-6 else t
-        pi_u = "OOM$^*$" if v["Pi3_unpartitioned"].get("error") else f"{vals['Pi3_unpartitioned']:.1f}"
+        pi_arrow = (
+            r"OOM$^*{\to}$"
+            if v["Pi3_unpartitioned"].get("error")
+            else f"{vals['Pi3_unpartitioned']:.1f}$\\to$"
+        )
         lines.append(
             f"{lbl} & {n_img} & {_c(vals['V0_colmap_sift'])} & {_c(vals['V1_unpruned_ba'])} & {_c(vals['V2_clean_ba'])} & "
             f"{_c(vals['V5_router'])} & {vals['GLOMAP_clean']:.1f}/{vals['GLOMAP_partitioned']:.1f} & "
-            f"{_c(vals['V4_partition_da3'])} & {pi_u}$\\to${_c(vals['Pi3_partitioned'])} \\\\"
+            f"{_c(vals['V4_partition_da3'])} & {pi_arrow}{_c(vals['Pi3_partitioned'])} \\\\"
         )
     m = e24["macro_imc25"]
     lines += [
