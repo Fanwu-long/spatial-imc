@@ -1,0 +1,94 @@
+{
+  "id": "E29_hardware_gt_external_and_vggt_completion",
+  "date": "2026-12-25",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "On strictly non-COLMAP pure hardware-GT multi-scene collections (Vicon/MotionAnalysis optical MoCap + KinectFusion depth-tracked GT; zero scene overlap with IMC25/E21/E24; singleton multi-source OOD distractors), match-graph partitioning using GT-free OOD-safe pruning unlocks all four modern 3D reconstruction paradigms (DA3, Pi3, VGGT-1B, GLOMAP 1.2.0) by >+15.0 IMC25 points over unpartitioned execution, eliminates the IMC25 5-D pruner's OOD over-pruning drop relative to V2 Clean BA, and confirms VGGT-1B partitioning gains across ETH3D (3) + E24 (5) + E29 (4) = 12 non-IMC25 collections.",
+  "single_change": "Introduce 4 mutually disjoint pure hardware-GT multi-scene collections (12 distinct physical scenes, 384 images, 0% COLMAP pseudo-GT) with physical metric indoor thresholds (0.025..0.25m + 0.05..0.50m sensitivity check) and complete VGGT-1B evaluation across all 12 external collections (ETH3D 3 + E24 5 + E29 4).",
+  "frozen_parameters": {
+    "collections": {
+      "e29_hwgt_tum_vicon_3lab": {
+        "scenes": ["tum_fr1_desk", "tum_fr2_pioneer_360", "tum_fr3_cabinet"],
+        "gt_sensors": ["Vicon MoCap", "MotionAnalysis MoCap"],
+        "views_per_scene": 28,
+        "singleton_ood_distractors": 12
+      },
+      "e29_hwgt_7scenes_stairs_chess_fire": {
+        "scenes": ["7s_stairs", "7s_chess", "7s_fire"],
+        "gt_sensors": ["KinectFusion hardware RGB-D tracking"],
+        "views_per_scene": 28,
+        "singleton_ood_distractors": 12
+      },
+      "e29_hwgt_cross_sensor_a": {
+        "scenes": ["tum_fr3_long_office", "7s_heads", "tum_fr2_desk"],
+        "gt_sensors": ["MotionAnalysis MoCap", "KinectFusion", "MotionAnalysis MoCap"],
+        "views_per_scene": 28,
+        "singleton_ood_distractors": 12
+      },
+      "e29_hwgt_cross_sensor_b": {
+        "scenes": ["tum_fr1_room", "7s_pumpkin", "tum_fr3_teddy"],
+        "gt_sensors": ["Vicon MoCap", "KinectFusion", "MotionAnalysis MoCap"],
+        "views_per_scene": 28,
+        "singleton_ood_distractors": 12
+      }
+    },
+    "keyframe_selection": {
+      "views_per_scene": 28,
+      "tum_max_timestamp_diff_s": 0.02,
+      "sharpness_candidates_per_bucket": 6,
+      "max_image_side_px": 640,
+      "shuffle_seed": 2026
+    },
+    "thresholds": {
+      "primary_physical_metric_m": [0.025, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25],
+      "sensitivity_physical_metric_m": [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5]
+    },
+    "backends": {
+      "COLMAP_SIFT": {"num_threads": 1},
+      "ALIKED_LG_BA": {"min_score": 0.25, "num_threads": 1},
+      "V2_monotone_pruner": {"edge_threshold": 0.45},
+      "OOD_safe_pruner": {
+        "base_threshold": 0.45,
+        "relaxed_threshold": 0.25,
+        "z_relax": 1.0,
+        "z_skip": 1.5,
+        "min_node_degree": 3,
+        "min_rescue_prob": 0.2
+      },
+      "GLOMAP": {"version": "1.2.0", "contiguous_db_reindex": true},
+      "DA3": {"model_id": "depth-anything/DA3-BASE", "process_res": 504},
+      "Pi3": {"pixel_limit": 255000, "max_window_views": 64, "window_overlap": 8},
+      "VGGT": {"model_id": "facebook/VGGT-1B", "max_window_views": 32, "window_overlap": 6}
+    },
+    "partition": {
+      "edge_threshold": 0.45,
+      "min_cluster_size": 3,
+      "max_cluster_size": 64
+    },
+    "fold_detector": {
+      "use_frozen_13_constants": true,
+      "gt_free_at_inference": true
+    }
+  },
+  "invariants": [
+    "Pre-registered in standalone git commit and published as GitHub pre-release e29-prereg BEFORE downloading 7-Scenes/TUM E29 archives or running evaluation",
+    "All 12 scenes across the 4 E29 collections are 100% mutually disjoint and have 0% overlap with IMC25, E21 (ETH3D), or E24",
+    "Zero COLMAP pseudo-GT used anywhere in E29; all poses derive strictly from optical motion-capture (TUM) or RGB-D KinectFusion tracking (7-Scenes)",
+    "All 12 OOD distractors per collection are singletons sampled from 12 distinct external scenes so distractors cannot form self-matching clusters",
+    "Coordinate-frame parity verified per collection via GT-vs-GT == 100.00 and BA-vs-Hardware-GT rotation error audit (< 3 deg on textured scenes)",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST be recorded truthfully as rejected"
+  ],
+  "split": "4 mutually disjoint pure hardware-GT multi-scene collections (12 scenes, 384 images) + VGGT-1B completion on ETH3D (3 sets, 294 imgs) & E24 (5 sets, 464 imgs) = 12 external collections (1,142 images)",
+  "acceptance_gate": [
+    {"metric": "hwgt_pi3_part_minus_unpart_macro", "op": ">", "value": 15.0},
+    {"metric": "hwgt_vggt_part_minus_unpart_macro", "op": ">", "value": 15.0},
+    {"metric": "hwgt_ood_safe_ba_minus_v2_clean_ba", "op": ">", "value": 0.0},
+    {"metric": "external12_vggt_part_minus_unpart_macro", "op": ">", "value": 25.0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E29.json",
+    "spatial_imc/foundation/backends.py",
+    "spatial_imc/graph_ml/edge_pruner.py"
+  ]
+}
