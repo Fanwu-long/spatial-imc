@@ -96,6 +96,24 @@ Frozen in immutable commit `73592b5` ([`../experiments/E24.json`](../experiments
 - <sup>*</sup>`Pi3_unpartitioned` hit 12 GB CUDA OOM on `e24_deepblending_mip360_indoor` (scored `0.00`; 4 non-OOM sets `33.02 → 89.53`).
 - **Pre-registered verdict (`rejected`, 6/7 passed)**: `V5 Fold-Guarded + Collapse` (`76.33`, `0/5` fold FP, `0/5` collapse FP) exceeds `V0 SIFT` (`+16.56`, `5/0`, `p=0.0625`) and `GLOMAP`, and partitioning lifts $\pi^3$ by `+54.75` (`5/0`, `p=0.0625`), but trails `V1 Unpruned BA` (`79.06`, `-2.72`, `0/4/1`, `p=0.125`).
 
+### C. Pre-Registered Partition-First Backends, Router v2 & OOD-Safe Pruner (`E28` · All 21 Collections · 2,703 Photos · `rejected`)
+
+Pre-registered in immutable commit `78343d3` and GitHub Pre-Release [`e28-prereg`](https://github.com/Fanwu-long/spatial-imc/releases/tag/e28-prereg) (`experiments/E28.json`, paired ledger `experiments/E28c_router_v2_results.json`) BEFORE running any evaluation. Unified `FeedForwardBackend` runs `DA3` (`DA3-BASE`), `Pi3` (Sim(3) sliding-window chunking `max_window_views=64, overlap=8`), and optional `VGGT` (cleanly skipped: `"vggt package not installed in current environment"`). Router v2 uses strictly GT-free per-cluster signals (`ba_reg_ratio`, `ba_median_reproj_px`, pairwise cross-backend rotation disagreement, `ba_fold_detected`, `cluster_size`) with thresholds selected strictly via 13-fold LODO on IMC25 (`13/13` folds unanimously pick policy `#36`: BA-primary `ba_min_reg_ratio=0.40`, `ba_max_reproj_px=1.20`) and evaluated zero-shot on ETH3D (3) and E24 (5):
+
+| Benchmark Suite | `V1` Unpr. BA | `V2` Clean BA | `OOD-Safe` BA | `Pi3` Unpart. | `Pi3` Part. | `Pi3+BA` Ref. | `DA3` Part. | `Router v2` | `Δ Pi3` (Scene-Clustered 95% CI) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **IMC25 Train** (13 sets, 13-fold LODO) | `57.94` | `59.41` | `59.42` | `7.02` | `32.50` | `22.29` | `25.25` | **`59.98`** | `+25.47 [+16.96, +34.68]` |
+| **ETH3D OOD** (3 sets, zero-shot) | **`74.96`** | `70.18` | `70.18` | `0.00*` | `61.02` | `54.08` | `56.40` | `68.03` | `+61.02 [+54.53, +72.07]` |
+| **External E24** (5 sets, zero-shot) | `79.06` | `76.33` | `77.86` | `26.41` | **`89.42`** | `63.92` | `78.37` | `76.33` | `+63.01 [+60.02, +65.47]` |
+| **All 21 Collections (2,703 imgs)** | **`65.40`** | `64.98` | `65.34` | `10.64` | `50.13` | `36.74` | `42.35` | `65.02` | **`+39.49 [+30.05, +49.41]`** |
+
+- **Pre-registered verdict (`rejected`, 3/4 gates passed)**:
+  1. `pi3_part_minus_unpart_all21_macro > 15.0` → **`+39.49` (`[+30.05, +49.41]`) — PASS**. On E24, clean-DB partitioned `Pi3` reaches **`89.42`** (surpassing E24's single-pass `81.16`, `V1 79.06`, and `V2 76.33`).
+  2. `router_v2_e24_macro >= 79.06` → **`76.33` (`-2.72` vs V1; `-13.09 [-25.13, -2.33]` vs `Pi3_partitioned 89.42`) — FAIL**. Because BA beats `Pi3_partitioned` by `+26.91` on crowdsourced IMC25, IMC25-LODO freezes a BA-primary policy that never invokes `Pi3` on clean E24 clusters — demonstrating a genuine domain-regime split between phototourism (BA-dominant) and structured/object-centric captures (`Pi3`-dominant).
+  3. `router_v2_imc25_lodo_macro >= 59.41` → **`59.98` (`+0.57 [-1.60, +2.89]` vs V2, `+2.28` vs Router v1 LODO `57.70`) — PASS**.
+  4. `ood_safe_pruner_e24_macro > 76.33` → **`77.86` (`+1.53 [0.00, +4.58]` vs V2; `botanical_foliage 82.25 → 89.88`; All-21 `65.34` vs V1 `65.40`) — PASS**.
+- **Naive `Pi3+BA-refine` negative finding**: Triangulating and refining from Pi3 poses with uncalibrated DB EXIF intrinsics degrades `Pi3_partitioned` across every suite (`50.13 → 36.74` All-21; `89.42 → 63.92` E24).
+
 ---
 
 ## 5. Additional Studies (`E11`, `E14`, `E15`, `E16`, `E18`, `E20`, Determinism)

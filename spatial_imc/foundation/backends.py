@@ -112,7 +112,7 @@ class DA3Backend(FeedForwardBackend):
             sampling_method="random",
             normal_mode="view_ray",
             rescale_intrinsics_to_source=True,
-            da3_src_path=self.da3_src_path,
+            da3_src_path=str(self.da3_src_path) if self.da3_src_path else None,
             export_3dgs=False,
         )
         try:
@@ -222,16 +222,22 @@ class Pi3Backend(FeedForwardBackend):
             return {}
         w0, h0 = Image.open(paths[0]).size
         scale = math.sqrt(float(self.pixel_limit) / float(max(1, w0 * h0)))
-        tw = max(14, int(round(w0 * scale / 14.0)) * 14)
-        th = max(14, int(round(h0 * scale / 14.0)) * 14)
+        wt, ht = w0 * scale, h0 * scale
+        k, m = round(wt / 14.0), round(ht / 14.0)
+        while (k * 14) * (m * 14) > self.pixel_limit and (k > 1 or m > 1):
+            if k / max(1, m) > wt / max(1e-6, ht):
+                k -= 1
+            else:
+                m -= 1
+        tw, th = max(1, k) * 14, max(1, m) * 14
         to_t = transforms.ToTensor()
         tensors = []
         for p in paths:
             with Image.open(p) as im:
-                rgb = im.convert("RGB").resize((tw, th), Image.Resampling.BICUBIC)
+                rgb = im.convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
                 tensors.append(to_t(rgb))
         imgs = torch.stack(tensors, dim=0).unsqueeze(0).to(device)
-        dtype = torch.bfloat16 if (device.startswith("cuda") and torch.cuda.is_bf16_supported()) else torch.float16
+        dtype = torch.float16
         with torch.no_grad():
             if device.startswith("cuda"):
                 with torch.amp.autocast("cuda", dtype=dtype):
@@ -246,6 +252,9 @@ class Pi3Backend(FeedForwardBackend):
             r_w2c = r_c2w.T
             t_w2c = -(r_w2c @ t_c2w)
             poses[p.name] = (r_w2c, t_w2c)
+        del imgs, out
+        if device.startswith("cuda") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
         return poses
 
     def reconstruct_cluster(
@@ -254,6 +263,8 @@ class Pi3Backend(FeedForwardBackend):
         work_dir: Path,
         *,
         device: str = "cuda",
+        max_window_views: int | None = None,
+        window_overlap: int | None = None,
     ) -> FeedForwardClusterResult:
         del work_dir
         if not self.is_available():
@@ -264,21 +275,23 @@ class Pi3Backend(FeedForwardBackend):
 
         from spatial_imc.diagnostics.fold import align_poses_to_reference_sim3, apply_sim3_to_w2c_poses
 
+        win_views = int(max_window_views) if max_window_views is not None else self.max_window_views
+        win_ov = int(window_overlap) if window_overlap is not None else self.window_overlap
         t0 = time.perf_counter()
         if device.startswith("cuda") and torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
         try:
             model = self._ensure_model(device)
             n = len(image_paths)
-            if n <= self.max_window_views:
+            if n <= win_views:
                 poses = self._run_window(model, image_paths, device)
                 n_win = 1
             else:
-                step = max(1, self.max_window_views - self.window_overlap)
+                step = max(1, win_views - win_ov)
                 merged: PoseMap = {}
                 n_win = 0
                 for start in range(0, n, step):
-                    end = min(n, start + self.max_window_views)
+                    end = min(n, start + win_views)
                     win_paths = image_paths[start:end]
                     if len(win_paths) < 2:
                         break
@@ -288,8 +301,10 @@ class Pi3Backend(FeedForwardBackend):
                         merged.update(w_poses)
                     else:
                         sim3 = align_poses_to_reference_sim3(w_poses, merged)
-                        if sim3 is not None:
-                            s_val, r_mat, t_vec = sim3["s"], sim3["R"], sim3["t"]
+                        if sim3 and sim3.get("ok"):
+                            s_val = float(sim3["scale"])
+                            r_mat = sim3["rotation"]
+                            t_vec = sim3["translation"]
                             aligned = apply_sim3_to_w2c_poses(w_poses, s_val, r_mat, t_vec)
                             for k, v in aligned.items():
                                 merged.setdefault(k, v)
@@ -420,6 +435,7 @@ def refine_poses_with_ba(
             if name_s not in init_poses_w2c:
                 continue
             cid_i = int(cid)
+            iid_i = int(iid)
             if cid_i not in added_cams:
                 _, model_id, w, h, p_blob, prior = cam_by_id[cid_i]
                 params = np.frombuffer(p_blob, dtype=np.float64)
@@ -432,15 +448,43 @@ def refine_poses_with_ba(
                     has_prior_focal_length=bool(prior),
                 )
                 rec.add_camera(cam)
+                if hasattr(pycolmap, "Rig") and hasattr(rec, "add_rig"):
+                    rig = pycolmap.Rig()
+                    rig.rig_id = cid_i
+                    rig.add_ref_sensor(
+                        pycolmap.sensor_t(type=pycolmap.SensorType.CAMERA, id=cid_i)
+                    )
+                    rec.add_rig(rig)
                 added_cams.add(cid_i)
             r_mat, t_vec = init_poses_w2c[name_s]
-            pose = pycolmap.Rigid3d(pycolmap.Rotation3d(np.asarray(r_mat, dtype=np.float64)), np.asarray(t_vec, dtype=np.float64))
-            im_obj = pycolmap.Image(image_id=int(iid), name=name_s, camera_id=cid_i)
-            if hasattr(im_obj, "cam_from_world"):
-                im_obj.cam_from_world = pose
-            rec.add_image(im_obj)
-            if hasattr(rec, "register_image"):
-                rec.register_image(int(iid))
+            pose = pycolmap.Rigid3d(
+                pycolmap.Rotation3d(np.asarray(r_mat, dtype=np.float64)),
+                np.asarray(t_vec, dtype=np.float64),
+            )
+            im_obj = pycolmap.Image(image_id=iid_i, name=name_s, camera_id=cid_i)
+            if hasattr(pycolmap, "Frame") and hasattr(rec, "add_frame"):
+                frame = pycolmap.Frame()
+                frame.frame_id = iid_i
+                frame.rig_id = cid_i
+                frame.rig_from_world = pose
+                frame.add_data_id(
+                    pycolmap.data_t(
+                        sensor_id=pycolmap.sensor_t(
+                            type=pycolmap.SensorType.CAMERA, id=cid_i
+                        ),
+                        id=iid_i,
+                    )
+                )
+                rec.add_frame(frame)
+                im_obj.frame_id = iid_i
+                rec.add_image(im_obj)
+                rec.register_frame(iid_i)
+            else:
+                if hasattr(im_obj, "cam_from_world"):
+                    im_obj.cam_from_world = pose
+                rec.add_image(im_obj)
+                if hasattr(rec, "register_image"):
+                    rec.register_image(iid_i)
             n_reg += 1
 
         if n_reg < 3:

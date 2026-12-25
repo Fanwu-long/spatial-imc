@@ -39,7 +39,7 @@ Every headline number, table, figure, and comparison video in this repository is
 
 ```bash
 pip install -e ".[web]"
-python scripts/run_ci.py      # 138 test functions; [web,distributed] collects 135, 19 skipped; [all] 138/138 + 33/33 Spec Gate + audit_claims + README link check + ruff
+python scripts/run_ci.py      # 143 test functions; [web,distributed] collects 140, 19 skipped; [all] 143/143 + 35/35 Spec Gate + audit_claims + README link check + ruff
 python scripts/run_smoke.py   # Synthetic end-to-end: crop-aware K inversion, unprojection, PLY, Sim(3), queue
 ```
 
@@ -147,7 +147,7 @@ Fresh virtual environment created with no pre-installed packages (`python -m ven
 | Path / Step | Result | Exact Notes |
 |---|---|---|
 | `pip install -e ".[web]"` (Option 1) | **PASS** (`exit 0`) | Clean install of core (`pydantic-settings>=2.0`, `numpy`, `pillow`, `scikit-learn`) + `web` extras (`fastapi`, `uvicorn`, `httpx`) |
-| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 135 tests` (`skipped=19`; `[all]` `138/138`) + Spec Gate **33/33 PASS** (64-bit SHA-256 prefix & JSON-pointer audit; E23–E28 pre-registered) + `audit_claims.py` OK + README link check OK + `ruff check` 0 warnings |
+| `python scripts/run_ci.py` (Option 1) | **PASS** (`exit 0`) | `Ran 140 tests` (`skipped=19`; `[all]` `143/143`) + Spec Gate **35/35 PASS** (64-bit SHA-256 prefix & JSON-pointer audit; E23–E28 pre-registered incl. GitHub Pre-Release `e28-prereg`) + `audit_claims.py` OK + README link check OK + `ruff check` 0 warnings |
 | `python scripts/run_smoke.py` (Option 1) | **PASS** (`exit 0`) | `{"ok": true, "mixed_aspect_checked": 3, "raw_valid_points": 3072, "binary_ply_vertices": 395, "distributed_job_status": "completed"}` |
 | `spatial-imc serve --host 127.0.0.1 --port 18081` (Option 1) | **PASS** (`HTTP 200`) | `/api/health` returned `{"status":"ok","version":"4.8.0","runs_count":3,...}` |
 | `python -m build --no-isolation` | **PASS** (`exit 0`) | Built `spatial_imc-4.8.0.tar.gz` and `spatial_imc-4.8.0-py3-none-any.whl` shipping strictly core `spatial_imc.*` + `web/static/*` (non-packaged `research/` studies & reporting excluded from wheel) |

@@ -1058,6 +1058,40 @@ def table_e27_submodel_selection() -> None:
     print("saved table_e27_submodel_selection.tex")
 
 
+def table_e28_router_v2() -> None:
+    """Compact 4-suite macro table for pre-registered E28 Partition-First + Router v2 + OOD-Safe Pruner."""
+    e28 = _load_json_opt("benchmarks/routing_study/e28_partition_first_router_v2.json")
+    if not e28:
+        return
+    suites = [
+        ("IMC25 Train (13, LODO)", e28["summary_imc25_13"]),
+        ("ETH3D OOD (3, 0-shot)", e28["summary_eth3d_3"]),
+        ("External E24 (5, 0-shot)", e28["summary_e24_5"]),
+        (r"\textbf{All 21 Sets (2{,}703 imgs)}", e28["summary_all_21"]),
+    ]
+    lines = [
+        r"\begin{tabular}{lrrrrrrrrl}",
+        r"\toprule",
+        r"Benchmark Suite & V1 Unpr. & V2 Clean & OOD-Prune & $\pi^3$ Unp. & $\pi^3$ Part. & $\pi^3$+BA & DA3 Part. & Router v2 & $\Delta\pi^3$ (95\% CI) \\",
+        r"\midrule",
+    ]
+    for label, s in suites:
+        m = s["macros"]
+        ci = s["scene_clustered_bootstrap_95ci"]["Pi3_part_minus_unpart"]
+        ci_s = f"{ci['mean']:+.2f} [{ci['ci95_lo']:+.1f}, {ci['ci95_hi']:+.1f}]"
+        if label.startswith(r"\textbf"):
+            lines.append(r"\midrule")
+        lines.append(
+            f"{label} & {m['V1_unpruned_ba']:.2f} & {m['V2_clean_ba']:.2f} & "
+            f"{m['OOD_safe_pruner_BA']:.2f} & {m['Pi3_unpartitioned']:.2f} & "
+            f"{m['Pi3_partitioned']:.2f} & {m['Pi3_BA_refine_partitioned']:.2f} & "
+            f"{m['DA3_partitioned']:.2f} & {m['Router_v2']:.2f} & {ci_s} \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e28_router_v2.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e28_router_v2.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1288,6 +1322,17 @@ def write_macros(e09: dict) -> None:
         m["EtwZeroHeritageLPIPS"] = f"{hw['lpips_mean']:.3f}"
         m["EtwZeroChurchPSNR"] = f"{ch20['psnr_mean_db']:.2f}"
         m["EtwZeroAzeroStd"] = f"{e20['a0_pose_sampling_summary']['std_psnr_db']:.2f}"
+    e28r = _load_json_opt("benchmarks/routing_study/e28_partition_first_router_v2.json")
+    if e28r:
+        m["EtwEightPiDeltaAll"] = f"{e28r['gate_metrics']['pi3_part_minus_unpart_all21_macro']:+.2f}"
+        m["EtwEightPiPartAll"] = f"{e28r['summary_all_21']['macros']['Pi3_partitioned']:.2f}"
+        m["EtwEightPiUnpAll"] = f"{e28r['summary_all_21']['macros']['Pi3_unpartitioned']:.2f}"
+        m["EtwEightPiPartEtwFour"] = f"{e28r['summary_e24_5']['macros']['Pi3_partitioned']:.2f}"
+        m["EtwEightRouterImc"] = f"{e28r['gate_metrics']['router_v2_imc25_lodo_macro']:.2f}"
+        m["EtwEightRouterEtwFour"] = f"{e28r['gate_metrics']['router_v2_e24_macro']:.2f}"
+        m["EtwEightOodEtwFour"] = f"{e28r['gate_metrics']['ood_safe_pruner_e24_macro']:.2f}"
+        m["EtwEightOodAll"] = f"{e28r['summary_all_21']['macros']['OOD_safe_pruner_BA']:.2f}"
+        m["EtwEightPiRefAll"] = f"{e28r['summary_all_21']['macros']['Pi3_BA_refine_partitioned']:.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
@@ -1395,6 +1440,7 @@ def main() -> None:
     table_e21_ood()
     table_e24_per_collection()
     table_e27_submodel_selection()
+    table_e28_router_v2()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):
         try:

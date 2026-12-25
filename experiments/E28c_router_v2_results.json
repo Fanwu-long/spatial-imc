@@ -1,0 +1,59 @@
+{
+  "id": "E28c_partition_first_router_v2_results",
+  "date": "2026-12-25",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E28.json (frozen in commit 78343d3 and GitHub pre-release e28-prereg before execution). Evaluates unified FeedForwardBackend (DA3, Pi3 with Sim(3) window chunking, optional VGGT skipped cleanly), GT-free Router v2 (13-fold LODO on IMC25, zero-shot on ETH3D and E24), and GT-free OOD-safe edge pruner across all 21 collections (2,703 images).",
+  "single_change": "Zero post-preregistration changes to thresholds or gates; binds benchmarks/routing_study/e28_partition_first_router_v2.json to SHA-256 and JSON-pointer Spec Gate verification without modifying immutable experiments/E28.json.",
+  "invariants": [
+    "Immutable pre-registration experiments/E28.json remains strictly unmodified since tag e28-prereg (commit 78343d3)",
+    "Zero ground truth used in Router v2 signals, OOD-safe pruner graph statistics, or Pi3+BA-refine",
+    "13/13 IMC25 LODO folds unanimously selected policy #36 (prefer_ff_primary=false, ba_min_reg_ratio=0.40, ba_max_reproj_px=1.20)",
+    "VGGT backend cleanly reported unavailable (vggt package not installed in current environment) without crashing",
+    "Verdict is strictly rejected: 3/4 pre-registered gates pass (Pi3 part-unpart +39.49 > 15.0; IMC25 LODO Router v2 59.98 >= 59.41; E24 OOD-safe pruner 77.86 > 76.33), while zero-shot E24 Router v2 = 76.33 < 79.06 fails gate 2 because IMC25-LODO BA-primary policy never triggers Pi3 (89.42) on clean E24 clusters"
+  ],
+  "split": "All 21 real multi-scene collections: IMC25 (13 sets, 1,945 imgs) + ETH3D OOD (3 sets, 294 imgs) + External E24 (5 sets, 464 imgs) = 2,703 images",
+  "acceptance_gate": [
+    {"metric": "pi3_part_minus_unpart_all21_macro", "op": ">", "value": 15.0},
+    {"metric": "router_v2_e24_macro", "op": ">=", "value": 79.06},
+    {"metric": "router_v2_imc25_lodo_macro", "op": ">=", "value": 59.41},
+    {"metric": "ood_safe_pruner_e24_macro", "op": ">", "value": 76.33}
+  ],
+  "metrics": {
+    "pi3_part_minus_unpart_all21_macro": 39.4894,
+    "router_v2_e24_macro": 76.3319,
+    "router_v2_imc25_lodo_macro": 59.9793,
+    "ood_safe_pruner_e24_macro": 77.8574,
+    "pi3_partitioned_e24_macro": 89.4241,
+    "pi3_partitioned_all21_macro": 50.1263,
+    "pi3_unpartitioned_all21_macro": 10.6369,
+    "pi3_ba_refine_all21_macro": 36.742,
+    "router_v2_all21_macro": 65.0235,
+    "ood_safe_pruner_all21_macro": 65.3446,
+    "lodo_n_unique_policies": 1
+  },
+  "metric_sources": {
+    "pi3_part_minus_unpart_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/gate_metrics/pi3_part_minus_unpart_all21_macro",
+    "router_v2_e24_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/gate_metrics/router_v2_e24_macro",
+    "router_v2_imc25_lodo_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/gate_metrics/router_v2_imc25_lodo_macro",
+    "ood_safe_pruner_e24_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/gate_metrics/ood_safe_pruner_e24_macro",
+    "pi3_partitioned_e24_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_e24_5/macros/Pi3_partitioned",
+    "pi3_partitioned_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_all_21/macros/Pi3_partitioned",
+    "pi3_unpartitioned_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_all_21/macros/Pi3_unpartitioned",
+    "pi3_ba_refine_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_all_21/macros/Pi3_BA_refine_partitioned",
+    "router_v2_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_all_21/macros/Router_v2",
+    "ood_safe_pruner_all21_macro": "benchmarks/routing_study/e28_partition_first_router_v2.json#/summary_all_21/macros/OOD_safe_pruner_BA",
+    "lodo_n_unique_policies": "benchmarks/routing_study/e28_partition_first_router_v2.json#/lodo_policy_stability_imc25/n_unique_selected_policies"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e28_partition_first_router_v2.json": "547eb72d13fb97c8"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e28_partition_first_router_v2.json",
+    "experiments/E28.json",
+    "spatial_imc/foundation/backends.py",
+    "spatial_imc/foundation/router_v2.py",
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "scripts/run_e28_partition_first_router_v2.py"
+  ]
+}
