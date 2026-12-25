@@ -1,0 +1,73 @@
+{
+  "id": "E30_loop_triggered_surgical_disambiguation",
+  "date": "2026-12-25",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Triggering Doppelgangers++ (zero-shot checkpoint-dg+visym.pth) strictly on verified edges incident to sub-models flagged as folded by our GT-free CPU rotation-loop detector (Stage 1: ~1-5s CPU) achieves >20x GPU speedup and 0.00 over-pruning drop on clean non-folded collections relative to exhaustive Naive Doppelgangers++, eliminates rotational folds (n_bad <= 2) with >+5.0 mean IMC25 gain on the 3 previously observed multi-scene folds (church, amy_gardens, eth3d_doppelganger_relief) at th=0.5 while transparently reporting th=0.8 (paper default), and generalizes zero-shot to blind symmetric architectural scenes downloaded from the official Cornell Doppelgangers test benchmark after this pre-registration tag.",
+  "single_change": "Introduce two-stage Loop-Triggered Surgical Disambiguation (CPU loop detector -> surgical Doppelgangers++ restricted to flagged sub-model incident edges) evaluated at both th=0.5 and th=0.8 across (a) 25 multi-scene collections (IMC25 13 + ETH3D 3 + E24 5 + E29 4), (b) head-to-head Naive DPP vs Loop-Triggered DPP on 4 clean collections, and (c) up to 6 deterministically selected blind symmetric scenes from Doppelgangers test_set.tar.gz.",
+  "frozen_parameters": {
+    "stage1_loop_detector": {
+      "use_frozen_13_constants": true,
+      "max_cycle_len": 4,
+      "max_l4_cycles": 2500,
+      "seed": 42,
+      "gt_free": true
+    },
+    "stage2_doppelgangers_pp": {
+      "checkpoint": "checkpoint-dg+visym.pth",
+      "patch_embed_cls": "PatchEmbedDust3R",
+      "precision": "bfloat16",
+      "edge_scope": "incident_to_flagged_submodel",
+      "thresholds_reported": [0.5, 0.8],
+      "primary_threshold": 0.5,
+      "paper_default_threshold": 0.8,
+      "colmap_num_threads": 1
+    },
+    "previously_observed_folds_explicitly_labeled": [
+      "imc2023_theather_imc2024_church",
+      "amy_gardens",
+      "eth3d_doppelganger_relief"
+    ],
+    "clean_head_to_head_collections": [
+      "ETs",
+      "imc2023_haiper",
+      "eth3d_architecture_courtyard",
+      "e24_tnt_vehicles_outdoor"
+    ],
+    "all_25_multiscene_trigger_audit": {
+      "imc25_13": true,
+      "eth3d_3": true,
+      "e24_5": true,
+      "e29_hwgt_4": true
+    },
+    "blind_doppelgangers_test_selection": {
+      "source_url": "https://doppelgangers.cs.cornell.edu/dataset/test_set.tar.gz",
+      "selection_rule": "alphabetically sorted scenes with >=25 images and valid metadata, uniform stride up to 6 scenes, uniform stride up to 60 views per scene, seed=2026",
+      "max_scenes": 6,
+      "min_views_per_scene": 25,
+      "max_views_per_scene": 60,
+      "seed": 2026
+    }
+  },
+  "invariants": [
+    "Pre-registered in standalone git commit and published as GitHub pre-release e30-prereg BEFORE downloading doppelgangers.cs.cornell.edu/dataset/test_set.tar.gz or running E30 evaluation",
+    "Previously observed folds (church, amy_gardens, eth3d_doppelganger_relief) are explicitly labeled as observed-in-prior-audits and reported separately from blind Doppelgangers test scenes",
+    "Both th=0.5 (Bayes cutoff) and th=0.8 (Doppelgangers++ paper default) are ALWAYS computed and reported side-by-side in JSON and tables",
+    "Zero ground truth is used in Stage 1 fold detection or Stage 2 Doppelgangers++ edge disambiguation",
+    "Head-to-head Naive DPP vs Loop-Triggered DPP is measured on 4 clean non-folded collections to quantify exact over-pruning risk and GPU wall-clock speedup",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST be recorded truthfully as rejected"
+  ],
+  "split": "25 multi-scene collections trigger audit (3,087 imgs) + 4 clean head-to-head Naive-vs-Surgical DPP collections + 3 observed fold scenes + up to 6 blind Cornell Doppelgangers test scenes",
+  "acceptance_gate": [
+    {"metric": "clean4_gpu_speedup_loop_vs_naive", "op": ">", "value": 20.0},
+    {"metric": "clean4_loop_triggered_overpruning_drop", "op": "==", "value": 0.0},
+    {"metric": "observed3_fold_mean_delta_th05", "op": ">", "value": 5.0},
+    {"metric": "observed3_fold_max_nbad_after_th05", "op": "<=", "value": 2}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E30.json",
+    "spatial_imc/diagnostics/_fold/loops.py",
+    "spatial_imc/diagnostics/_fold/repair.py"
+  ]
+}
