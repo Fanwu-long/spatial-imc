@@ -1,4 +1,4 @@
-# Claim–Evidence Matrix (`v4.8.0`)
+# Claim–Evidence Matrix (`v6.0.0`)
 
 Every headline claim in the title, abstract, technical report, project page, and README maps directly to an immutable benchmark JSON pointer verified automatically by [`tests/test_claim_evidence_matrix.py`](../tests/test_claim_evidence_matrix.py) and [`scripts/audit_claims.py`](../scripts/audit_claims.py).
 
@@ -111,3 +111,14 @@ Every headline claim in the title, abstract, technical report, project page, and
 | E30 Observed-3 folds mean delta @ `th=0.8` (DPP paper default) | `benchmarks/routing_study/e30_loop_triggered_dpp.json` | `/gate_metrics/observed3_fold_mean_delta_th08` | `6.3997` | — | `scripts/run_e30_loop_triggered_dpp.py` | No |
 | E30 IMC25 13-set macro with Loop-Triggered Surgical DPP @ `th=0.5` | `benchmarks/routing_study/e30_loop_triggered_dpp.json` | `/gate_metrics/imc25_13_loop_triggered_dpp_th05_macro` | `62.2831` | — | `scripts/run_e30_loop_triggered_dpp.py` | No |
 | E30 25-collection audit false triggers on 22 clean collections | `benchmarks/routing_study/e30_loop_triggered_dpp.json` | `/gate_metrics/all25_n_false_triggers_on_clean22` | `0` | — | `scripts/run_e30_loop_triggered_dpp.py` | No |
+| E31 Clique-Guard IMC25 13-fold strict LODO macro (`accepted` 5/5) | `benchmarks/routing_study/e31_clique_ood_pruner.json` | `/gate_metrics/imc25_13_lodo_macro` | `61.6832` | `+2.27` vs V2 | `scripts/run_e31_clique_ood_pruner.py` | Yes |
+| E31 Clique-Guard retrospective Ext-12 macro (`p=0.002`, 10/0/2) | `benchmarks/routing_study/e31_clique_ood_pruner.json` | `/gate_metrics/ext12_macro` | `76.7673` | `+4.41` vs V2 | `scripts/run_e31_clique_ood_pruner.py` | No (retrosp.) |
+| E31 Clique-Guard pure hardware-GT E29 macro (`+6.70` vs V2) | `benchmarks/routing_study/e31_clique_ood_pruner.json` | `/gate_metrics/hwgt_4_macro` | `75.7325` | `+6.70` vs V2 | `scripts/run_e31_clique_ood_pruner.py` | No (retrosp.) |
+| E31 Clique-Guard All-25 combined macro (`p=0.0005`, 15/1/9) | `benchmarks/routing_study/e31_clique_ood_pruner.json` | `/gate_metrics/all25_macro` | `68.9686` | `+3.34` vs V2 | `scripts/run_e31_clique_ood_pruner.py` | Mixed |
+| E31 Clique-Guard median CPU overhead (ms) | `benchmarks/routing_study/e31_clique_ood_pruner.json` | `/gate_metrics/median_guard_overhead_ms` | `1.125` | — | `scripts/run_e31_clique_ood_pruner.py` | No |
+| E32 Blind TnT Loop-Triggered Surgical DPP `@0.5` macro (`2/2` folds `n_bad=0`) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/macros/Loop_Triggered_Surgical_DPP_th05` | `94.2222` | `+6.01` vs V2 | `scripts/run_e32_blind_tnt.py` | No (blind) |
+| E32 Blind TnT `Pi3` partitioned macro (`+54.36` vs unpart) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/macros/Pi3_partitioned` | `94.1642` | `+54.36` vs unp | `scripts/run_e32_blind_tnt.py` | No (blind) |
+| E32 Blind TnT `GLOMAP` partition gain (`32.79 -> 70.53`) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/gate_metrics/blind_glomap_part_minus_unpart` | `37.7426` | — | `scripts/run_e32_blind_tnt.py` | No (blind) |
+| E32 Blind TnT `VGGT-1B` partition gain (`30.76 -> 70.27`) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/gate_metrics/blind_vggt_part_minus_unpart` | `39.5178` | — | `scripts/run_e32_blind_tnt.py` | No (blind) |
+| E32 Blind TnT Clique-Guard delta vs V2 (`87.60` vs `88.21`, Gate 1 FAIL) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/gate_metrics/blind_clique_guard_delta_vs_v2` | `-0.6082` | — | `scripts/run_e32_blind_tnt.py` | No (blind) |
+| E32 Blind TnT Stage-1 clean-orbit false triggers (`3/4`, Gate 5 FAIL) | `benchmarks/routing_study/e32_blind_tnt_symmetric.json` | `/gate_metrics/blind_stage1_false_triggers_on_clean_models` | `3` | — | `scripts/run_e32_blind_tnt.py` | No (blind) |

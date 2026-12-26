@@ -3,6 +3,22 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] — 2026-12-26
+
+### Drop-Set Clique-Contamination OOD-Safe Pruner (`E31` / `E31b`, `accepted` 5/5 gates)
+- **Production `--prune-mode clique_guard` (`spatial_imc/graph_ml/edge_pruner.py`)**: Computes the fraction $f_{\mathrm{clq}}$ of proposed dropped edges embedded inside dense local triangles ($J \ge 0.25$, common neighbors $\ge 3$); when `drop_frac >= 0.10` and `f_clq > 0.45`, backs off to unpruned BA (`skip_clique_contaminated`) in **`1.125 ms`** median CPU time (`max 6.75 ms`). Wired across `OrchestratorConfig`, `spatial-imc reconstruct`, FastAPI `POST /api/reconstruct`, and `tests/test_clique_guard_pruner.py` (4 new tests, 155 total).
+- **25-collection evaluation (`e31_clique_ood_pruner.json`)**: Lifts IMC25 strict 13-fold LODO BA from `59.41 → 61.68` (`+2.27` vs V2, `+3.75` vs V1; 12/13 folds pick `tau_clq=0.45`; flat plateau `[0.40, 0.55]`), retrospective Ext-12 by `+4.41` (`72.36 → 76.77`, `10/0/2`, `p=0.00195`; ETH3D `74.96`, E24 `78.68`, pure hardware-GT E29 `69.03 → 75.73`, `+6.70`), and All-25 by `+3.34` (`65.63 → 68.97`, `p=0.00052`).
+
+### Strictly Blind Zero-Overlap 6-Scene Tanks & Temples 3D-GT Benchmark (`E32` / `e32-prereg`, `rejected` 3/5 gates)
+- **Pre-registered zero-overlap benchmark (`e32-prereg` @ `a319c1f`, `e32_blind_tnt_symmetric.json`)**: Downloaded and evaluated 6 untouched Tanks & Temples scenes (`Church`, `Courthouse`, `Meeting Room`, `Barn`, `Caterpillar`, `Ignatius`; 3 multi-scene collections, 252 images, 36 disjoint non-TnT singleton OOD distractors, 0 EXIF bytes) strictly after pre-registration. Coordinate-frame audit verified GT-vs-GT `= 100.00` on 3/3 sets and non-folded V1 BA median error `0.16°–1.00°`.
+- **Partitioning passes 3/3 solver gates by `2.5×–4.5×` margin**: GLOMAP 1.2.0 `32.79 → 70.53 (+37.74)`, DA3 `12.08 → 80.05 (+67.97)`, $\pi^3$ `39.81 → 94.16 (+54.36)`, VGGT-1B `30.76 → 70.27 (+39.52)` (15/15 external partitioning wins across all 4 external suites).
+- **Blind fold catch & repair**: Both symmetric architectural scenes folded under BA (`Church` `10/34`, `Meeting Room` `16/36` @ `179.36°`); Stage-1+Surgical DPP `@0.5` caught 2/2 zero-shot and eliminated both to `n_bad=0`, reaching the top blind macro **`94.22`** (`church+courthouse 78.34 → 82.67`, `meetingrm+barn 84.46 → 100.00`; reproducing `@0.5 > @0.8` sensitivity: `94.22` vs `92.59`).
+- **Truthful pre-registered gate failures (`decision: rejected`)**: (1) Clique-Guard skipped 3/3 sets (`f_clq = 0.85–0.93`) and trailed V2 by `-0.61` (`87.60` vs `88.21`) due to `meetingrm+barn` (`84.46` vs `87.42`) prior to Stage-2 Surgical DPP (`100.00`); (2) Stage-1 false-triggered on `3/4` clean $360^\circ$ TnT orbit sub-models (`Courthouse`, `Barn`, $0.17^\circ$-clean `Caterpillar`) due to unpruned opposite-side aliases remaining in `database.db`, with `0.00` Surgical DPP drop on `caterpillar+ignatius` (`100.00 → 100.00`).
+
+### Observability Boundary Analysis & CVPR Paper (`v6.0.0`)
+- **Formal $N$-way spectral observability boundary (`nway_observability_audit.json`)**: Audited 2-way vs $k$-way ($k \in \{3,4,5\}$) BA-vs-$E$ spectral clustering across 24 multi-scene models + 5 blind VisymScenes sites, proving collapsed $N$-way manifolds (`siteSTR0010/26/28`, gaps `0.8°–10.9°`) are indistinguishable from clean controls (`fbk_vineyard 10.5°`) without pre-BA visual/3D cues.
+- **Engineering & release closure**: Added Windows `mmap=True` + `assign=True` loading to `VGGTBackend` and optional multi-thread SIFT extraction/matching (`match_threads`) while keeping deterministic `num_threads=1` BA; moved downstream 3DGS ablations strictly to `docs/RESULTS.md` (clean CVPR-focused PDF with zero warnings/overfull boxes); **155 test functions**, **43/43 Spec Gate PASS** (`E01..E32b`), 23-rule `ruff` 0 warnings.
+
 ## [5.0.0] — 2026-12-25
 
 ### Pillar 1: Pre-Registered Pure Hardware-GT External Benchmark & VGGT-1B 12-Set Completion (`E29` / `e29-prereg`)

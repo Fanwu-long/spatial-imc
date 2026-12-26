@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use Spatial-IMC for partition-first multi-scene 3D reconstruction or loop-triggered surgical disambiguation, please cite this repository."
-title: "Partition-First Multi-Scene 3D Reconstruction and Loop-Triggered Surgical Disambiguation: Pure Hardware-GT and Blind External Validation"
+message: "If you use Spatial-IMC for partition-first multi-scene 3D reconstruction, clique-guarded pruning, or loop-triggered surgical disambiguation, please cite this repository."
+title: "Partition-First Multi-Scene 3D Reconstruction, Clique-Guarded Pruning, and Loop-Triggered Surgical Disambiguation"
 type: software
 authors:
   - family-names: "Long"
     given-names: "Fanwu"
-version: "5.0.0"
-date-released: "2026-12-25"
+version: "6.0.0"
+date-released: "2026-12-26"
 license: MIT
 repository-code: "https://github.com/Fanwu-long/spatial-imc"
 url: "https://fanwu-long.github.io/spatial-imc/"

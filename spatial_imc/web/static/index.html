@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spatial-IMC Studio · v5.0 Partition-First 3D &amp; Surgical Disambiguation</title>
+  <title>Spatial-IMC Studio · v6.0 Partition-First 3D, Clique-Guarded Pruning &amp; Surgical Disambiguation</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <span class="dot"></span>
       <div>
-        <h1>Spatial-IMC Studio <small style="font-size:0.6em;opacity:0.75;">v5.0</small></h1>
-        <p class="subtitle">Partition-First DA3/Pi3/VGGT · Loop-Triggered Surgical Disambiguation · Multi-Scene SfM</p>
+        <h1>Spatial-IMC Studio <small style="font-size:0.6em;opacity:0.75;">v6.0</small></h1>
+        <p class="subtitle">Partition-First DA3/Pi3/VGGT · Clique-Guarded Pruning · Loop-Triggered Surgical Disambiguation</p>
       </div>
     </div>
     <div id="runtime-badges" class="badges">
@@ -25,17 +25,17 @@
     <section class="hero card">
       <div class="hero-copy">
         <span class="eyebrow">MULTI-SCENE 3D RECONSTRUCTION &amp; DIAGNOSTICS</span>
-        <h2>Partition-First Multi-Scene SfM and Loop-Triggered Fold Repair</h2>
+        <h2>Partition-First Multi-Scene SfM, Clique-Guarded Pruning, and Fold Repair</h2>
         <p>
-          Evaluated across <strong>25 multi-scene collections (3,087 images)</strong> and 5 blind VisymScenes sites:
+          Evaluated across <strong>28 multi-scene collections (3,339 images)</strong> and 5 blind VisymScenes sites:
           combining <code>DINOv2</code> retrieval, <code>ALIKED + LightGlue</code> matching,
-          <strong>match-graph partitioning</strong> (for GLOMAP, DA3, &pi;<sup>3</sup>, and VGGT-1B),
+          <strong>clique-guarded edge pruning</strong>, <strong>match-graph partitioning</strong> (for GLOMAP, DA3, &pi;<sup>3</sup>, and VGGT-1B),
           <strong>CPU loop-and-spectral fold detection</strong> with surgical disambiguation,
           interactive 3D orbit inspection, async multi-photo jobs, and <code>.ply</code> export.
         </p>
       </div>
       <div class="hero-kpis">
-        <div class="kpi"><span class="kpi-label">Benchmark Scale</span><strong class="kpi-val" id="kpi-scale">25 Sets / 3,087 Imgs</strong></div>
+        <div class="kpi"><span class="kpi-label">Benchmark Scale</span><strong class="kpi-val" id="kpi-scale">28 Sets / 3,339 Imgs</strong></div>
         <div class="kpi"><span class="kpi-label">LODO Edge ROC-AUC</span><strong class="kpi-val" id="kpi-auc">—</strong></div>
         <div class="kpi"><span class="kpi-label">Macro IMC25 Lift</span><strong class="kpi-val" id="kpi-macro">—</strong></div>
         <div class="kpi"><span class="kpi-label">Active Accelerator</span><strong class="kpi-val" id="kpi-gpu">—</strong></div>

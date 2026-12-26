@@ -1,15 +1,18 @@
-# Spatial-IMC Detailed Benchmark Results (`v5.0.0`)
+# Spatial-IMC Detailed Benchmark Results (`v6.0.0`)
 
-Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`39/39` ledgers, `E01..E30b`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E30` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Releases `e28-prereg`, `e29-prereg`, and `e30-prereg`, with paired content-verifying result ledgers `E24b`–`E30b`).
+Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`43/43` ledgers, `E01..E32b`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E32` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Releases `e28-prereg`, `e29-prereg`, `e30-prereg`, and `e32-prereg`, with paired content-verifying result ledgers `E24b`–`E32b`).
 
 ![Delta IMC25 relative to Clean BA across 13 IMC25 collections](report/figures/fig_main_results.png)
 
 ---
 
-## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24` / `E29` / `E30`)
+## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24` / `E29` / `E30` / `E31` / `E32`)
 
 | Mechanism / Contrast | Score Shift | Δ Mean | Statistical Test (Exact Sign / 95% CI) | Win / Loss |
 |---|---:|---:|---:|---:|
+| **E32 Strictly Blind TnT (`e32-prereg`, 3 sets / 6 scenes / 252 imgs, `rejected` 3/5)** | `V2 88.21 → Surg.@0.5 94.22` | **`+6.01`** | `2/2` blind folds `n_bad=0` (`Church`, `Meeting Room`); `3/4` clean-orbit FP (`0.00` drop) | **`2/0`** (`1` tie) |
+| **E32 Strictly Blind TnT: Partitioning across all 4 solvers (`3/3` gates PASS)** | `Pi3 39.81 → 94.16` | **`+54.36`** | `DA3 +67.97` · `VGGT +39.52` · `GLOMAP +37.74` (`31/36` OOD rej.) | **`3/0`** |
+| **E31 Drop-Set Clique-Contamination Guard (`accepted` 5/5, `1.12 ms` CPU)** | `IMC25 LODO 59.41 → 61.68` | **`+2.27`** | Retrosp. Ext-12 **`+4.41`** (`72.36 → 76.77`, `p=0.002`, HW-GT `+6.70`); Blind TnT `-0.61` | **`15/1`** (All-25, `p=0.0005`) |
 | **E29 Pure Hardware-GT: Partition unlocks VGGT-1B (12 external sets)** | `20.43 → 76.38` | **`+55.96`** | ETH3D `+41.83` · E24 `+70.28` · HW-GT `+48.64` | **`12/0`** |
 | **E29 Pure Hardware-GT: Partition unlocks $\pi^3$ / DA3 / GLOMAP (4 sets, 0% COLMAP GT)** | `Pi3 36.35 → 74.66` | **`+38.31`** | `DA3 +43.20` · `GLOMAP +37.26` · `48/48` OOD rej. (Gate 3 OOD-z `0.00`, `rejected`) | **`4/0`** |
 | **E30 Loop-Triggered Surgical DPP @ `τ=0.5` (3 observed folds, `accepted` 4/4)** | `church 53.02 → 86.18` | **`+13.26`** | `amy +4.21` · `relief +2.41` · `n_bad=0` (`τ=0.8`: `+6.40`, `church` `n_bad=19`) | **`3/0`** |
@@ -130,6 +133,6 @@ Pre-registered in immutable commit `78343d3` and GitHub Pre-Release [`e28-prereg
 - **Sim(3) Cluster Re-Merging (`E15` / `E16`)**: `E15` LODO (`τ=0.65, m=80` across 13/13 folds) lifts partitioned BA `57.71 → 58.83` (`+1.12`, `[0.00, +2.46]`, `9/9` true merges, `0` false merges; 5-set rescued BA mean `+0.81`, driven by `amy_gardens +4.21`; `lizard_pond -0.18`; `3/5` unchanged). `E16` cross-BA-model Sim(3) reaches `59.49` in-sample but drops to `58.83` under strict 13-fold LODO (`rejected`).
 - **Downstream 3DGS Quantitative Ablation (`E08b v2`, `E18`, `E20`, non-SOTA / `rejected`)**: Both legacy `E08b v2` arms (`da3_unposed`, deprecated alias `clean`, vs. `naive`; `12.48` vs. `10.63 dB`, `+1.85 dB`, `20,000` iters, `SH-2`, `e08_3dgs_closure` removed from disk) used unposed DA3 poses. Controlled 3-seed `E18` (`30,000` iters, `SH-3`, `lpips_alex`) measured `A0 11.94 dB` → `A3 13.69 dB` (`+1.76 dB`) → `A4 13.37 dB / LPIPS 0.5341` (`+1.43 dB`), failing all 3 gates (`still <15 dB / not usable`). `E20` measured `A0` export variance `std 0.61 dB` and reached `21.46 dB / LPIPS 0.159` on `heritage_wall` and `14.19 dB` on repaired `church` (`1/4 ≥ 18 dB`, `rejected`). CI runs CPU/web-only checks and does not execute GPU 3DGS tests (`tests/test_3dgs_smoke.py`).
 - **Single-Thread BA Determinism (`n=5`)**: 8-thread COLMAP BA varies by `±1.66` on `ETs` (`59.46–63.16`); 1-thread BA with fixed seed 42 is bit-identical (`ETs 63.16 ± 0.00`, `haiper 57.74 ± 0.00`).
-- **Fold Detector Runtime Scaling (`benchmarks/routing_study/fold_runtime_profile.json`, single-thread CPU, `tracemalloc` peak Python heap)**:
-  - Controlled ($\bar{d}=18$): `N=50` (`450` edges, `4,300` loops) = **`3.07 s` / `2.40 MB`**; `N=100` (`900` edges, `6,100` loops) = **`11.01 s` / `2.83 MB`**; `N=200` (`1,800` edges, `9,700` loops) = **`43.66 s` / `7.17 MB`**.
-  - Real IMC25 `models/0`: `church` (`N=47`, `585` edges, `6,327` loops) = `4.56 s` / `3.77 MB`; `baalshamin` (`N=49`, `533` edges, `5,838` loops) = `3.48 s` / `4.35 MB`; `stpeters+` (`N=100`, `1,750` edges, `15,847` loops) = `38.73 s` / `25.16 MB`.
+- **Fold Detector Runtime Scaling (`benchmarks/routing_study/fold_runtime_profile.json`, vectorized + BLAS CPU, `61×` faster than pre-vectorized `43.66 s`, `tracemalloc` peak Python heap)**:
+  - Controlled ($\bar{d}=18$): `N=50` (`450` edges, `4,300` loops) = **`0.23 s` / `3.72 MB`**; `N=100` (`900` edges, `6,100` loops) = **`0.41 s` / `6.05 MB`**; `N=200` (`1,800` edges, `9,700` loops) = **`0.71 s` / `11.50 MB`**.
+  - Real IMC25 `models/0`: `church` (`N=47`, `585` edges, `6,327` loops) = `0.60 s` / `12.36 MB`; `baalshamin` (`N=49`, `533` edges, `5,838` loops) = `0.51 s` / `13.63 MB`; `stpeters+` (`N=100`, `1,750` edges, `15,847` loops) = `1.49 s` / `65.50 MB`.

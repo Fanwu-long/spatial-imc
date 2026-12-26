@@ -1172,6 +1172,136 @@ def table_e30_surgical_dpp() -> None:
     print("saved table_e30_surgical_dpp.tex")
 
 
+def table_e31_clique_guard() -> None:
+    """E31 Drop-Set Clique-Contamination Guard across IMC25 LODO, Ext-12, All-25, and Blind E32."""
+    e31 = _load_json_opt("benchmarks/routing_study/e31_clique_ood_pruner.json")
+    e32 = _load_json_opt("benchmarks/routing_study/e32_blind_tnt_symmetric.json")
+    if not e31:
+        return
+    ss = e31["suite_summaries"]
+    imc = ss["imc25_13_lodo"]
+    eth = ss["eth3d_3"]
+    e24 = ss["e24_5"]
+    hw = ss["hwgt_4"]
+    ext12 = ss["ext12"]
+    all25 = ss["all25"]
+
+    lines = [
+        r"\begin{tabular}{lrrrrrr}",
+        r"\toprule",
+        r"Suite (Sets / Eval Mode) & V1 Unpr. & V2 Clean & Clique-Guard & $\Delta$ vs.\ V2 & $\Delta$ vs.\ V1 & Status \\",
+        r"\midrule",
+        f"IMC25 Train (13, strict LODO) & {imc['v1_unpruned_macro']:.2f} & {imc['v2_clean_ba_macro']:.2f} & \\textbf{{{imc['clique_guard_macro']:.2f}}} & \\textbf{{{imc['delta_vs_v2']:+.2f}}} & \\textbf{{{imc['delta_vs_v1']:+.2f}}} & 12/13 $\\tau_{{clq}}{{=}}0.45$ \\\\",
+        f"ETH3D OOD (3, retrosp.\\ 0-shot) & {eth['v1_unpruned_macro']:.2f} & {eth['v2_clean_ba_macro']:.2f} & \\textbf{{{eth['clique_guard_macro']:.2f}}} & \\textbf{{{eth['delta_vs_v2']:+.2f}}} & {eth['delta_vs_v1']:+.2f} & 3/3 skipped \\\\",
+        f"External E24 (5, retrosp.\\ 0-shot) & {e24['v1_unpruned_macro']:.2f} & {e24['v2_clean_ba_macro']:.2f} & \\textbf{{{e24['clique_guard_macro']:.2f}}} & \\textbf{{{e24['delta_vs_v2']:+.2f}}} & {e24['delta_vs_v1']:+.2f} & 4/5 skipped \\\\",
+        f"Pure HW-GT E29 (4, retrosp.\\ 0-shot) & {hw['v1_unpruned_macro']:.2f} & {hw['v2_clean_ba_macro']:.2f} & \\textbf{{{hw['clique_guard_macro']:.2f}}} & \\textbf{{{hw['delta_vs_v2']:+.2f}}} & {hw['delta_vs_v1']:+.2f} & 4/4 skipped \\\\",
+        r"\midrule",
+        f"\\textit{{Ext-12 Combined (retrosp.)}} & {ext12['v1_unpruned_macro']:.2f} & {ext12['v2_clean_ba_macro']:.2f} & \\textbf{{{ext12['clique_guard_macro']:.2f}}} & \\textbf{{{ext12['delta_vs_v2']:+.2f}}} & {ext12['delta_vs_v1']:+.2f} & 10/0/2 ($p{{=}}0.002$) \\\\",
+        f"\\textit{{All-25 Combined (E31 accepted)}} & {all25['v1_unpruned_macro']:.2f} & {all25['v2_clean_ba_macro']:.2f} & \\textbf{{{all25['clique_guard_macro']:.2f}}} & \\textbf{{{all25['delta_vs_v2']:+.2f}}} & \\textbf{{{all25['delta_vs_v1']:+.2f}}} & 15/1/9 ($p{{=}}0.0005$) \\\\",
+    ]
+    if e32:
+        m32 = e32["macros"]
+        g32 = e32["gate_metrics"]
+        lines.append(r"\midrule")
+        lines.append(
+            f"\\textbf{{Blind TnT E32 (3, strictly blind)}} & {m32['V1_unpruned_ba']:.2f} & {m32['V2_clean_ba']:.2f} & "
+            f"{m32['Clique_Guard_BA']:.2f} & {g32['blind_clique_guard_delta_vs_v2']:+.2f} & {g32['blind_clique_guard_delta_vs_v1']:+.2f} & 3/3 skipped (Gate 1 fail) \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e31_clique_guard.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e31_clique_guard.tex")
+
+
+def table_e32_blind_tnt() -> None:
+    """Strictly blind zero-overlap Tanks & Temples 6-scene 3D-GT benchmark (e32-prereg)."""
+    e32 = _load_json_opt("benchmarks/routing_study/e32_blind_tnt_symmetric.json")
+    if not e32:
+        return
+    per = e32["per_collection"]
+    mac = e32["macros"]
+    gm = e32["gate_metrics"]
+    cols = [
+        ("e32_tnt_sym_church_courthouse", r"\texttt{church+courthouse} (1 fold)"),
+        ("e32_tnt_sym_meetingroom_barn", r"\texttt{meetingrm+barn} (1 fold)"),
+        ("e32_tnt_caterpillar_ignatius", r"\texttt{caterpillar+ignatius} (0 fold)"),
+    ]
+    lines = [
+        r"\begin{tabular}{lrrrrrrrrr}",
+        r"\toprule",
+        r"Blind TnT Collection ($N{=}84$) & V0 & V1/CG & V2 & Surg.@0.5 & Surg.@0.8 & GLOMAP & DA3 & $\pi^3$ & VGGT-1B \\",
+        r"\midrule",
+    ]
+    for ck, lbl in cols:
+        sc = per[ck]["scores"]
+        lines.append(
+            f"{lbl} & {sc['V0_colmap_sift']['imc25']:.2f} & {sc['Clique_Guard_BA']['imc25']:.2f} & "
+            f"{sc['V2_clean_ba']['imc25']:.2f} & \\textbf{{{sc['Loop_Triggered_Surgical_DPP_th05']['imc25']:.2f}}} & "
+            f"{sc['Loop_Triggered_Surgical_DPP_th08']['imc25']:.2f} & "
+            f"{sc['GLOMAP_unpartitioned']['imc25']:.1f}$\\to${sc['GLOMAP_partitioned']['imc25']:.1f} & "
+            f"{sc['DA3_unpartitioned']['imc25']:.1f}$\\to${sc['DA3_partitioned']['imc25']:.1f} & "
+            f"{sc['Pi3_unpartitioned']['imc25']:.1f}$\\to$\\textbf{{{sc['Pi3_partitioned']['imc25']:.1f}}} & "
+            f"{sc['VGGT_unpartitioned']['imc25']:.1f}$\\to${sc['VGGT_partitioned']['imc25']:.1f} \\\\"
+        )
+    lines.append(r"\midrule")
+    lines.append(
+        f"\\textbf{{Blind 3-Set Macro (252 imgs)}} & {mac['V0_colmap_sift']:.2f} & {mac['Clique_Guard_BA']:.2f} & "
+        f"{mac['V2_clean_ba']:.2f} & \\textbf{{{mac['Loop_Triggered_Surgical_DPP_th05']:.2f}}} & "
+        f"{mac['Loop_Triggered_Surgical_DPP_th08']:.2f} & "
+        f"{mac['GLOMAP_unpartitioned']:.1f}$\\to${mac['GLOMAP_partitioned']:.1f} & "
+        f"{mac['DA3_unpartitioned']:.1f}$\\to${mac['DA3_partitioned']:.1f} & "
+        f"{mac['Pi3_unpartitioned']:.1f}$\\to$\\textbf{{{mac['Pi3_partitioned']:.1f}}} & "
+        f"{mac['VGGT_unpartitioned']:.1f}$\\to${mac['VGGT_partitioned']:.1f} \\\\"
+    )
+    lines.append(
+        f"\\textit{{Partition Gain $\\Delta$ (3/3 pass)}} & -- & {gm['blind_clique_guard_delta_vs_v2']:+.2f} & -- & "
+        f"\\textbf{{{mac['Loop_Triggered_Surgical_DPP_th05'] - mac['V2_clean_ba']:+.2f}}} & "
+        f"{mac['Loop_Triggered_Surgical_DPP_th08'] - mac['V2_clean_ba']:+.2f} & "
+        f"\\textbf{{{gm['blind_glomap_part_minus_unpart']:+.1f}}} & "
+        f"\\textbf{{{gm['blind_da3_part_minus_unpart']:+.1f}}} & "
+        f"\\textbf{{{gm['blind_pi3_part_minus_unpart']:+.1f}}} & "
+        f"\\textbf{{{gm['blind_vggt_part_minus_unpart']:+.1f}}} \\\\"
+    )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e32_blind_tnt.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e32_blind_tnt.tex")
+
+
+def table_nway_boundary() -> None:
+    """Observability boundary: 2-way vs k-way BA-vs-E spectral gaps on bimodal, clean, and N-way collapsed manifolds."""
+    nw = _load_json_opt("benchmarks/routing_study/nway_observability_audit.json")
+    if not nw:
+        return
+    all_rows = {f"{r['suite']}:{r['name']}": r for r in (nw.get("multiscene_25", []) + nw.get("visym_blind", []))}
+    picks = [
+        ("imc25:amy_gardens", r"\texttt{amy\_gardens} (IMC25)", "Bimodal fold"),
+        ("imc25:imc2023_theather_imc2024_church", r"\texttt{church} (IMC25)", "Bimodal fold"),
+        ("eth3d:eth3d_doppelganger_relief", r"\texttt{relief} (ETH3D)", "Bimodal fold"),
+        ("visym_blind:siteSTR0023", r"\texttt{siteSTR0023} (Visym)", "Bimodal fold"),
+        ("imc25:fbk_vineyard", r"\texttt{fbk\_vineyard} (IMC25)", "Clean control"),
+        ("e24:e24_tnt_vehicles_outdoor", r"\texttt{tnt\_vehicles} (E24)", "Clean control"),
+        ("visym_blind:siteSTR0010", r"\texttt{siteSTR0010} (Visym)", "$N$-way collapsed"),
+        ("visym_blind:siteSTR0026", r"\texttt{siteSTR0026} (Visym)", "$N$-way collapsed"),
+        ("visym_blind:siteSTR0028", r"\texttt{siteSTR0028} (Visym)", "$N$-way collapsed"),
+    ]
+    lines = [
+        r"\begin{tabular}{llrrrrr}",
+        r"\toprule",
+        r"Sub-Model & Regime & $n$ & Max Loop & $\mathrm{blf}_{90}$ & 2-Way $\Delta_{\mathrm{ang}}$ & Best $k$-Way ($k{\in}\{3..5\}$) \\",
+        r"\midrule",
+    ]
+    for key, lbl, reg in picks:
+        r = all_rows.get(key)
+        if not r:
+            continue
+        lines.append(
+            f"{lbl} & {reg} & {r['n']} & {r['max_lp']:.1f}$^\\circ$ & {r['blf90']:.3f} & "
+            f"{r['gap2']:.1f}$^\\circ$ & {r['best_kw_gap']:.1f}$^\\circ$ \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_nway_boundary.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_nway_boundary.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1473,6 +1603,65 @@ def write_macros(e09: dict) -> None:
         m["SurgReliefDeltaFive"] = f"{obs3['eth3d_doppelganger_relief']['surgical_dpp_th05']['delta_vs_v2']:+.2f}"
         m["SurgAmyFive"] = f"{obs3['amy_gardens']['surgical_dpp_th05']['imc25']:.2f}"
         m["SurgAmyDeltaFive"] = f"{obs3['amy_gardens']['surgical_dpp_th05']['delta_vs_v2']:+.2f}"
+    e31 = _load_json_opt("benchmarks/routing_study/e31_clique_ood_pruner.json")
+    if e31:
+        g31 = e31["gate_metrics"]
+        m["CgImcLodo"] = f"{g31['imc25_13_lodo_macro']:.2f}"
+        m["CgImcLodoDeltaVtwo"] = f"{g31['imc25_13_lodo_delta_vs_v2']:+.2f}"
+        m["CgImcLodoDeltaVone"] = f"{g31['imc25_13_lodo_delta_vs_v1']:+.2f}"
+        m["CgEth"] = f"{g31['eth3d_3_macro']:.2f}"
+        m["CgEthDelta"] = f"{g31['eth3d_3_delta_vs_v2']:+.2f}"
+        m["CgEtwFour"] = f"{g31['e24_5_macro']:.2f}"
+        m["CgEtwFourDelta"] = f"{g31['e24_5_delta_vs_v2']:+.2f}"
+        m["CgHwgt"] = f"{g31['hwgt_4_macro']:.2f}"
+        m["CgHwgtDelta"] = f"{g31['hwgt_4_delta_vs_v2']:+.2f}"
+        m["CgExtTwelve"] = f"{g31['ext12_macro']:.2f}"
+        m["CgExtTwelveDelta"] = f"{g31['ext12_delta_vs_v2']:+.2f}"
+        m["CgAllTwentyFive"] = f"{g31['all25_macro']:.2f}"
+        m["CgAllTwentyFiveDelta"] = f"{g31['all25_delta_vs_v2']:+.2f}"
+        m["CgAllTwentyFiveDeltaVone"] = f"{g31['all25_delta_vs_v1']:+.2f}"
+        m["CgMedMs"] = f"{g31['median_guard_overhead_ms']:.2f}"
+        m["CgMaxMs"] = f"{g31['max_guard_overhead_ms']:.2f}"
+    e32 = _load_json_opt("benchmarks/routing_study/e32_blind_tnt_symmetric.json")
+    if e32:
+        m32 = e32["macros"]
+        g32 = e32["gate_metrics"]
+        m["BlindSets"] = e32["n_collections"]
+        m["BlindScenes"] = e32["n_scenes"]
+        m["BlindImages"] = e32["n_images"]
+        m["BlindSift"] = f"{m32['V0_colmap_sift']:.2f}"
+        m["BlindUnpr"] = f"{m32['V1_unpruned_ba']:.2f}"
+        m["BlindClean"] = f"{m32['V2_clean_ba']:.2f}"
+        m["BlindCg"] = f"{m32['Clique_Guard_BA']:.2f}"
+        m["BlindCgDelta"] = f"{g32['blind_clique_guard_delta_vs_v2']:+.2f}"
+        m["BlindSurgFive"] = f"{m32['Loop_Triggered_Surgical_DPP_th05']:.2f}"
+        m["BlindSurgEight"] = f"{m32['Loop_Triggered_Surgical_DPP_th08']:.2f}"
+        m["BlindNaiveFive"] = f"{m32['Naive_Exhaustive_DPP_th05']:.2f}"
+        m["BlindGlomapUnp"] = f"{m32['GLOMAP_unpartitioned']:.2f}"
+        m["BlindGlomapPart"] = f"{m32['GLOMAP_partitioned']:.2f}"
+        m["BlindGlomapDelta"] = f"{g32['blind_glomap_part_minus_unpart']:+.2f}"
+        m["BlindDaUnp"] = f"{m32['DA3_unpartitioned']:.2f}"
+        m["BlindDaPart"] = f"{m32['DA3_partitioned']:.2f}"
+        m["BlindDaDelta"] = f"{g32['blind_da3_part_minus_unpart']:+.2f}"
+        m["BlindPiUnp"] = f"{m32['Pi3_unpartitioned']:.2f}"
+        m["BlindPiPart"] = f"{m32['Pi3_partitioned']:.2f}"
+        m["BlindPiDelta"] = f"{g32['blind_pi3_part_minus_unpart']:+.2f}"
+        m["BlindVggtUnp"] = f"{m32['VGGT_unpartitioned']:.2f}"
+        m["BlindVggtPart"] = f"{m32['VGGT_partitioned']:.2f}"
+        m["BlindVggtDelta"] = f"{g32['blind_vggt_part_minus_unpart']:+.2f}"
+        m["BlindCleanFp"] = g32["blind_stage1_false_triggers_on_clean_models"]
+        m["BlindCleanModels"] = g32["blind_stage1_clean_models_audited"]
+        m["BlindTrueTrig"] = g32["blind_stage1_true_triggers"]
+        m["BlindGtFolds"] = g32["blind_stage1_gt_folded_models"]
+        m["NumTotalSetsTwentyEight"] = int(m.get("NumTotalSetsAll", 25)) + int(e32["n_collections"])
+        tot_imgs_28 = (
+            e09["n_images"]
+            + (e21["dataset_source"]["total_images"] if e21 else 0)
+            + (e24["summary"]["total_images"] if e24 else 0)
+            + (int(e29["n_hwgt_images"]) if e29 else 0)
+            + int(e32["n_images"])
+        )
+        m["NumTotalImagesTwentyEight"] = f"{tot_imgs_28:,}".replace(",", "{,}")
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
@@ -1583,6 +1772,9 @@ def main() -> None:
     table_e28_router_v2()
     table_e29_hwgt()
     table_e30_surgical_dpp()
+    table_e31_clique_guard()
+    table_e32_blind_tnt()
+    table_nway_boundary()
     table_detector_runtime()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):

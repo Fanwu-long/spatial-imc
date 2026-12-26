@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Suite (Sets / Eval Mode) & V1 Unpr. & V2 Clean & Clique-Guard & $\Delta$ vs.\ V2 & $\Delta$ vs.\ V1 & Status \\
+\midrule
+IMC25 Train (13, strict LODO) & 57.94 & 59.41 & \textbf{61.68} & \textbf{+2.27} & \textbf{+3.75} & 12/13 $\tau_{clq}{=}0.45$ \\
+ETH3D OOD (3, retrosp.\ 0-shot) & 74.96 & 70.18 & \textbf{74.96} & \textbf{+4.78} & +0.00 & 3/3 skipped \\
+External E24 (5, retrosp.\ 0-shot) & 79.06 & 76.33 & \textbf{78.68} & \textbf{+2.35} & -0.37 & 4/5 skipped \\
+Pure HW-GT E29 (4, retrosp.\ 0-shot) & 75.73 & 69.03 & \textbf{75.73} & \textbf{+6.70} & +0.00 & 4/4 skipped \\
+\midrule
+\textit{Ext-12 Combined (retrosp.)} & 76.92 & 72.36 & \textbf{76.77} & \textbf{+4.41} & -0.16 & 10/0/2 ($p{=}0.002$) \\
+\textit{All-25 Combined (E31 accepted)} & 67.05 & 65.63 & \textbf{68.97} & \textbf{+3.34} & \textbf{+1.92} & 15/1/9 ($p{=}0.0005$) \\
+\midrule
+\textbf{Blind TnT E32 (3, strictly blind)} & 87.60 & 88.21 & 87.60 & -0.61 & +0.00 & 3/3 skipped (Gate 1 fail) \\
+\bottomrule
+\end{tabular}

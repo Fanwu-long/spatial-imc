@@ -72,6 +72,10 @@ def check_claims(root: Path = REPO) -> list[str]:
     e29 = json.loads(e29_path.read_text(encoding="utf-8")) if e29_path.is_file() else None
     e30_path = root / "benchmarks/routing_study/e30_loop_triggered_dpp.json"
     e30 = json.loads(e30_path.read_text(encoding="utf-8")) if e30_path.is_file() else None
+    e31_path = root / "benchmarks/routing_study/e31_clique_ood_pruner.json"
+    e31 = json.loads(e31_path.read_text(encoding="utf-8")) if e31_path.is_file() else None
+    e32_path = root / "benchmarks/routing_study/e32_blind_tnt_symmetric.json"
+    e32 = json.loads(e32_path.read_text(encoding="utf-8")) if e32_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
@@ -170,6 +174,16 @@ def check_claims(root: Path = REPO) -> list[str]:
         s30_imc = _fmt2(_ptr(e30, "/gate_metrics/imc25_13_loop_triggered_dpp_th05_macro"))
         for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E30 IMC25 Loop-Triggered Surgical DPP @0.5", s30_imc))
+    if e31 is not None:
+        s31_lodo = _fmt2(_ptr(e31, "/gate_metrics/imc25_13_lodo_macro"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E31 Clique-Guard IMC25 strict LODO macro", s31_lodo))
+    if e32 is not None:
+        s32_surg = _fmt2(_ptr(e32, "/macros/Loop_Triggered_Surgical_DPP_th05"))
+        s32_pi = _fmt2(_ptr(e32, "/macros/Pi3_partitioned"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E32 Blind TnT Surgical DPP @0.5 macro", s32_surg))
+            required_by_doc[doc].append(("E32 Blind TnT Pi3 partitioned macro", s32_pi))
 
     for rel, checks in required_by_doc.items():
         p = root / rel

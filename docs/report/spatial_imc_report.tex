@@ -33,9 +33,9 @@
 \graphicspath{{figures/}}
 \input{tables/macros.tex}
 
-\title{\vspace{-12pt}\textbf{\Large Partition-First Multi-Scene 3D Reconstruction and Loop-Triggered\\Surgical Disambiguation: Pure Hardware-GT and Blind External Validation}\vspace{-4pt}}
+\title{\vspace{-12pt}\textbf{\Large Partition-First Multi-Scene 3D Reconstruction, Clique-Guarded Pruning,\\and Loop-Triggered Surgical Disambiguation}\vspace{-4pt}}
 \author{\textbf{Fanwu Long}\\[2pt]
-\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v5.0.0\vspace{-8pt}}
+\small\texttt{github.com/Fanwu-long/spatial-imc}\quad Technical Report, v6.0.0\vspace{-8pt}}
 \date{}
 
 \begin{document}
@@ -43,25 +43,28 @@
 \thispagestyle{empty}
 
 \begin{abstract}
-Unordered multi-scene photo collections degrade both classical Structure-from-Motion (SfM) and feed-forward 3D foundation models due to two view-graph topology errors: cross-scene interference that collapses unpartitioned solvers, and within-scene \emph{bimodal rotational pose folds} amplified by sub-model assignment heuristics.
-We present \textbf{Spatial-IMC}, an inference-time ground-truth-free pipeline combining (i)~\emph{match-graph partitioning} ahead of multi-view solvers and (ii)~\emph{loop-triggered surgical disambiguation}, where a vectorized short-cycle ($L\!\le\!4$) rotation-loop and error-weighted normalized-cut detector (\DetTimeNFifty{}--\DetTimeNTwoHundred{}\,s CPU at $N{=}50$--$200$) runs zero-shot Doppelgangers++ only on verified edges incident to flagged folded sub-models.
-Across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) spanning IMC25, ETH3D, an external five-collection benchmark, and four non-COLMAP hardware-GT collections (MoCap and KinectFusion), partitioning improves all four solver families: on pure hardware GT, it raises GLOMAP~1.2.0 (\HwgtGlomapDelta{}), DA3 (\HwgtDaDelta{}), $\pi^3$ (\HwgtPiDelta{}), and VGGT-1B (\HwgtVggtDelta{}; \ExtTwelveVggtUnp{}$\to$\ExtTwelveVggtPart{}, \ExtTwelveVggtDelta{} across 12 external collections), while revealing OOD over-pruning by the IMC25-trained 5-D pruner.
-For fold repair, our detector incurs 0/22 false triggers on clean collections (\SurgSpeedup{}$\times$ faster than exhaustive Doppelgangers++ with 0.00 over-pruning drop), removes all three observed folds ($n_{\mathrm{bad}}{=}0$ at $\tau{=}0.5$, mean \SurgObsDeltaFive{} vs.\ \SurgObsDeltaKall{} for hard blacklisting; IMC25 \MacroCleanBA{}$\to$\SurgImcFive{}; paper-default $\tau{=}0.8$: \SurgObsDeltaEight{}), and catches one blind VisymScenes fold zero-shot while identifying pervasive $N$-way symmetry as a scope boundary.
+Unordered multi-scene photo collections degrade classical Structure-from-Motion (SfM) and feed-forward 3D foundation models through three view-graph topology failures: cross-scene interference that collapses unpartitioned solvers, domain-shift intra-clique over-pruning by learned edge filters, and within-scene \emph{bimodal rotational pose folds} amplified by sub-model assignment heuristics.
+We present \textbf{Spatial-IMC}, an inference-time ground-truth-free pipeline combining (i)~\emph{match-graph partitioning} ahead of multi-view solvers, (ii)~a \emph{drop-set clique-contamination guard} (\CgMedMs{}\,ms CPU) that backs off edge pruning when proposed drops fall inside dense local cliques, and (iii)~\emph{loop-triggered surgical disambiguation}, where a vectorized short-cycle ($L\!\le\!4$) rotation-loop and error-weighted normalized-cut detector (\DetTimeNFifty{}--\DetTimeNTwoHundred{}\,s CPU at $N{=}50$--$200$) runs zero-shot Doppelgangers++ strictly on edges of flagged folded sub-models.
+Across \NumTotalSetsTwentyEight{} multi-scene collections (\NumTotalImagesTwentyEight{} images) spanning IMC25, ETH3D, external validation, non-COLMAP hardware-GT captures (MoCap and KinectFusion), and a pre-registered strictly blind 6-scene Tanks \& Temples benchmark (\texttt{e32-prereg}), partitioning improves all four solver families on every external suite (blind TnT: GLOMAP \BlindGlomapDelta{}, DA3 \BlindDaDelta{}, $\pi^3$ \BlindPiDelta{} to \BlindPiPart{}, VGGT-1B \BlindVggtDelta{}).
+Clique-guarded pruning lifts IMC25 strict 13-fold LODO BA from \MacroCleanBA{} to \CgImcLodo{} (\CgImcLodoDeltaVtwo{}) and retrospective 12-set external BA by \CgExtTwelveDelta{} ($p{=}0.002$), while trailing V2 by \BlindCgDelta{} on strictly blind TnT.
+Surgical disambiguation removes all three observed folds ($n_{\mathrm{bad}}{=}0$, \SurgObsDeltaFive{}; IMC25 \MacroCleanBA{}$\to$\SurgImcFive{}) and both blind TnT 3D-GT folds (\texttt{Church}, \texttt{Meeting Room} $\to n_{\mathrm{bad}}{=}0$, blind macro \BlindSurgFive{}), while exposing two geometric boundaries: raw-database two-view aliases trigger \BlindCleanFp{}/\BlindCleanModels{} clean $360^\circ$ TnT orbits (with $0.00$ surgical drop on \texttt{Caterpillar+Ignatius}), and collapsed $N$-way VisymScenes manifolds are spectrally unobservable for any $k\!\in\!\{2..5\}$.
 \end{abstract}
 
 \section{Introduction}
-Unordered multi-scene photo collections, which mix distinct scenes, repetitive architecture, and out-of-distribution (OOD) distractors, expose two view-graph topology failures in current 3D reconstruction pipelines.
-First, feed-forward 3D foundation models~\cite{da3,pi3,vggt} and global SfM~\cite{glomap} assume single-scene inputs; when fed mixed collections directly, cross-scene interference collapses pose accuracy and triggers memory failures, whereas incremental bundle adjustment (BA)~\cite{colmap,aliked,lightglue} suffers from learned-pruner domain shift across capture regimes.
-Second, within single scenes containing symmetric facades or repetitive geometry~\cite{jiang2012}, incremental BA welds two internally rigid camera halves at roughly $180^\circ$ (\emph{bimodal rotational pose folds}), while standard sub-model selection heuristics assign overlapping cameras to the folded component. Exhaustive learned disambiguation~\cite{doppelgangerspp} removes symmetric false matches but incurs high GPU cost and can over-prune clean non-folded collections.
+Unordered multi-scene photo collections, which mix distinct scenes, repetitive architecture, and out-of-distribution (OOD) distractors, expose three view-graph topology failures in current 3D reconstruction pipelines.
+First, feed-forward 3D foundation models~\cite{da3,pi3,vggt} and global SfM~\cite{glomap} assume single-scene inputs; when fed mixed collections directly, cross-scene interference collapses pose accuracy and triggers memory failures.
+Second, learned match-graph edge pruners trained on crowdsourced phototourism suffer severe domain shift on clean DSLR, indoor RGB-D, and object-centric captures, dropping dense intra-scene cliques and degrading incremental bundle adjustment (BA)~\cite{colmap,aliked,lightglue}.
+Third, within single scenes containing symmetric facades or repetitive geometry~\cite{jiang2012}, incremental BA welds two internally rigid camera halves at roughly $180^\circ$ (\emph{bimodal rotational pose folds}), while standard sub-model selection heuristics assign overlapping cameras to the folded component. Exhaustive learned disambiguation~\cite{doppelgangerspp} removes symmetric false matches but incurs high GPU cost and can over-prune clean non-folded collections.
 
-We address both failure modes with an inference-time ground-truth-free pipeline evaluated across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) plus five blind symmetric test sites:
+We address these failure modes with an inference-time ground-truth-free pipeline evaluated across \NumTotalSetsTwentyEight{} multi-scene collections (\NumTotalImagesTwentyEight{} images) plus five blind VisymScenes test sites:
 \begin{enumerate}
-\item \textbf{Partition-first multi-scene reconstruction:} match-graph partitioning consistently improves all four solver families (DA3, $\pi^3$, VGGT-1B, and GLOMAP~1.2.0) even on non-COLMAP hardware-GT captures (optical MoCap and RGB-D KinectFusion), while quantifying the OOD transfer failure of the IMC25 5-D edge pruner.
-\item \textbf{Loop-triggered surgical disambiguation:} a vectorized CPU rotation-loop and error-weighted normalized-cut detector ($61\times$ faster, \DetTimeNTwoHundred{}\,s at $N{=}200$) triggers zero-shot Doppelgangers++ only on verified edges incident to flagged folded sub-models ($4.2\%$ of edges across 25 collections), yielding \SurgSpeedup{}$\times$ speedup over exhaustive disambiguation, 0/22 false triggers on clean collections, and full elimination of all three observed folds ($n_{\mathrm{bad}}{=}0$).
+\item \textbf{Partition-first multi-scene reconstruction:} match-graph partitioning consistently improves all four solver families (DA3, $\pi^3$, VGGT-1B, and GLOMAP~1.2.0) across every external suite, including non-COLMAP hardware-GT captures (MoCap and KinectFusion) and strictly blind Tanks \& Temples (\texttt{e32-prereg}).
+\item \textbf{Drop-set clique-contamination guard:} inspecting the fraction $f_{\mathrm{clq}}$ of proposed dropped edges embedded inside dense local triangles (\CgMedMs{}\,ms CPU) resolves learned-pruner domain shift in 13-fold IMC25 LODO (\MacroCleanBA{}$\to$\CgImcLodo{}) and retrospective 12-set external transfer (\CgExtTwelveDelta{}, $p{=}0.002$), with strictly blind evaluation reported separately.
+\item \textbf{Loop-triggered surgical disambiguation and observability boundaries:} a vectorized CPU detector ($61\times$ faster, \DetTimeNTwoHundred{}\,s at $N{=}200$) triggers zero-shot Doppelgangers++ strictly on flagged sub-models, achieving \SurgSpeedup{}$\times$ speedup on Clean4, eliminating all three observed folds ($n_{\mathrm{bad}}{=}0$) and both blind TnT 3D-GT folds (blind macro \BlindSurgFive{}), while characterizing two explicit failure boundaries: collapsed $N$-way symmetry ($k\!\in\!\{2..5\}$ unobservability) and clean $360^\circ$-orbit false triggers from unpruned raw-database two-view aliases.
 \end{enumerate}
 
 \paragraph{Scope and failure conditions.}
-Our framework fails cleanly outside four explicit boundaries: (i)~when folded halves share no verified cross-half matches or short cycles ($L\!\le\!4$), loop closure cannot fire; (ii)~under pervasive $N$-way symmetry where negative doppelganger edges outnumber positive edges by $>2.5\times$, loop residuals exceed $170^\circ$ yet no bimodal two-half spectral cut exists; (iii)~the IMC25-trained 5-D edge pruner over-prunes clean OOD DSLR and indoor RGB-D captures unless disabled (\texttt{-{}-prune-mode off}); and (iv)~hard cross-cut blacklisting ($K{=}\mathrm{all}$) can fragment scenes with scarce clean bridges, which surgical Doppelgangers++ (\texttt{-{}-fold-repair dpp}) resolves at $\tau{=}0.5$. Section~2 reviews related work; Section~3 diagnoses rotational folds and sub-model selection; Section~4 specifies the vectorized detector, all 17 constants, and surgical repair; Section~5 presents pure hardware-GT, 12-set VGGT-1B, and surgical disambiguation experiments; Sections~6--7 discuss limitations and conclude. Per-collection tables, repository ledger mappings, routing, 3DGS ablations, and systems audits appear in Appendices~A--D.
+Our framework fails cleanly outside four explicit boundaries: (i)~when folded halves share no verified cross-half matches or short cycles ($L\!\le\!4$), loop closure cannot fire; (ii)~under pervasive $N$-way symmetry where negative edges outnumber positive edges by $>2.5\times$, BA collapses all faces into a single self-consistent manifold where BA-vs-$E$ spectral cuts fail for any $k\!\in\!\{2..5\}$ (Table~\ref{tab:nway_boundary}); (iii)~on clean $360^\circ$ symmetric object orbits (e.g., TnT \texttt{Caterpillar}), BA rejects opposite-side matches yet unpruned \texttt{database.db} two-view rows still induce $180^\circ$ BA-vs-$E$ gaps, causing false Stage-1 triggers (non-destructive under surgical DPP); and (iv)~hard cross-cut blacklisting ($K{=}\mathrm{all}$) can fragment scenes with scarce bridges, which surgical Doppelgangers++ (\texttt{-{}-fold-repair dpp}) resolves at $\tau{=}0.5$. Section~2 reviews related work; Section~3 diagnoses rotational folds; Section~4 specifies the clique-guarded pruner, vectorized detector, and surgical repair; Section~5 presents hardware-GT, clique-guard, blind TnT, surgical disambiguation, and observability-boundary experiments; Sections~6--7 discuss limitations and conclude. Per-collection tables, ledger mappings, routing, and systems audits appear in Appendices~A--C (downstream 3DGS quantitative ablations are archived in \texttt{docs/RESULTS.md}).
 
 \section{Related Work}
 \paragraph{Incremental and global SfM.}
@@ -118,9 +121,9 @@ Under COLMAP's default \texttt{multiple\_models=true} (\texttt{incremental\_pipe
 \label{fig:fold_3d}
 \end{figure*}
 
-\section{Method: GT-Free Fold Detection, Repair, and Collapse Guard}
+\section{Method: Clique-Guarded Pruning, Fold Detection, and Surgical Repair}
 \label{sec:method}
-Figure~\ref{fig:fold_method} outlines the inference-time GT-free diagnostic and repair pipeline implemented in \texttt{spatial\_imc/diagnostics/fold.py} and exposed via \texttt{spatial-imc reconstruct -{}-fold-guard}.
+Figure~\ref{fig:fold_method} outlines the inference-time GT-free fold diagnostic and repair pipeline implemented in \texttt{spatial\_imc/diagnostics/fold.py} (\texttt{-{}-fold-guard}) alongside the clique-guarded pruner in \texttt{spatial\_imc/graph\_ml/edge\_pruner.py} (\texttt{-{}-prune-mode clique\_guard}).
 
 \begin{figure*}[t]
 \centering
@@ -178,6 +181,14 @@ s_{\max}\!<\!s_{\max}^{\star}
 \end{equation}}
 Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collapse constants together with their calibration provenance.
 
+\subsection{Drop-Set Clique-Contamination Guard}
+\label{sec:clique_guard}
+Learned edge pruners trained on sparse crowdsourced phototourism misclassify valid wide-baseline or low-texture edges on clean OOD captures. Rather than thresholding raw graph statistics (which failed on indoor RGB-D trajectories in E29), we inspect the \emph{local neighborhood support of the pruner's own proposed drop set} $D = \{e \in E : \neg \mathrm{keep}(e)\}$ in the verified match graph $G=(V,E)$. Let $N(u)$ denote the neighbor set of image $u$ in $G$. An edge $e=(u,v)\in D$ is \emph{clique-embedded} if it closes at least $t_{\mathrm{cn}}{=}3$ common neighbors with Jaccard overlap $J(u,v) = |N(u)\cap N(v)| / |N(u)\cup N(v)| \ge J_{\min}{=}0.25$:
+{\footnotesize\begin{equation}
+f_{\mathrm{clq}}(D) = \frac{1}{|D|}\big|\{(u,v){\in}D : |N(u){\cap}N(v)|{\ge}t_{\mathrm{cn}},\, J(u,v){\ge}J_{\min}\}\big|.
+\end{equation}}
+Genuine inter-scene false bridges sit between disjoint visual communities ($J \approx 0$, low $f_{\mathrm{clq}}$), whereas OOD over-pruning cuts edges embedded inside coherent intra-scene triangles ($f_{\mathrm{clq}} \in [0.58, 0.93]$). Whenever $|D|/|E| \ge 0.10$ and $f_{\mathrm{clq}}(D) > \tau_{\mathrm{clq}}$ (default $\tau_{\mathrm{clq}}{=}0.45$, selected on 12/13 IMC25 LODO folds), the guard backs off to unpruned BA (\texttt{skip\_clique\_contaminated}) in \CgMedMs{}\,ms median CPU time without any ground truth.
+
 \begin{table*}[t]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{\input{tables/table_fold_constants.tex}}
@@ -225,7 +236,6 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 \bibitem{mipnerf360} J.~T. Barron et al. Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields. \emph{CVPR}, 2022.
 \bibitem{tumrgbd} J.~Sturm, N.~Engelhard, F.~Endres, W.~Burgard, and D.~Cremers. A Benchmark for the Evaluation of RGB-D SLAM Systems. \emph{IROS}, 2012.
 \bibitem{sevenscenes} J.~Shotton, B.~Glocker, C.~Zach, S.~Izadi, A.~Criminisi, and A.~Fitzgibbon. Scene Coordinate Regression Forests for Camera Relocalization in RGB-D Images. \emph{CVPR}, 2013.
-\bibitem{gsplat} V.~Ye et al. gsplat: An Open-Source Library for Gaussian Splatting. \emph{JMLR}, 2025.
 \end{thebibliography}
 }
 
@@ -233,12 +243,12 @@ Table~\ref{tab:constants} enumerates all 13 fold-detector constants and 4 collap
 \appendix
 \small
 \renewcommand{\arraystretch}{0.84}
-\section*{Supplementary Material (Appendices A--D)}
+\section*{Supplementary Material (Appendices A--C)}
 \addcontentsline{toc}{section}{Supplementary Material}
 
 \section{Per-Collection Breakdown Tables \& Experiment Mapping}
 \label{app:per_collection}
-Table~\ref{tab:exp_id_map} maps each semantic study name used in the main paper to its repository ledger ID under \texttt{experiments/} and machine-readable JSON artifact. Tables~\ref{tab:app_imc25}--\ref{tab:e28_router_v2} report the per-collection scores summarized in Tables~\ref{tab:macro_main}, \ref{tab:e29_hwgt}, and~\ref{tab:e30_surgical_dpp}. Table~\ref{tab:submodel_sel} reports the sub-model assignment audit (ledger E27). For completeness, adding the BA-statistics collapse trigger on top of fold-guarded BA (ledger E23, \textbf{rejected} because \texttt{relief} regressed by \ReliefImcDelta{}) reaches \EtwThreeImcColl{} (\EtwThreeImcCollDelta{}, 3/0/10, sign-test $p=\EtwThreeImcCollP{}$) in-sample on IMC25 by falling back on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$), \EtwThreeEthFg{} on ETH3D OOD, and \EtwThreeAllColl{} across all 16 collections ($p=\EtwThreeAllCollP{}$).
+Table~\ref{tab:exp_id_map} maps each semantic study name used in the main paper to its repository ledger ID under \texttt{experiments/} and machine-readable JSON artifact (downstream 3DGS quantitative ablations E08b/E18/E20 are non-SOTA diagnostic studies archived in \texttt{docs/RESULTS.md} rather than this manuscript). Tables~\ref{tab:app_imc25}--\ref{tab:e28_router_v2} report the per-collection scores summarized in Tables~\ref{tab:macro_main}, \ref{tab:e29_hwgt}, and~\ref{tab:e30_surgical_dpp}. Table~\ref{tab:submodel_sel} reports the sub-model assignment audit (ledger E27). For completeness, adding the BA-statistics collapse trigger on top of fold-guarded BA (ledger E23, \textbf{rejected} because \texttt{relief} regressed by \ReliefImcDelta{}) reaches \EtwThreeImcColl{} (\EtwThreeImcCollDelta{}, 3/0/10, sign-test $p=\EtwThreeImcCollP{}$) in-sample on IMC25 by falling back on \texttt{stairs} ($\rho_{\mathrm{ds}}=\StairsRegRatio{}<0.40$, $\mathrm{sh}_{\max}=\StairsShareMax{}$, $s_{\max}=\StairsSparsePts{}$), \EtwThreeEthFg{} on ETH3D OOD, and \EtwThreeAllColl{} across all 16 collections ($p=\EtwThreeAllCollP{}$).
 
 \begin{table}[h]
 \centering\scriptsize
@@ -250,7 +260,6 @@ Semantic Name (Main Paper) & Ledger ID & Primary Artifact (\texttt{benchmarks/})
 \midrule
 IMC25 in-sample study & E09 / E10 / E12 / E13 & \texttt{e09\_routing\_study.json}, \texttt{e10\_*.json} \\
 Sim(3) cluster / model merge & E15 / E16 & \texttt{e15\_cluster\_merge.json}, \texttt{e16\_*.json} \\
-3DGS quantitative ablations & E08b / E18 / E20 & \texttt{e17\_gsplat\_ablation.json}, \texttt{e20\_*.json} \\
 IMC25 fold audit \& repair & E19 / E22 & \texttt{fold\_audit.json}, \texttt{fold\_repair.json} \\
 ETH3D OOD benchmark & E21 & \texttt{e21\_eth3d\_ood.json} \\
 Collapse-trigger evaluation & E23 & \texttt{e23\_collapse\_and\_fold\_guard.json} \\
@@ -260,9 +269,12 @@ Sub-model assignment audit & E27 / E27b & \texttt{e27\_submodel\_selection.json}
 GLOMAP fix \& partition-first & E28 / E28b / E28c & \texttt{e24\_glomap\_fix.json}, \texttt{e28\_*.json} \\
 Pure hardware-GT \& VGGT-1B 12-set & E29 / E29b & \texttt{e29\_hardware\_gt.json} \\
 Loop-triggered surgical DPP \& blind & E30 / E30b & \texttt{e30\_loop\_triggered\_dpp.json} \\
+Clique-contamination OOD pruner & E31 / E31b & \texttt{e31\_clique\_ood\_pruner.json} \\
+Strictly blind TnT 6-scene 3D-GT & E32 / E32b & \texttt{e32\_blind\_tnt\_symmetric.json} \\
+$N$-way observability boundary audit & E32b & \texttt{nway\_observability\_audit.json} \\
 \bottomrule
 \end{tabular}}
-\caption{Mapping between semantic study names in the main text and repository Spec-Gate ledger IDs.}
+\caption{Mapping between semantic study names in the main text and repository Spec-Gate ledger IDs (43/43 PASS).}
 \label{tab:exp_id_map}
 \end{table}
 
@@ -303,10 +315,6 @@ Loop-triggered surgical DPP \& blind & E30 / E30b & \texttt{e30\_loop\_triggered
 \section{Per-Cluster Routing, Ceilings, and Sim(3) Re-Merging}
 \label{app:routing}
 Across the \NumClusters{} recovered IMC25 clusters (E09), BA registration ratio $\rho_C$ is bimodal (\NumRatioOne{} at $1.0$, \NumRatioZero{} at $0.0$, \NumRatioPartial{} partial). Per-cluster routing (\textbf{V5}, \MacroRouter{}) trails Clean~BA (\MacroCleanBA{}, paired bootstrap 95\% CI [\RouterVsCleanLo{}, \RouterVsCleanHi{}], mean \RouterVsCleanMean{}) because match-graph fragmentation penalizes clustering prior to routing; relative to same-partition always-BA (\MacroBAPart{}), V5 gains \RouterVsBAPartDelta{} macro IMC25 entirely from \texttt{stairs} (\StairsCleanBA{}$\to$\StairsRouter{}). At $(\rho^\star,s^\star)=(0.40,200)$, \texttt{min\_pts} is inactive and the rule agrees with the per-cluster oracle (\MacroOracle{}) on 74/\NumClusters{} clusters (\RuleAgreement\%, mean regret \MeanRegret{}; sole disagreement: \texttt{church}, regret \MaxRegret{}). Under leave-one-dataset-out (LODO) threshold selection, Router scores \MacroRouterLodo{} (\LodoDropCleanBA{} vs.\ Clean~BA). Ex-post ceilings (E12/E13) show that 2-backend $\max(\text{V2},\text{V6})$ reaches \JointCeiling{} (\JointCeilingDelta{} vs.\ V2) and 3-backend $\max(\text{V2},\text{GLOMAP}_{\text{part}},\text{V6})$ reaches \OracleThreeBackend{}, while dataset-level LODO gates collapse to fixed Clean~BA (\MacroCleanBA{}). Verified 3D--3D RANSAC Sim(3) re-merging (E15, LODO $\tau=0.65, m=80$ on 13/13 folds) lifts partitioned BA from \MacroBAPart{} to \EOneFiveLodo{} (\EOneFiveDelta{}, 9/9 true merges, 0 false merges, driven on rescued Clean~BA by \texttt{amy\_gardens} $+4.21$; \texttt{lizard\_pond} $-0.18$; 3/5 unchanged). Extending Sim(3) merging across distinct BA sub-models (E16) reaches \EOneSixInSample{} in-sample but drops to \EOneSixLodo{} under strict 13-fold LODO (\texttt{decision: rejected}). Pre-registered E28 (\texttt{e28-prereg}, Table~\ref{tab:e28_router_v2}) evaluates unified \texttt{FeedForwardBackend} (\texttt{DA3}, chunked $\pi^3$, optional \texttt{VGGT} cleanly skipped), GT-free Router~v2 over $\{\text{BA},\text{DA3},\pi^3,\pi^3\text{+BA}\}$, and GT-free OOD-safe pruning across all 21 collections: partitioning lifts $\pi^3$ by \EtwEightPiDeltaAll{} overall, OOD-safe pruning raises E24 BA from \EtwFourClean{} to \EtwEightOodEtwFour{} (All-21 \EtwEightOodAll{}), and IMC25 13-fold LODO Router~v2 reaches \EtwEightRouterImc{} ($>\MacroCleanBA{}$), whereas zero-shot E24 Router~v2 stays BA-primary (\EtwEightRouterEtwFour{} $< 79.06$, \texttt{rejected}; naive $\pi^3\text{+BA}$ degrades $\pi^3$ to \EtwEightPiRefAll{}).
-
-\section{Downstream 3DGS Quantitative Ablation}
-\label{app:3dgs}
-All 3DGS experiments are quantitative ablations (non-SOTA / not a primary contribution). Audit of legacy E08b~v2 (20{,}000 iters, SH-2, 10 shared views, \texttt{e08\_3dgs\_closure} workspace no longer on disk) established that both arms (\texttt{da3\_unposed}, deprecated alias \texttt{clean}, and \texttt{naive}) used unposed DA3 self-predicted cameras rather than BA poses. Controlled 3-seed (\{42,43,44\}) 30k-iter SH-3 ablations (E18) on \texttt{fountain} (13+10) and \texttt{baalshamin} (39+10; \texttt{church} excluded pre-registration with 17 train $<20$ after removing \ChurchFoldN{} folded poses) measured A0 \EOneEightAzero{}\,dB, best arm A3 (BA+undistort+pose-conditioned DA3 100k) \EOneEightAthree{}\,dB (\EOneEightDeltaAthree{}\,dB vs.\ A0), and bundled A4 \EOneEightAfour{}\,dB / LPIPS \EOneEightAfourLPIPS{} (\EOneEightDeltaAfour{}\,dB), failing all three pre-registered E18 gates (still $<15$\,dB / not usable). Single-factor protocol controls (E20) attributed the 2.29\,dB legacy gap to pose source rather than schedule, measured A0 export variance at std \EtwZeroAzeroStd{}\,dB across three DA3 exports, and reached \EtwZeroHeritagePSNR{}\,dB (LPIPS \EtwZeroHeritageLPIPS{}) on \texttt{heritage\_wall} and \EtwZeroChurchPSNR{}\,dB on repaired \texttt{church} (1/4 scenes $\ge18$\,dB, \texttt{rejected}).
 
 \section{Systems Engineering and Determinism Audit}
 \label{app:systems}
