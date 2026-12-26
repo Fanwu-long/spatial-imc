@@ -1,0 +1,68 @@
+{
+  "id": "E30b_loop_triggered_surgical_disambiguation_results",
+  "date": "2026-12-25",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Content-verifying result ledger paired with immutable pre-registration experiments/E30.json (frozen in commit 2bc856c and GitHub pre-release e30-prereg prior to execution). Evaluates two-stage GT-free Loop-Triggered Surgical Disambiguation (vectorized CPU short-cycle rotation-loop detector -> surgical zero-shot Doppelgangers++ restricted strictly to edges incident to flagged sub-models) at both th=0.5 (Bayes cutoff) and th=0.8 (paper default) across 25 multi-scene collections (3,087 imgs), 4 clean head-to-head Naive-vs-Surgical collections, 3 previously observed folds, and 5 strictly blind VisymScenes symmetric test sites.",
+  "single_change": "Zero post-preregistration edits to thresholds or acceptance gates; binds benchmarks/routing_study/e30_loop_triggered_dpp.json to SHA-256 and JSON-pointer Spec Gate verification without modifying immutable experiments/E30.json. Note on blind data source: Cornell test_set.tar.gz was throttled at ~6 KB/s, so the 5 blind symmetric scenes were extracted deterministically (alphabetical first 5 test sites) via HTTP Range from the official Hugging Face Doppelgangers++ test split (doppelgangers25/VisymScenes test_pairs_visym.npy).",
+  "invariants": [
+    "Immutable pre-registration experiments/E30.json remains strictly unmodified since tag e30-prereg (commit 2bc856c)",
+    "All 4 pre-registered acceptance gates PASS: clean4 speedup 77.47x (>20.0), clean4 loop-triggered over-pruning drop 0.00 (==0.0), observed3 fold mean delta @0.5 = +13.26 (>5.0; church +33.16, amy_gardens +4.21, relief +2.41), observed3 max n_bad after @0.5 = 0 (<=2)",
+    "Both th=0.5 (primary Bayes cutoff) and th=0.8 (Doppelgangers++ paper default) are reported side-by-side; at th=0.8 church remains partially folded (65.38, n_bad=19 vs 86.18, n_bad=0 at th=0.5)",
+    "25-collection multi-scene trigger audit: 3/25 flagged (church, amy_gardens, eth3d_doppelganger_relief), 0/22 false triggers on clean collections, reducing GPU-scored edges from ~20,500 to 860 (4.2%)",
+    "Clean4 head-to-head trade-off disclosed transparently: Naive DPP hurts ETs (-5.62 at 0.5 / -7.60 at 0.8) while helping eth3d_architecture_courtyard (+34.01) by severing cross-scene merges that are not within-scene rotational folds, at 77.5x higher wall-clock cost",
+    "Blind VisymScenes test (5 unseen symmetric sites, 250 imgs): Stage 1 flagged 1/5 zero-shot (siteSTR0023, 0.87s CPU) where surgical DPP removed 4/4 GT negative edges (0 remaining) while preserving 16/17 GT positive edges; on extreme N-way symmetry sites (siteSTR0010/0026/0028) where negative edges outnumber positive edges 2.5x-13x, max_loop_res > 170 deg fires but the bimodal 2-half cut declines to trigger (documented as an explicit scope boundary)"
+  ],
+  "split": "25 multi-scene collections trigger audit (3,087 imgs) + 4 clean head-to-head collections + 3 observed fold collections + 5 blind VisymScenes official test sites (250 imgs)",
+  "acceptance_gate": [
+    {"metric": "clean4_gpu_speedup_loop_vs_naive", "op": ">", "value": 20.0},
+    {"metric": "clean4_loop_triggered_overpruning_drop", "op": "==", "value": 0.0},
+    {"metric": "observed3_fold_mean_delta_th05", "op": ">", "value": 5.0},
+    {"metric": "observed3_fold_max_nbad_after_th05", "op": "<=", "value": 2}
+  ],
+  "metrics": {
+    "clean4_gpu_speedup_loop_vs_naive": 77.47,
+    "clean4_loop_triggered_overpruning_drop": 0.0,
+    "clean4_naive_dpp_mean_delta_th05": 9.5467,
+    "clean4_naive_dpp_mean_delta_th08": 9.2135,
+    "observed3_fold_mean_delta_th05": 13.2626,
+    "observed3_fold_mean_delta_th08": 6.3997,
+    "observed3_fold_mean_delta_kall": 4.0316,
+    "observed3_fold_max_nbad_after_th05": 0,
+    "observed3_fold_max_nbad_after_th08": 19,
+    "all25_n_flagged": 3,
+    "all25_n_false_triggers_on_clean22": 0,
+    "imc25_13_v2_clean_ba_macro": 59.4082,
+    "imc25_13_loop_triggered_dpp_th05_macro": 62.2831,
+    "imc25_13_loop_triggered_dpp_th08_macro": 60.6994,
+    "imc25_13_delta_th05_vs_v2": 2.8749
+  },
+  "metric_sources": {
+    "clean4_gpu_speedup_loop_vs_naive": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/clean4_gpu_speedup_loop_vs_naive",
+    "clean4_loop_triggered_overpruning_drop": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/clean4_loop_triggered_overpruning_drop",
+    "clean4_naive_dpp_mean_delta_th05": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/clean4_naive_dpp_mean_delta_th05",
+    "clean4_naive_dpp_mean_delta_th08": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/clean4_naive_dpp_mean_delta_th08",
+    "observed3_fold_mean_delta_th05": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/observed3_fold_mean_delta_th05",
+    "observed3_fold_mean_delta_th08": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/observed3_fold_mean_delta_th08",
+    "observed3_fold_mean_delta_kall": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/observed3_fold_mean_delta_kall",
+    "observed3_fold_max_nbad_after_th05": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/observed3_fold_max_nbad_after_th05",
+    "observed3_fold_max_nbad_after_th08": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/observed3_fold_max_nbad_after_th08",
+    "all25_n_flagged": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/all25_n_flagged",
+    "all25_n_false_triggers_on_clean22": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/all25_n_false_triggers_on_clean22",
+    "imc25_13_v2_clean_ba_macro": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/imc25_13_v2_clean_ba_macro",
+    "imc25_13_loop_triggered_dpp_th05_macro": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/imc25_13_loop_triggered_dpp_th05_macro",
+    "imc25_13_loop_triggered_dpp_th08_macro": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/imc25_13_loop_triggered_dpp_th08_macro",
+    "imc25_13_delta_th05_vs_v2": "benchmarks/routing_study/e30_loop_triggered_dpp.json#/gate_metrics/imc25_13_delta_th05_vs_v2"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e30_loop_triggered_dpp.json": "61ef55adaa893e44"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e30_loop_triggered_dpp.json",
+    "experiments/E30.json",
+    "spatial_imc/diagnostics/_fold/loops.py",
+    "spatial_imc/diagnostics/_fold/dpp_disambiguator.py",
+    "research/studies/e30_loop_triggered_dpp.py",
+    "scripts/run_e30_loop_triggered_dpp.py"
+  ]
+}

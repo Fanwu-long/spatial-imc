@@ -98,6 +98,14 @@ class SpatialImcSettings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("SPATIAL_IMC_VGGT_CKPT_PATH", "VGGT_CKPT_PATH"),
     )
+    dpp_src_path: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_DPP_SRC_PATH", "DPP_SRC_PATH"),
+    )
+    dpp_ckpt_path: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SPATIAL_IMC_DPP_CKPT_PATH", "DPP_CKPT_PATH"),
+    )
     glomap_bin: str = Field(
         default="glomap",
         validation_alias=AliasChoices("SPATIAL_IMC_GLOMAP_BIN", "GLOMAP_BIN"),
