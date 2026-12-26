@@ -7,7 +7,7 @@
 ![Release](https://img.shields.io/badge/release-v6.0.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-45%2F45%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-46%2F46%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
@@ -33,7 +33,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 168 test functions ([web,distributed] 165 collected, 20 skipped) + 45/45 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 169 test functions ([web,distributed] 166 collected, 20 skipped) + 46/46 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 

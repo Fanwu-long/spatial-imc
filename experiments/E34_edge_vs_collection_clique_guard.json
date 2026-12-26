@@ -1,0 +1,62 @@
+{
+  "id": "E34_edge_vs_collection_clique_guard",
+  "date": "2026-12-26",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Replacing E31's collection-level binary clique-contamination switch with per-edge clique protection (spatial_imc/graph_ml/edge_pruner.py::keep_mask_edge_clique_guard: unconditionally exempting verified edges with CN(u,v) >= t_cn AND Jaccard(u,v) >= J_min while applying the monotone 5-D pruner strictly to non-clique weak links) outperforms V1 Unpruned BA across all 28 multi-scene collections (IMC25 13-fold strict LODO + Ext-12 + Blind-TnT 3) AND outperforms Collection-Level E31 on mixed collections containing both dense clean cliques and cross-scene false bridges, with strictly < 5 ms median CPU overhead and zero ground truth at inference. Benchmarked head-to-head against V1 Unpruned BA (primary reference), V2 Monotone Pruner, Collection-Level Clique-Guard (E31), and pure rule-only zero-ML topological bridge cutting (CN & Jaccard only).",
+  "single_change": "Add per-edge topological clique exemption keep_mask_edge_clique_guard (CN>=t_cn & Jaccard>=J_min) and pure rule-only keep_mask_rule_only_cn_jaccard in spatial_imc/graph_ml/edge_pruner.py; evaluate all 5 pruning policies via deterministic single-thread COLMAP BA (num_threads=1) and the unmodified official IMC25 scorer across all 28 collections with V1 Unpruned BA as primary reference.",
+  "frozen_parameters": {
+    "ba_num_threads": 1,
+    "base_pruner_weights": "models/edge_pruner_lodo.json",
+    "base_threshold": 0.45,
+    "min_node_degree": 3,
+    "min_rescue_prob": 0.20,
+    "edge_clique_guard_lodo_grid": [
+      {"t_cn": 2, "j_min": 0.15},
+      {"t_cn": 3, "j_min": 0.25},
+      {"t_cn": 4, "j_min": 0.30},
+      {"t_cn": 5, "j_min": 0.35}
+    ],
+    "rule_only_lodo_grid": [
+      {"r_cn": 1, "r_j": 0.05},
+      {"r_cn": 2, "r_j": 0.10},
+      {"r_cn": 3, "r_j": 0.15},
+      {"r_cn": 3, "r_j": 0.25}
+    ],
+    "lodo_tie_break_rule": "smallest (t_cn, j_min) / (r_cn, r_j) on exact ties",
+    "e31_collection_guard_frozen": {
+      "clique_min_common_neighbors": 3,
+      "clique_min_jaccard": 0.25,
+      "min_drop_frac": 0.10,
+      "max_clique_contamination": 0.45
+    },
+    "mixed_bridge_diagnostic_subset": [
+      "pt_stpeters_stpauls",
+      "fbk_vineyard",
+      "imc2023_heritage",
+      "eth3d_architecture_courtyard",
+      "e32_tnt_sym_church_courthouse",
+      "e32_tnt_sym_meetingroom_barn"
+    ]
+  },
+  "invariants": [
+    "Committed in standalone git commit and tagged e34-prereg BEFORE executing E34 evaluation on Ext-12 or Blind-TnT",
+    "V1 Unpruned BA is the primary reference baseline across IMC25 (13), Ext-12 (12), Blind-TnT (3), and All-28 (28); exact two-sided binomial sign tests reported vs V1, V2, and E31",
+    "Every new pruned edge set differing from cached V1/V2 runs real deterministic single-thread COLMAP BA (num_threads=1) and unmodified official IMC25 scoring; identical edge masks deterministically reuse cached V1/V2 scores",
+    "Hyperparameters (t_cn, J_min) for Edge-Level Clique-Guard and (r_cn, r_j) for Rule-Only CN/Jaccard are selected strictly via 13-fold IMC25 LODO; modal LODO optimum is transferred zero-shot to Ext-12 and Blind-TnT",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST mark E34b rejected with mechanistic explanation"
+  ],
+  "split": "All 28 multi-scene collections (3,339 images): IMC25 Train (13, strict 13-fold LODO) + Ext-12 (ETH3D 3 + E24 5 + HW-GT E29 4, zero-shot) + Blind-TnT E32 (3, zero-shot)",
+  "acceptance_gate": [
+    {"metric": "e34_edge_imc25_lodo_delta_vs_v1", "op": ">", "value": 0.0},
+    {"metric": "e34_edge_ext12_delta_vs_v1", "op": ">=", "value": 0.0},
+    {"metric": "e34_edge_blind_tnt_delta_vs_v1", "op": ">=", "value": 0.0},
+    {"metric": "e34_edge_all28_delta_vs_v1", "op": ">=", "value": 1.0},
+    {"metric": "e34_edge_all28_delta_vs_e31", "op": ">=", "value": 0.25},
+    {"metric": "e34_edge_median_overhead_ms", "op": "<", "value": 5.0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E34_edge_vs_collection_clique_guard.json"
+  ]
+}

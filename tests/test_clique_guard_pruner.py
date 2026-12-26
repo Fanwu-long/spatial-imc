@@ -9,10 +9,14 @@ import numpy as np
 from spatial_imc.cli import build_parser
 from spatial_imc.graph_ml.edge_pruner import (
     CLIQUE_GUARD_DEFAULTS,
+    EDGE_CLIQUE_GUARD_DEFAULTS,
     EdgeObservation,
     MatchGraphEdgePruner,
     build_edge_feature_matrix,
     compute_drop_set_clique_contamination,
+    compute_edge_clique_support,
+    keep_mask_edge_clique_guard,
+    keep_mask_rule_only_cn_jaccard,
 )
 
 REPO = Path(__file__).resolve().parents[1]
@@ -125,6 +129,59 @@ class TestCliqueContaminationGuard(unittest.TestCase):
 
         ns = build_parser().parse_args(["reconstruct", "demo", "--prune-mode", "clique_guard"])
         self.assertEqual(ns.prune_mode, "clique_guard")
+        ns2 = build_parser().parse_args(["reconstruct", "demo", "--prune-mode", "edge_clique_guard"])
+        self.assertEqual(ns2.prune_mode, "edge_clique_guard")
+
+    def test_edge_clique_guard_protects_dense_clique_while_pruning_false_bridges(self) -> None:
+        # Mixed scene: two dense 8-cliques (domain-shifted low probs) + 4 weak cross-scene bridges (CN=0, J=0)
+        clique_a = _complete_clique_edges("A", 8, inliers=25, conf=0.30)
+        clique_b = _complete_clique_edges("B", 8, inliers=25, conf=0.30)
+        bridges = [
+            _make_edge("A_0", "B_0", inliers=15, raw=80, conf=0.20),
+            _make_edge("A_1", "B_1", inliers=15, raw=80, conf=0.20),
+            _make_edge("A_2", "B_2", inliers=15, raw=80, conf=0.20),
+            _make_edge("A_3", "B_3", inliers=15, raw=80, conf=0.20),
+        ]
+        edges = clique_a + clique_b + bridges
+        n_intra = len(clique_a) + len(clique_b)
+        # Simulate severe domain-shifted low monotone probabilities across ALL edges
+        probs = np.array([0.22] * n_intra + [0.12] * len(bridges), dtype=np.float64)
+
+        cn, jacc = compute_edge_clique_support(edges)
+        self.assertTrue(bool(np.all(cn[:n_intra] >= 6)))
+        self.assertTrue(bool(np.all(jacc[:n_intra] > 0.70)))
+        self.assertTrue(bool(np.all(cn[n_intra:] == 0)))
+        self.assertTrue(bool(np.all(jacc[n_intra:] == 0.0)))
+
+        keep, meta = keep_mask_edge_clique_guard(
+            edges,
+            probs,
+            t_cn=int(EDGE_CLIQUE_GUARD_DEFAULTS["t_cn"]),
+            j_min=float(EDGE_CLIQUE_GUARD_DEFAULTS["j_min"]),
+            base_threshold=0.45,
+            min_node_degree=3,
+            min_rescue_prob=0.20,
+        )
+        # Every intra-clique edge exempted & kept; every weak cross-scene bridge dropped
+        self.assertTrue(bool(np.all(keep[:n_intra])))
+        self.assertTrue(bool(np.all(~keep[n_intra:])))
+        self.assertEqual(meta["n_clique_protected"], n_intra)
+        self.assertEqual(meta["n_protected_exempted_from_pruner"], n_intra)
+        self.assertEqual(meta["edges_dropped"], len(bridges))
+        self.assertLess(meta["guard_overhead_ms"], 5.0)
+
+        # Also verify MatchGraphEdgePruner method wrapper + pure rule-only CN/Jaccard pruner
+        pruner = MatchGraphEdgePruner.load(REPO / "models" / "edge_pruner_lodo.json")
+        X = build_edge_feature_matrix(edges)
+        keep_m, meta_m = pruner.keep_mask_edge_clique_guard(edges, X, base_threshold=0.999)
+        self.assertTrue(bool(np.all(keep_m[:n_intra])))
+        self.assertTrue(bool(np.all(~keep_m[n_intra:])))
+        self.assertLess(meta_m["guard_overhead_ms"], 5.0)
+
+        keep_r, meta_r = keep_mask_rule_only_cn_jaccard(edges, min_common_neighbors=1, min_jaccard=0.05)
+        self.assertTrue(bool(np.all(keep_r[:n_intra])))
+        self.assertTrue(bool(np.all(~keep_r[n_intra:])))
+        self.assertLess(meta_r["guard_overhead_ms"], 5.0)
 
 
 if __name__ == "__main__":

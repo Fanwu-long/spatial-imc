@@ -191,6 +191,224 @@ CLIQUE_GUARD_DEFAULTS: dict[str, float | int] = {
     "max_clique_contamination": 0.45,
 }
 
+# Frozen GT-free defaults for Edge-Level Clique Guard (E34): any edge (u, v)
+# supported by CN(u, v) >= t_cn common neighbors AND Jaccard(u, v) >= j_min on
+# the unpruned verified match graph is unconditionally exempted from pruning;
+# the monotone pruner acts strictly on non-clique weak-link edges.
+EDGE_CLIQUE_GUARD_DEFAULTS: dict[str, float | int] = {
+    "t_cn": 3,
+    "j_min": 0.25,
+    "base_threshold": 0.45,
+    "min_node_degree": 3,
+    "min_rescue_prob": 0.20,
+}
+
+
+def compute_edge_clique_support(
+    edges: list[EdgeObservation],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute per-edge common-neighbor count ``CN(u, v)`` and Jaccard ``J(u, v)``.
+
+    Purely graph-theoretic and GT-free over the unpruned verified match graph
+    (edges with ``inliers > 0``). Runs in ``O(sum deg(u))`` (< 5 ms for typical
+    200-view SfM graphs).
+    """
+    n_edges = len(edges)
+    if n_edges == 0:
+        return np.empty((0,), dtype=np.int32), np.empty((0,), dtype=np.float64)
+
+    adj: dict[str, set[str]] = {}
+    for e in edges:
+        if e.inliers > 0 and e.image0 != e.image1:
+            adj.setdefault(e.image0, set()).add(e.image1)
+            adj.setdefault(e.image1, set()).add(e.image0)
+
+    cn_arr = np.empty(n_edges, dtype=np.int32)
+    jacc_arr = np.empty(n_edges, dtype=np.float64)
+    for idx, e in enumerate(edges):
+        u, v = e.image0, e.image1
+        n0 = adj.get(u)
+        n1 = adj.get(v)
+        if not n0 or not n1:
+            cn_arr[idx] = 0
+            jacc_arr[idx] = 0.0
+            continue
+        if len(n0) <= len(n1):
+            inter = sum(1 for x in n0 if x in n1 and x != u and x != v)
+        else:
+            inter = sum(1 for x in n1 if x in n0 and x != u and x != v)
+        d0 = len(n0) - (1 if v in n0 else 0)
+        d1 = len(n1) - (1 if u in n1 else 0)
+        union = d0 + d1 - inter
+        cn_arr[idx] = inter
+        jacc_arr[idx] = float(inter) / float(union) if union > 0 else 0.0
+    return cn_arr, jacc_arr
+
+
+def keep_mask_edge_clique_guard(
+    edges: list[EdgeObservation],
+    probs: np.ndarray,
+    *,
+    t_cn: int = 3,
+    j_min: float = 0.25,
+    base_threshold: float = 0.45,
+    min_node_degree: int = 3,
+    min_rescue_prob: float = 0.20,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Edge-level clique protection + monotone pruning on non-clique weak links (E34).
+
+    For each verified edge ``e = (u, v)``:
+      - If ``CN(u, v) >= t_cn`` AND ``Jaccard(u, v) >= j_min``, exempt ``e``
+        unconditionally (keep = True).
+      - Otherwise apply the monotone pruner threshold ``probs >= base_threshold``
+        with connectivity-safe per-node degree floor rescue on remaining edges
+        (``prob >= min_rescue_prob``).
+
+    Purely graph-theoretic and GT-free; CPU overhead is typically < 5 ms.
+    """
+    import time
+
+    t0 = time.perf_counter()
+    n = len(edges)
+    if n == 0:
+        return np.empty((0,), dtype=bool), {
+            "guard_mode": "edge_clique_guard",
+            "n_edges": 0,
+            "n_clique_protected": 0,
+            "n_protected_exempted_from_pruner": 0,
+            "edges_kept": 0,
+            "edges_dropped": 0,
+            "drop_frac": 0.0,
+            "t_cn": int(t_cn),
+            "j_min": float(j_min),
+            "base_threshold": float(base_threshold),
+            "guard_overhead_ms": 0.0,
+        }
+    p_arr = np.asarray(probs, dtype=np.float64)
+    if len(p_arr) != n:
+        raise ValueError(f"edges ({n}) and probs ({len(p_arr)}) length mismatch")
+
+    cn, jacc = compute_edge_clique_support(edges)
+    clique_protected = (cn >= int(t_cn)) & (jacc >= float(j_min))
+    pruner_keep = p_arr >= float(base_threshold)
+    keep = clique_protected | pruner_keep
+
+    if min_node_degree > 0:
+        deg: dict[str, int] = {}
+        incident: dict[str, list[tuple[float, int]]] = {}
+        for idx, e in enumerate(edges):
+            incident.setdefault(e.image0, []).append((float(p_arr[idx]), idx))
+            incident.setdefault(e.image1, []).append((float(p_arr[idx]), idx))
+            deg.setdefault(e.image0, 0)
+            deg.setdefault(e.image1, 0)
+            if keep[idx]:
+                deg[e.image0] += 1
+                deg[e.image1] += 1
+        for node in sorted(incident.keys(), key=lambda u: (deg[u], u)):
+            if deg[node] >= min_node_degree:
+                continue
+            for prob, idx in sorted(incident[node], key=lambda item: (-item[0], item[1])):
+                if deg[node] >= min_node_degree:
+                    break
+                if keep[idx] or prob < float(min_rescue_prob):
+                    continue
+                keep[idx] = True
+                e = edges[idx]
+                deg[e.image0] += 1
+                deg[e.image1] += 1
+
+    ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    n_kept = int(keep.sum())
+    n_dropped = n - n_kept
+    n_exempted = int(np.sum(clique_protected & (~pruner_keep)))
+    return keep, {
+        "guard_mode": "edge_clique_guard",
+        "n_edges": n,
+        "n_clique_protected": int(clique_protected.sum()),
+        "n_protected_exempted_from_pruner": n_exempted,
+        "edges_kept": n_kept,
+        "edges_dropped": n_dropped,
+        "drop_frac": round(float(n_dropped) / float(n), 4),
+        "t_cn": int(t_cn),
+        "j_min": float(j_min),
+        "base_threshold": float(base_threshold),
+        "guard_overhead_ms": ms,
+    }
+
+
+def keep_mask_rule_only_cn_jaccard(
+    edges: list[EdgeObservation],
+    *,
+    min_common_neighbors: int = 1,
+    min_jaccard: float = 0.05,
+    min_node_degree: int = 3,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Pure zero-ML topological bridge pruner using strictly ``CN(u, v)`` and ``Jaccard(u, v)``.
+
+    Keeps an edge iff ``CN(u, v) >= min_common_neighbors`` AND
+    ``Jaccard(u, v) >= min_jaccard``, with an optional connectivity-safe degree
+    floor that rescues highest-Jaccard/CN incident edges only for low-degree nodes
+    (preventing sparse single scenes from shattering while cutting bridges between
+    dense communities whose endpoints already satisfy ``deg >= min_node_degree``).
+    """
+    import time
+
+    t0 = time.perf_counter()
+    n = len(edges)
+    if n == 0:
+        return np.empty((0,), dtype=bool), {
+            "guard_mode": "rule_only_cn_jaccard",
+            "n_edges": 0,
+            "edges_kept": 0,
+            "edges_dropped": 0,
+            "drop_frac": 0.0,
+            "min_common_neighbors": int(min_common_neighbors),
+            "min_jaccard": float(min_jaccard),
+            "guard_overhead_ms": 0.0,
+        }
+
+    cn, jacc = compute_edge_clique_support(edges)
+    keep = (cn >= int(min_common_neighbors)) & (jacc >= float(min_jaccard))
+
+    if min_node_degree > 0:
+        deg: dict[str, int] = {}
+        incident: dict[str, list[tuple[float, int, int]]] = {}
+        for idx, e in enumerate(edges):
+            item = (float(jacc[idx]), int(cn[idx]), idx)
+            incident.setdefault(e.image0, []).append(item)
+            incident.setdefault(e.image1, []).append(item)
+            deg.setdefault(e.image0, 0)
+            deg.setdefault(e.image1, 0)
+            if keep[idx]:
+                deg[e.image0] += 1
+                deg[e.image1] += 1
+        for node in sorted(incident.keys(), key=lambda u: (deg[u], u)):
+            if deg[node] >= min_node_degree:
+                continue
+            for _jv, _cv, idx in sorted(incident[node], key=lambda t: (-t[0], -t[1], t[2])):
+                if deg[node] >= min_node_degree:
+                    break
+                if keep[idx]:
+                    continue
+                keep[idx] = True
+                e = edges[idx]
+                deg[e.image0] += 1
+                deg[e.image1] += 1
+
+    ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    n_kept = int(keep.sum())
+    n_dropped = n - n_kept
+    return keep, {
+        "guard_mode": "rule_only_cn_jaccard",
+        "n_edges": n,
+        "edges_kept": n_kept,
+        "edges_dropped": n_dropped,
+        "drop_frac": round(float(n_dropped) / float(n), 4),
+        "min_common_neighbors": int(min_common_neighbors),
+        "min_jaccard": float(min_jaccard),
+        "guard_overhead_ms": ms,
+    }
+
 
 def compute_drop_set_clique_contamination(
     edges: list[EdgeObservation],
@@ -544,6 +762,29 @@ class MatchGraphEdgePruner:
             "min_drop_frac": float(min_drop_frac),
             "max_clique_contamination": float(max_clique_contamination),
         }
+
+    def keep_mask_edge_clique_guard(
+        self,
+        edges: list[EdgeObservation],
+        X: np.ndarray,
+        *,
+        t_cn: int = 3,
+        j_min: float = 0.25,
+        base_threshold: float = 0.45,
+        min_node_degree: int = 3,
+        min_rescue_prob: float = 0.20,
+    ) -> tuple[np.ndarray, dict[str, Any]]:
+        """Edge-level clique protection: exempt ``CN>=t_cn & Jaccard>=j_min`` edges from pruning."""
+        probs = self.predict_proba(X)
+        return keep_mask_edge_clique_guard(
+            edges,
+            probs,
+            t_cn=int(t_cn),
+            j_min=float(j_min),
+            base_threshold=float(base_threshold),
+            min_node_degree=int(min_node_degree),
+            min_rescue_prob=float(min_rescue_prob),
+        )
 
     def keep_mask_connectivity_safe(
         self,

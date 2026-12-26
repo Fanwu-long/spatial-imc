@@ -190,9 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_recon.add_argument(
         "--prune-mode",
-        choices=("monotone", "ood_safe", "clique_guard", "off"),
+        choices=("monotone", "ood_safe", "clique_guard", "edge_clique_guard", "off"),
         default="clique_guard",
-        help="Match-graph edge pruning mode: clique_guard (default, drop-set clique-contamination backoff), monotone (IMC25 5-D pruner), ood_safe (z-score), or off",
+        help="Match-graph edge pruning mode: clique_guard (default, collection drop-set backoff), edge_clique_guard (per-edge CN+Jaccard exemption), monotone (IMC25 5-D pruner), ood_safe (z-score), or off",
     )
     p_recon.add_argument("--ascii-ply", action="store_true", help="Write ASCII PLY instead of compact Binary PLY + normals")
     p_recon.add_argument("--sampling", choices=("voxel", "random"), default="voxel", help="Point cloud downsampling mode")

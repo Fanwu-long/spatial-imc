@@ -323,7 +323,7 @@ def _run_default_sparse_frontend(
             pruner_backoff_skipped = False
             pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
             if (
-                cfg.prune_mode in ("monotone", "ood_safe", "clique_guard")
+                cfg.prune_mode in ("monotone", "ood_safe", "clique_guard", "edge_clique_guard")
                 and cfg.use_connectivity_safe_pruner
                 and edge_obs
                 and pruner_path.is_file()
@@ -361,6 +361,14 @@ def _run_default_sparse_frontend(
                             "Clique-contamination guard skipped pruning "
                             f"(drop_frac={cg_meta['drop_frac']:.2f}, f_clq={cg_meta['clique_contamination']:.2f})."
                         )
+                elif cfg.prune_mode == "edge_clique_guard":
+                    keep_mask, _ecg_meta = pruner.keep_mask_edge_clique_guard(
+                        edge_obs,
+                        X,
+                        base_threshold=cfg.edge_threshold,
+                        min_node_degree=cfg.pruner_min_node_degree,
+                        min_rescue_prob=cfg.pruner_min_rescue_prob,
+                    )
                 else:
                     keep_mask = pruner.keep_mask_connectivity_safe(
                         edge_obs,
@@ -375,7 +383,8 @@ def _run_default_sparse_frontend(
                         if not kept:
                             drop_pairs.add(key)
                         else:
-                            eff = max(float(prob), float(cfg.edge_threshold))
+                            floor_w = float(cfg.weak_bridge_threshold) if cfg.prune_mode == "edge_clique_guard" else float(cfg.edge_threshold)
+                            eff = max(float(prob), floor_w)
                             if key not in pruned_weights or eff > pruned_weights[key]:
                                 pruned_weights[key] = eff
                     cleaned_before_ba = True
@@ -546,7 +555,7 @@ def _apply_lodo_pruner(
 
     pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
     if (
-        cfg.prune_mode in ("monotone", "ood_safe", "clique_guard")
+        cfg.prune_mode in ("monotone", "ood_safe", "clique_guard", "edge_clique_guard")
         and frontend.edge_observations
         and pruner_path.is_file()
     ):
@@ -583,6 +592,14 @@ def _apply_lodo_pruner(
                     "using raw geometric weights."
                 )
                 return _raw_geometric_result()
+        elif cfg.prune_mode == "edge_clique_guard":
+            keep_mask, _ecg_meta = pruner.keep_mask_edge_clique_guard(
+                frontend.edge_observations,
+                X,
+                base_threshold=cfg.edge_threshold,
+                min_node_degree=cfg.pruner_min_node_degree,
+                min_rescue_prob=cfg.pruner_min_rescue_prob,
+            )
         else:
             keep_mask = pruner.keep_mask_connectivity_safe(
                 frontend.edge_observations,
