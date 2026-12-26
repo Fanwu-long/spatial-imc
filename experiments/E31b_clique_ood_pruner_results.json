@@ -1,0 +1,79 @@
+{
+  "id": "E31b_clique_ood_pruner_results",
+  "date": "2026-12-26",
+  "status": "completed",
+  "decision": "accepted",
+  "hypothesis": "Content-verifying result ledger paired with frozen E31 pre-registration (experiments/E31_clique_contamination_ood_pruner.json, commit cd3f806). Evaluates the production Drop-Set Clique-Contamination Guard (spatial_imc.graph_ml.edge_pruner.compute_drop_set_clique_contamination / --prune-mode clique_guard) across all 25 cached multi-scene collections (strict 13-fold IMC25 LODO + 12-set external retrospective transfer across ETH3D, E24, and pure hardware-GT E29).",
+  "single_change": "Zero post-freeze edits to thresholds or acceptance gates; binds benchmarks/routing_study/e31_clique_ood_pruner.json to 64-bit SHA-256 prefix and JSON-pointer Spec Gate checks.",
+  "invariants": [
+    "Frozen pre-registration experiments/E31_clique_contamination_ood_pruner.json remains unmodified since commit cd3f806",
+    "All 5 pre-registered acceptance gates PASS: IMC25 13-fold strict LODO macro 61.68 (>= 59.41; +2.27 vs V2, +3.75 vs V1; 12/13 folds pick tau_clq=0.45), pure hardware-GT delta +6.70 (>= +4.0; 69.03 -> 75.73, 0.00 loss vs V1), Ext-12 delta +4.41 (>= +2.5; 10/0/2 W/L/T, exact sign test p=0.00195), Ext-12 n_hurt == 0, median CPU guard overhead 1.125 ms (< 20 ms)",
+    "Explicitly discloses that Phase 0 read-only diagnostics inspected f_clq across the 25 cached sets; strictly blind zero-shot validation is reserved for the untouched Tanks & Temples multi-scene benchmark in E32",
+    "Sensitivity plateau verified: every tau_clq in [0.40, 0.55] achieves identical Ext-12 macro 76.77 and pure hardware-GT macro 75.73",
+    "All prior benchmarks/*.json remain strictly unmodified"
+  ],
+  "split": "All 25 cached multi-scene collections (IMC25 13 strict LODO + ETH3D 3 + E24 5 + pure hardware-GT 4 = 3,087 images)",
+  "acceptance_gate": [
+    {"metric": "imc25_13_lodo_macro", "op": ">=", "value": 59.41},
+    {"metric": "hwgt_4_delta_vs_v2", "op": ">=", "value": 4.0},
+    {"metric": "ext12_delta_vs_v2", "op": ">=", "value": 2.5},
+    {"metric": "ext12_n_hurt_vs_v2", "op": "==", "value": 0},
+    {"metric": "median_guard_overhead_ms", "op": "<", "value": 20.0}
+  ],
+  "metrics": {
+    "imc25_13_lodo_macro": 61.6832,
+    "imc25_13_default_045_macro": 61.7697,
+    "imc25_13_lodo_delta_vs_v2": 2.2749,
+    "imc25_13_lodo_delta_vs_v1": 3.7473,
+    "eth3d_3_macro": 74.9568,
+    "eth3d_3_delta_vs_v2": 4.7761,
+    "e24_5_macro": 78.6816,
+    "e24_5_delta_vs_v2": 2.3496,
+    "hwgt_4_macro": 75.7325,
+    "hwgt_4_delta_vs_v2": 6.6994,
+    "ext12_macro": 76.7673,
+    "ext12_delta_vs_v2": 4.4062,
+    "ext12_delta_vs_v1": -0.1561,
+    "ext12_n_hurt_vs_v2": 0,
+    "ext12_sign_test_p_vs_v2": 0.001953,
+    "all25_macro": 68.9686,
+    "all25_delta_vs_v2": 3.3429,
+    "all25_delta_vs_v1": 1.9187,
+    "all25_sign_test_p_vs_v2": 0.000519,
+    "median_guard_overhead_ms": 1.125,
+    "max_guard_overhead_ms": 6.75
+  },
+  "metric_sources": {
+    "imc25_13_lodo_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/imc25_13_lodo_macro",
+    "imc25_13_default_045_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/imc25_13_default_045_macro",
+    "imc25_13_lodo_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/imc25_13_lodo_delta_vs_v2",
+    "imc25_13_lodo_delta_vs_v1": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/imc25_13_lodo_delta_vs_v1",
+    "eth3d_3_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/eth3d_3_macro",
+    "eth3d_3_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/eth3d_3_delta_vs_v2",
+    "e24_5_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/e24_5_macro",
+    "e24_5_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/e24_5_delta_vs_v2",
+    "hwgt_4_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/hwgt_4_macro",
+    "hwgt_4_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/hwgt_4_delta_vs_v2",
+    "ext12_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/ext12_macro",
+    "ext12_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/ext12_delta_vs_v2",
+    "ext12_delta_vs_v1": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/ext12_delta_vs_v1",
+    "ext12_n_hurt_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/ext12_n_hurt_vs_v2",
+    "ext12_sign_test_p_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/ext12_sign_test_p_vs_v2",
+    "all25_macro": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/all25_macro",
+    "all25_delta_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/all25_delta_vs_v2",
+    "all25_delta_vs_v1": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/all25_delta_vs_v1",
+    "all25_sign_test_p_vs_v2": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/all25_sign_test_p_vs_v2",
+    "median_guard_overhead_ms": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/median_guard_overhead_ms",
+    "max_guard_overhead_ms": "benchmarks/routing_study/e31_clique_ood_pruner.json#/gate_metrics/max_guard_overhead_ms"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e31_clique_ood_pruner.json": "6d2b4584bc0c5d3e"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e31_clique_ood_pruner.json",
+    "experiments/E31_clique_contamination_ood_pruner.json",
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "research/studies/e31_clique_ood_pruner.py",
+    "scripts/run_e31_clique_ood_pruner.py"
+  ]
+}
