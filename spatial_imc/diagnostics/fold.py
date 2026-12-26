@@ -25,6 +25,11 @@ from spatial_imc.diagnostics._fold.constants import (
     exact_sign_test_two_sided,
     rot_angle_deg,
 )
+from spatial_imc.diagnostics._fold.dpp_disambiguator import (
+    DoppelgangersPPDisambiguator,
+    collect_verified_pairs,
+    filter_db_by_pair_probs,
+)
 from spatial_imc.diagnostics._fold.loops import enumerate_rotation_loops
 from spatial_imc.diagnostics._fold.ncut import (
     _max_submodel_overlap,
@@ -48,6 +53,7 @@ __all__ = [
     "DEFAULT_COLLAPSE_CRITERION",
     "DEFAULT_FOLD_BRIDGE_CONSTANTS",
     "DEFAULT_FOLD_CONSTANTS",
+    "DoppelgangersPPDisambiguator",
     "FoldGuardSummary",
     "_camera_k_dist",
     "_max_submodel_overlap",
@@ -56,12 +62,14 @@ __all__ = [
     "blacklist_cross_cut_edges",
     "blacklist_cross_cut_pairs_multi",
     "blacklist_fold_supporting_cross_cut_edges",
+    "collect_verified_pairs",
     "compute_ba_collapse_stats",
     "compute_dataset_ba_reg_ratio",
     "detect_fold_for_model",
     "enumerate_rotation_loops",
     "evaluate_dataset_ba_collapse",
     "exact_sign_test_two_sided",
+    "filter_db_by_pair_probs",
     "normalized_cut_fold_bipartition",
     "repair_fold_blacklist_all",
     "repair_fold_blacklist_supporting",

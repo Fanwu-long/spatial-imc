@@ -63,6 +63,7 @@ class OrchestratorConfig:
     """Configuration for unified end-to-end multi-scene 3D reconstruction."""
 
     method: str = "routed_hybrid"  # routed_hybrid | graph_da3 | naive_da3
+    foundation_backend: str = "da3"  # da3 | pi3 | vggt
     model_id: str = "depth-anything/DA3-BASE"
     process_res: int = 504
     max_points: int = 60_000
@@ -73,7 +74,9 @@ class OrchestratorConfig:
     use_cgrsb: bool = True
     enable_sparse_ba: bool = True
     enable_fold_guard: bool = False
-    prune_mode: str = "monotone"  # monotone | off (disable IMC25 pruner on clean OOD captures)
+    fold_repair: str = "crosscut"  # crosscut | dpp (Loop-Triggered Surgical Doppelgangers++)
+    dpp_threshold: float = 0.5
+    prune_mode: str = "monotone"  # monotone | ood_safe | off
     use_connectivity_safe_pruner: bool = True
     pruner_min_node_degree: int = 3
     pruner_min_rescue_prob: float = 0.20
@@ -216,17 +219,37 @@ def _run_default_sparse_frontend(
             pruned_weights: dict[tuple[str, str], float] = {}
             cleaned_before_ba = False
             pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
-            if cfg.prune_mode == "monotone" and cfg.use_connectivity_safe_pruner and edge_obs and pruner_path.is_file():
+            if (
+                cfg.prune_mode in ("monotone", "ood_safe")
+                and cfg.use_connectivity_safe_pruner
+                and edge_obs
+                and pruner_path.is_file()
+            ):
                 pruner = MatchGraphEdgePruner.load(pruner_path)
                 X = build_edge_feature_matrix(edge_obs)
                 probs = pruner.predict_proba(X)
-                keep_mask = pruner.keep_mask_connectivity_safe(
-                    edge_obs,
-                    X,
-                    threshold=cfg.edge_threshold,
-                    min_node_degree=cfg.pruner_min_node_degree,
-                    min_rescue_prob=cfg.pruner_min_rescue_prob,
-                )
+                if cfg.prune_mode == "ood_safe":
+                    keep_mask, ood_meta = pruner.keep_mask_ood_safe(
+                        edge_obs,
+                        X,
+                        num_images=len(image_names),
+                        base_threshold=cfg.edge_threshold,
+                        min_node_degree=cfg.pruner_min_node_degree,
+                        min_rescue_prob=cfg.pruner_min_rescue_prob,
+                    )
+                    if ood_meta.get("ood_mode") != "standard":
+                        warnings.append(
+                            f"OOD-safe pruner activated mode={ood_meta['ood_mode']} "
+                            f"(z={ood_meta['ood_shift_z']:.2f}, eff_th={ood_meta['effective_threshold']:.2f})."
+                        )
+                else:
+                    keep_mask = pruner.keep_mask_connectivity_safe(
+                        edge_obs,
+                        X,
+                        threshold=cfg.edge_threshold,
+                        min_node_degree=cfg.pruner_min_node_degree,
+                        min_rescue_prob=cfg.pruner_min_rescue_prob,
+                    )
                 for obs, prob, kept in zip(edge_obs, probs, keep_mask):
                     key = (obs.image0, obs.image1) if obs.image0 < obs.image1 else (obs.image1, obs.image0)
                     if not kept:
@@ -257,6 +280,8 @@ def _run_default_sparse_frontend(
                         work_dir=work_dir / "sparse_clean_ba",
                         total_images=len(image_names),
                         num_threads=1,
+                        repair_mode=str(cfg.fold_repair),
+                        dpp_threshold=float(cfg.dpp_threshold),
                     )
                     collapse_triggered = bool(fg.collapse_fallback_triggered)
                     fold_guard_summary = {
@@ -589,22 +614,87 @@ def run_end_to_end_routed_hybrid(
         partition.outliers = []
 
     _stage("foundation_3d_inference")
-    pol = RoutingPolicy(use_cgrsb=bool(cfg.use_cgrsb))
-    bench, preds = run_routed_hybrid_3d(
-        dataset_name=dataset_name,
-        image_dir=image_dir,
-        partition=partition,
-        out_dir=out_dir / "clusters",
-        edge_weights=effective_weights,
-        ba_poses_by_image=frontend.ba_poses_by_image or None,
-        ba_model_id_by_image=frontend.ba_model_id_by_image or None,
-        ba_sparse_points=frontend.ba_sparse_points,
-        ba_sparse_points_by_model=frontend.ba_sparse_points_by_model or None,
-        cfg=da3_cfg,
-        policy=pol,
-        device=cfg.device,
-        reconstruct_fn=reconstruct_fn,
-    )
+    fb = str(cfg.foundation_backend or "da3").lower()
+    if fb in ("pi3", "vggt") and reconstruct_fn is None:
+        from spatial_imc.foundation.backends import Pi3Backend, VGGTBackend
+
+        backend = Pi3Backend() if fb == "pi3" else VGGTBackend()
+        if not backend.is_available():
+            raise ValueError(f"Requested foundation_backend={fb!r} unavailable: {backend.unavailable_reason()}")
+        t_ff = 0.0
+        preds_ff: dict[str, tuple[str, np.ndarray | None, np.ndarray | None]] = dict.fromkeys(
+            image_names, ("outliers", None, None)
+        )
+        cl_results: list[dict[str, Any]] = []
+        for ci, cl in enumerate(partition.clusters):
+            c_out = out_dir / "clusters" / f"cluster_{ci}"
+            c_out.mkdir(parents=True, exist_ok=True)
+            cres = backend.reconstruct_cluster(
+                [image_dir / n for n in cl],
+                c_out,
+                device=cfg.device or "cuda",
+            )
+            t_ff += float(cres.elapsed_seconds)
+            cams_json = c_out / "cameras.json"
+            cam_recs = []
+            for nm, (r_m, t_v) in sorted(cres.poses_w2c.items()):
+                preds_ff[nm] = (f"cluster_{ci}", r_m, t_v)
+                cam_recs.append(
+                    {
+                        "image": nm,
+                        "rotation_matrix": np.asarray(r_m, dtype=np.float64).reshape(-1).tolist(),
+                        "translation_vector": np.asarray(t_v, dtype=np.float64).reshape(-1).tolist(),
+                    }
+                )
+            cams_json.write_text(
+                json.dumps({"backend": backend.name, "status": cres.status, "cameras": cam_recs}, indent=2),
+                encoding="utf-8",
+            )
+            cl_results.append(
+                {
+                    "cluster": f"cluster_{ci}",
+                    "route": f"partition_{fb}",
+                    "status": cres.status,
+                    "num_images": len(cl),
+                    "registered_images": len(cres.poses_w2c),
+                    "exported_points3d": 0,
+                    "elapsed_seconds": cres.elapsed_seconds,
+                    "peak_vram_gb": cres.peak_vram_gb,
+                    "cameras_path": str(cams_json),
+                    "error": cres.error,
+                }
+            )
+        if hasattr(backend, "unload"):
+            backend.unload()
+        bench = FoundationSceneBenchmark(
+            dataset=dataset_name,
+            mode=f"partition_{fb}",
+            model_id=backend.name,
+            num_images=len(image_names),
+            num_clusters=len(partition.clusters),
+            cluster_sizes=[len(c) for c in partition.clusters],
+            elapsed_seconds=round(t_ff, 3),
+            total_points3d=0,
+            cluster_results=cl_results,
+        )
+        preds = preds_ff
+    else:
+        pol = RoutingPolicy(use_cgrsb=bool(cfg.use_cgrsb))
+        bench, preds = run_routed_hybrid_3d(
+            dataset_name=dataset_name,
+            image_dir=image_dir,
+            partition=partition,
+            out_dir=out_dir / "clusters",
+            edge_weights=effective_weights,
+            ba_poses_by_image=frontend.ba_poses_by_image or None,
+            ba_model_id_by_image=frontend.ba_model_id_by_image or None,
+            ba_sparse_points=frontend.ba_sparse_points,
+            ba_sparse_points_by_model=frontend.ba_sparse_points_by_model or None,
+            cfg=da3_cfg,
+            policy=pol,
+            device=cfg.device,
+            reconstruct_fn=reconstruct_fn,
+        )
 
     # Wire robust Sim(3) overlapping submap fusion when oversized clusters were split with halo views.
     sim3_fusion_reports: list[dict[str, Any]] = []

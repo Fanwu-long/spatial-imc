@@ -73,7 +73,9 @@ def build_jobs_router(
         method: Annotated[str, Form()] = "routed_hybrid",
         min_score: Annotated[float, Form()] = 0.25,
         fold_guard: Annotated[bool, Form()] = False,
+        fold_repair: Annotated[str, Form()] = "crosscut",
         prune_mode: Annotated[str, Form()] = "monotone",
+        foundation_backend: Annotated[str, Form()] = "da3",
     ):
         valid_recon = (
             "routed_hybrid",
@@ -86,8 +88,12 @@ def build_jobs_router(
         )
         if method not in valid_recon:
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
-        if prune_mode not in ("monotone", "off"):
-            raise HTTPException(status_code=400, detail="prune_mode must be 'monotone' or 'off'")
+        if prune_mode not in ("monotone", "ood_safe", "off"):
+            raise HTTPException(status_code=400, detail="prune_mode must be 'monotone', 'ood_safe', or 'off'")
+        if fold_repair not in ("crosscut", "dpp"):
+            raise HTTPException(status_code=400, detail="fold_repair must be 'crosscut' or 'dpp'")
+        if foundation_backend not in ("da3", "pi3", "vggt"):
+            raise HTTPException(status_code=400, detail="foundation_backend must be 'da3', 'pi3', or 'vggt'")
         if not 0.0 <= min_score <= 1.0:
             raise HTTPException(status_code=400, detail="min_score must be in [0, 1]")
         if len(files) < 3 or len(files) > 50:
@@ -144,7 +150,9 @@ def build_jobs_router(
                         min_score=float(min_score),
                         images_uri=uri,
                         fold_guard=bool(fold_guard),
+                        fold_repair=str(fold_repair),
                         prune_mode=str(prune_mode),
+                        foundation_backend=str(foundation_backend),
                     )
                 )
                 return {
@@ -166,15 +174,21 @@ def build_jobs_router(
                 ms: float,
                 cb: Any,
                 _fg: bool = bool(fold_guard),
+                _fr: str = str(fold_repair),
                 _pm: str = str(prune_mode),
+                _fb: str = str(foundation_backend),
                 _base: Any = base_runner,
             ) -> dict[str, Any]:
-                if _fg or _pm != "monotone":
+                if _fg or _pm != "monotone" or _fr != "crosscut" or _fb != "da3":
                     kw: dict[str, Any] = {}
                     if _fg:
                         kw["enable_fold_guard"] = True
+                    if _fr != "crosscut":
+                        kw["fold_repair"] = _fr
                     if _pm != "monotone":
                         kw["prune_mode"] = _pm
+                    if _fb != "da3":
+                        kw["foundation_backend"] = _fb
                     return _base(img_dir, out_dir, m, ms, cb, **kw)
                 return _base(img_dir, out_dir, m, ms, cb)
 

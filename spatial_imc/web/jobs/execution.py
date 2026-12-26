@@ -350,7 +350,9 @@ def run_async_reconstruction(
     update_stage,
     *,
     enable_fold_guard: bool = False,
+    fold_repair: str = "crosscut",
     prune_mode: str = "monotone",
+    foundation_backend: str = "da3",
 ) -> dict[str, Any]:
     """Execute end-to-end 3D SfM/Foundation reconstruction for uploaded photos and export PLY + 3DGS."""
     from spatial_imc.reconstruction.cluster_benchmark import (
@@ -374,12 +376,14 @@ def run_async_reconstruction(
         )
         orch_cfg = OrchestratorConfig(
             method="routed_hybrid" if method == "routed_hybrid" else "graph_da3",
+            foundation_backend=str(foundation_backend),
             model_id=model_id,
             min_score=min_score,
             edge_threshold=0.45,
             use_cgrsb=(method in ("routed_hybrid", "graph_da3", "da3_foundation")),
             enable_sparse_ba=(method == "routed_hybrid"),
             enable_fold_guard=bool(enable_fold_guard),
+            fold_repair=str(fold_repair),
             prune_mode=str(prune_mode),
             binary_ply=True,
             sampling_method="voxel",

@@ -136,9 +136,16 @@ def run_fold_guarded_clean_ba(
     num_threads: int = 1,
     seed: int = 42,
     criterion: CollapseCriterion | None = None,
+    repair_mode: str = "crosscut",
+    dpp_threshold: float = 0.5,
+    dpp_src_path: Path | None = None,
+    dpp_ckpt_path: Path | None = None,
 ) -> FoldGuardSummary:
-    """Inspect all COLMAP sub-models (>=10 views) for 180-deg folds, repair via K=all blacklist, and check BA collapse."""
+    """Inspect all COLMAP sub-models (>=10 views) for 180-deg folds, repair via K=all or surgical DPP, and check collapse."""
     import pycolmap
+
+    if repair_mode not in ("crosscut", "dpp"):
+        raise ValueError(f"repair_mode must be 'crosscut' or 'dpp', got {repair_mode!r}")
 
     crit = criterion or DEFAULT_COLLAPSE_CRITERION
     stats_before = compute_ba_collapse_stats(models_dir, total_images, criterion=crit)
@@ -156,6 +163,7 @@ def run_fold_guarded_clean_ba(
     checked: list[str] = []
     flagged: list[str] = []
     cuts: list[tuple[set[str], set[str]]] = []
+    v_fold_nodes: set[str] = set()
     n_folded_total = 0
 
     for _, _, mdir in sub_models:
@@ -167,6 +175,8 @@ def run_fold_guarded_clean_ba(
             good = set(fres.get("good_images") or (fres.get("spectral") or {}).get("good_images") or [])
             if folded and good:
                 cuts.append((good, folded))
+                v_fold_nodes.update(good)
+                v_fold_nodes.update(folded)
                 n_folded_total += len(folded)
 
     if not cuts:
@@ -182,15 +192,43 @@ def run_fold_guarded_clean_ba(
             collapse_fallback_triggered=stats_before.collapse_triggered,
         )
 
-    rep_dir = work_dir / "fold_repaired_ba"
-    rep_models, n_removed, _ = repair_fold_blacklist_all(
-        clean_db_path,
-        scene_dir,
-        rep_dir,
-        cuts,
-        num_threads=num_threads,
-        seed=seed,
-    )
+    rep_dir = work_dir / ("fold_repaired_dpp_ba" if repair_mode == "dpp" else "fold_repaired_ba")
+    used_dpp = False
+    if repair_mode == "dpp":
+        from spatial_imc.config import get_settings
+        from spatial_imc.diagnostics._fold.dpp_disambiguator import (
+            DoppelgangersPPDisambiguator,
+            collect_verified_pairs,
+            filter_db_by_pair_probs,
+        )
+        from spatial_imc.diagnostics._fold.repair import run_deterministic_ba
+
+        settings = get_settings()
+        dpp = DoppelgangersPPDisambiguator(
+            dpp_src_path=dpp_src_path or settings.dpp_src_path,
+            dpp_ckpt_path=dpp_ckpt_path or settings.dpp_ckpt_path,
+        )
+        if dpp.is_available():
+            try:
+                surg_pairs = collect_verified_pairs(clean_db_path, node_subset=v_fold_nodes)
+                probs, _ = dpp.score_pairs(scene_dir, surg_pairs)
+                rep_db = rep_dir / "database.db"
+                rep_models = rep_dir / "models"
+                n_removed = filter_db_by_pair_probs(clean_db_path, rep_db, probs, threshold=float(dpp_threshold))
+                run_deterministic_ba(rep_db, scene_dir, rep_models, num_threads=num_threads, seed=seed)
+                used_dpp = True
+            finally:
+                dpp.unload()
+
+    if not used_dpp:
+        rep_models, n_removed, _ = repair_fold_blacklist_all(
+            clean_db_path,
+            scene_dir,
+            rep_dir,
+            cuts,
+            num_threads=num_threads,
+            seed=seed,
+        )
     stats_after = compute_ba_collapse_stats(rep_models, total_images, criterion=crit)
     return FoldGuardSummary(
         checked_models=tuple(checked),

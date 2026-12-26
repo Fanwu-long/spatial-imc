@@ -40,7 +40,9 @@ class DistributedJobSpec:
     min_score: float
     images_uri: str
     fold_guard: bool = False
+    fold_repair: str = "crosscut"
     prune_mode: str = "monotone"
+    foundation_backend: str = "da3"
     status: str = "queued"  # queued | running | completed | failed | cancelled | dead_letter
     stage: str = "queued"
     created_at_utc: str = field(default_factory=_utc_now)
@@ -664,10 +666,12 @@ def run_gpu_worker_loop(
             out_dir = tmp_p / "out"
             cfg = OrchestratorConfig(
                 method="routed_hybrid" if spec.method == "routed_hybrid" else "graph_da3",
+                foundation_backend=str(spec.foundation_backend or "da3"),
                 min_score=spec.min_score,
                 edge_threshold=0.45,
                 enable_sparse_ba=(spec.method == "routed_hybrid"),
                 enable_fold_guard=bool(spec.fold_guard),
+                fold_repair=str(spec.fold_repair or "crosscut"),
                 prune_mode=str(spec.prune_mode or "monotone"),
                 enable_sim3_overlap=True,
                 normal_mode="surface",

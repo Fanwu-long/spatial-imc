@@ -73,6 +73,7 @@ def _run_reconstruct(args: argparse.Namespace) -> int:
 
     cfg = OrchestratorConfig(
         method=args.method,
+        foundation_backend=str(args.foundation_backend),
         model_id=args.model_id,
         process_res=args.process_res,
         max_points=args.max_points,
@@ -80,6 +81,8 @@ def _run_reconstruct(args: argparse.Namespace) -> int:
         use_cgrsb=bool(args.use_cgrsb),
         enable_sparse_ba=not bool(args.no_ba),
         enable_fold_guard=bool(args.fold_guard),
+        fold_repair=str(args.fold_repair),
+        dpp_threshold=float(args.dpp_threshold),
         prune_mode=str(args.prune_mode),
         binary_ply=not bool(args.ascii_ply),
         sampling_method=args.sampling,
@@ -153,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="routed_hybrid",
         help="Reconstruction pipeline (default: routed_hybrid)",
     )
+    p_recon.add_argument(
+        "--foundation-backend",
+        choices=("da3", "pi3", "vggt"),
+        default="da3",
+        help="Per-cluster feed-forward 3D backend (da3 | pi3 | vggt; default: da3)",
+    )
     p_recon.add_argument("--model-id", default="depth-anything/DA3-BASE", help="DA3 HuggingFace model id")
     p_recon.add_argument("--process-res", type=int, default=504, help="Inference resolution")
     p_recon.add_argument("--max-points", type=int, default=60000, help="Exported PLY vertex cap per cluster")
@@ -164,13 +173,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--fold-guard",
         action="store_true",
         default=False,
-        help="Run GT-free 180-deg rotational fold detector on Clean BA and blacklist cross-cut edges if flagged",
+        help="Run GT-free 180-deg rotational fold detector on Clean BA and repair flagged folds",
+    )
+    p_recon.add_argument(
+        "--fold-repair",
+        choices=("crosscut", "dpp"),
+        default="crosscut",
+        help="Fold repair strategy when --fold-guard triggers: crosscut (K=all CPU blacklist) or dpp (surgical Doppelgangers++)",
+    )
+    p_recon.add_argument(
+        "--dpp-threshold",
+        type=float,
+        default=0.5,
+        help="Doppelgangers++ keep probability threshold when --fold-repair dpp (default: 0.5)",
     )
     p_recon.add_argument(
         "--prune-mode",
-        choices=("monotone", "off"),
+        choices=("monotone", "ood_safe", "off"),
         default="monotone",
-        help="Match-graph edge pruning mode: monotone (IMC25 5-D pruner) or off (recommended on clean OOD DSLR captures)",
+        help="Match-graph edge pruning mode: monotone (IMC25 5-D pruner), ood_safe (z-score guarded), or off (clean OOD captures)",
     )
     p_recon.add_argument("--ascii-ply", action="store_true", help="Write ASCII PLY instead of compact Binary PLY + normals")
     p_recon.add_argument("--sampling", choices=("voxel", "random"), default="voxel", help="Point cloud downsampling mode")

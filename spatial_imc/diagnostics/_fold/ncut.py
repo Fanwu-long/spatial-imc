@@ -249,29 +249,46 @@ def detect_fold_for_model(
     reproj_thr = float(DEFAULT_FOLD_CONSTANTS["reproj_inlier_px"])
     min_inl_tv = int(DEFAULT_FOLD_CONSTANTS["min_inliers_two_view"])
     idx = {name: i for i, name in enumerate(nodes)}
-    c_cnt = np.zeros((n, n), dtype=np.float64)
-    c_err = np.zeros((n, n), dtype=np.float64)
-    w_good = np.zeros((n, n), dtype=np.float64)
-    for p3 in rec.points3D.values():
-        err = float(p3.error)
-        ns = sorted({str(rec.images[te.image_id].name) for te in p3.track.elements if str(rec.images[te.image_id].name) in idx})
-        for i in range(len(ns)):
-            a = idx[ns[i]]
-            for j in range(i + 1, len(ns)):
-                b = idx[ns[j]]
-                c_cnt[a, b] += 1.0
-                c_cnt[b, a] += 1.0
-                c_err[a, b] += err
-                c_err[b, a] += err
-                if err < reproj_thr:
-                    w_good[a, b] += 1.0
-                    w_good[b, a] += 1.0
+    img_id_to_idx = {
+        int(im_id): idx[str(im.name)]
+        for im_id, im in rec.images.items()
+        if im.has_pose and str(im.name) in idx
+    }
+    p3_list = list(rec.points3D.values())
+    n_p3 = len(p3_list)
+    if n_p3 > 0:
+        # Build binary point-view incidence matrix B (n_p3 x n) and compute
+        # co-visibility counts/errors via 3 BLAS matmuls instead of O(P * N^2) Python loops.
+        inc = np.zeros((n_p3, n), dtype=np.float32)
+        p3_errs = np.empty(n_p3, dtype=np.float32)
+        for p_i, p3 in enumerate(p3_list):
+            p3_errs[p_i] = float(p3.error)
+            for te in p3.track.elements:
+                v_i = img_id_to_idx.get(int(te.image_id))
+                if v_i is not None:
+                    inc[p_i, v_i] = 1.0
+        c_cnt = (inc.T @ inc).astype(np.float64)
+        c_err = ((inc * p3_errs[:, None]).T @ inc).astype(np.float64)
+        good_mask = p3_errs < reproj_thr
+        if np.any(good_mask):
+            inc_g = inc[good_mask]
+            w_good = (inc_g.T @ inc_g).astype(np.float64)
+        else:
+            w_good = np.zeros((n, n), dtype=np.float64)
+        np.fill_diagonal(c_cnt, 0.0)
+        np.fill_diagonal(c_err, 0.0)
+        np.fill_diagonal(w_good, 0.0)
+    else:
+        c_cnt = np.zeros((n, n), dtype=np.float64)
+        c_err = np.zeros((n, n), dtype=np.float64)
+        w_good = np.zeros((n, n), dtype=np.float64)
 
     ang_mat = np.full((n, n), -1.0, dtype=np.float64)
     edges: list[dict[str, Any]] = []
     adj: dict[str, set[str]] = {name: set() for name in nodes}
     r_map: dict[tuple[str, str], np.ndarray] = {}
-    kp_cache: dict[int, np.ndarray] = {}
+    kp_norm_cache: dict[int, np.ndarray] = {}
+    edge_work: list[tuple[str, str, int, np.ndarray, np.ndarray]] = []
 
     with closing(sqlite3.connect(str(db_path))) as con:
         id2n = dict(con.execute("SELECT image_id, name FROM images").fetchall())
@@ -279,15 +296,16 @@ def detect_fold_for_model(
             f"SELECT pair_id, rows, cols, data FROM two_view_geometries WHERE rows >= {min_inl_tv} AND data IS NOT NULL"
         ).fetchall()
 
-        def _get_kp(iid: int) -> np.ndarray:
-            if iid not in kp_cache:
+        def _get_kp_norm(iid: int, img_name: str) -> np.ndarray:
+            if iid not in kp_norm_cache:
                 r = con.execute("SELECT rows, cols, data FROM keypoints WHERE image_id=?", (iid,)).fetchone()
-                if r is None:
-                    kp_cache[iid] = np.zeros((0, 2), dtype=np.float64)
+                if r is None or int(r[0]) == 0:
+                    kp_norm_cache[iid] = np.zeros((0, 2), dtype=np.float64)
                 else:
-                    arr = np.frombuffer(r[2], dtype=np.float32).reshape(int(r[0]), int(r[1]))
-                    kp_cache[iid] = arr[:, :2].astype(np.float64)
-            return kp_cache[iid]
+                    arr = np.frombuffer(r[2], dtype=np.float32).reshape(int(r[0]), int(r[1]))[:, :2].astype(np.float64)
+                    k_mat, dist_c = cams[img_name]
+                    kp_norm_cache[iid] = cv2.undistortPoints(arr.reshape(-1, 1, 2), k_mat, dist_c).reshape(-1, 2)
+            return kp_norm_cache[iid]
 
         for pid, nrows, ncols, blob in rows:
             i0, i1 = int(pid) // COLMAP_PAIR_ID_STRIDE, int(pid) % COLMAP_PAIR_ID_STRIDE
@@ -295,38 +313,54 @@ def detect_fold_for_model(
             if n0 not in ba_rots or n1 not in ba_rots:
                 continue
             matches = np.frombuffer(blob, dtype=np.uint32).reshape(int(nrows), int(ncols))[:, :2]
-            kp0_all, kp1_all = _get_kp(i0), _get_kp(i1)
-            if len(kp0_all) == 0 or len(kp1_all) == 0:
+            p0_all, p1_all = _get_kp_norm(i0, n0), _get_kp_norm(i1, n1)
+            if len(p0_all) == 0 or len(p1_all) == 0:
                 continue
-            k0 = kp0_all[matches[:, 0]]
-            k1 = kp1_all[matches[:, 1]]
-            p0 = cv2.undistortPoints(k0.reshape(-1, 1, 2), cams[n0][0], cams[n0][1]).reshape(-1, 2)
-            p1 = cv2.undistortPoints(k1.reshape(-1, 1, 2), cams[n1][0], cams[n1][1]).reshape(-1, 2)
-            e_est, mask = cv2.findEssentialMat(
-                p0, p1, focal=1.0, pp=(0.0, 0.0), method=cv2.RANSAC, prob=0.999, threshold=0.004
-            )
-            if e_est is None or e_est.shape != (3, 3):
-                continue
-            n_inl, r_10, _t_10, _ = cv2.recoverPose(e_est, p0, p1, focal=1.0, pp=(0.0, 0.0), mask=mask)
-            r_ba = ba_rots[n1] @ ba_rots[n0].T
-            ang = rot_angle_deg(r_ba, r_10)
-            a, b = (n0, n1) if n0 < n1 else (n1, n0)
-            adj[a].add(b)
-            adj[b].add(a)
-            r_map[(n0, n1)] = r_10
-            r_map[(n1, n0)] = r_10.T
-            if n_inl >= 10:
-                ia, ib = idx[a], idx[b]
-                ang_mat[ia, ib] = ang_mat[ib, ia] = ang
-            edges.append(
-                {
-                    "image0": a,
-                    "image1": b,
-                    "n_raw": int(nrows),
-                    "n_inl": int(n_inl),
-                    "ang_ba_vs_e_deg": round(ang, 3),
-                }
-            )
+            edge_work.append((n0, n1, int(nrows), p0_all[matches[:, 0]], p1_all[matches[:, 1]]))
+
+    def _solve_edge(item: tuple[str, str, int, np.ndarray, np.ndarray]) -> tuple[str, str, int, int, np.ndarray, float] | None:
+        n0, n1, nrows, p0, p1 = item
+        e_est, mask = cv2.findEssentialMat(
+            p0, p1, focal=1.0, pp=(0.0, 0.0), method=cv2.RANSAC, prob=0.999, threshold=0.004
+        )
+        if e_est is None or e_est.shape != (3, 3):
+            return None
+        n_inl, r_10, _t_10, _ = cv2.recoverPose(e_est, p0, p1, focal=1.0, pp=(0.0, 0.0), mask=mask)
+        r_ba = ba_rots[n1] @ ba_rots[n0].T
+        ang = rot_angle_deg(r_ba, r_10)
+        return (n0, n1, nrows, int(n_inl), r_10, ang)
+
+    if len(edge_work) >= 32:
+        from concurrent.futures import ThreadPoolExecutor
+        import os
+
+        n_workers = min(8, max(1, os.cpu_count() or 4))
+        with ThreadPoolExecutor(max_workers=n_workers) as pool:
+            solved_edges = list(pool.map(_solve_edge, edge_work))
+    else:
+        solved_edges = [_solve_edge(item) for item in edge_work]
+
+    for solved in solved_edges:
+        if solved is None:
+            continue
+        n0, n1, nrows, n_inl, r_10, ang = solved
+        a, b = (n0, n1) if n0 < n1 else (n1, n0)
+        adj[a].add(b)
+        adj[b].add(a)
+        r_map[(n0, n1)] = r_10
+        r_map[(n1, n0)] = r_10.T
+        if n_inl >= 10:
+            ia, ib = idx[a], idx[b]
+            ang_mat[ia, ib] = ang_mat[ib, ia] = ang
+        edges.append(
+            {
+                "image0": a,
+                "image1": b,
+                "n_raw": nrows,
+                "n_inl": n_inl,
+                "ang_ba_vs_e_deg": round(ang, 3),
+            }
+        )
 
     max_res, n_loops, n_bad90, votes = enumerate_rotation_loops(
         nodes, adj, r_map, max_len=max_loop_len, max_l4_cycles=max_l4_cycles, seed=seed

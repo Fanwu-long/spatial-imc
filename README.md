@@ -31,7 +31,7 @@ In unordered multi-scene SfM, **bimodal rotational pose folds** combined with **
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 147 test functions ([web,distributed] 144 collected, 19 skipped) + 35/35 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 151 test functions ([web,distributed] 148 collected, 19 skipped) + 39/39 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 
