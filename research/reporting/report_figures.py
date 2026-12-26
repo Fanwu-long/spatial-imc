@@ -1353,6 +1353,43 @@ def table_e33_covis_gated() -> None:
     print("saved table_e33_covis_gated.tex")
 
 
+def table_e34_pruning_28set() -> None:
+    """E34 5-method head-to-head pruning comparison across all 28 collections with V1 Unpruned BA as primary reference."""
+    e34 = _load_json_opt("benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json")
+    if not e34:
+        return
+    ss = e34["suite_summaries"]
+    rows = [
+        ("imc25_13_lodo", "IMC25-13 (strict LODO)"),
+        ("ext12", "Ext-12 (0-shot: ETH3D+E24+HW-GT)"),
+        ("blind_tnt_3", "Blind TnT-3 (0-shot, E32)"),
+        ("all_28", r"\textbf{All 28 collections (3{,}339 imgs)}"),
+        ("mixed_bridge_6", "Mixed-Bridge-6 diagnostic subset"),
+    ]
+    lines = [
+        r"\begin{tabular}{lrrrrr}",
+        r"\toprule",
+        r"Suite & V1 Unpr.\ (Ref.) & V2 Monotone & E31 Coll.\ CG & E34 Edge CG & Rule-Only (CN/J) \\",
+        r"\midrule",
+    ]
+    for key, lbl in rows:
+        sm = ss[key]
+        ms = sm["macros"]
+        sv = sm["sign_tests_vs_v1_primary"]
+        if key == "all_28":
+            lines.append(r"\midrule")
+        lines.append(
+            f"{lbl} & {ms['V1_unpruned_ba']:.2f} & "
+            f"{ms['V2_monotone_pruner']:.2f} ({sv['V2_monotone_pruner']['delta_mean']:+.2f}) & "
+            f"{ms['E31_collection_clique_guard']:.2f} ({sv['E31_collection_clique_guard']['delta_mean']:+.2f}) & "
+            f"{ms['E34_edge_clique_guard']:.2f} ({sv['E34_edge_clique_guard']['delta_mean']:+.2f}) & "
+            f"{ms['E34_rule_only_cn_jaccard']:.2f} ({sv['E34_rule_only_cn_jaccard']['delta_mean']:+.2f}) \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e34_pruning_28set.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e34_pruning_28set.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1748,6 +1785,21 @@ def write_macros(e09: dict) -> None:
         m["EThreeThreePrimScanTot"] = int(g33["e33_primary_scannetpp_clean_total"])
         m["EThreeThreePrimHwgtFp"] = int(g33["e33_primary_e29_v1_clean_fp"])
         m["EThreeThreeStrictSpeedupBlind"] = f"{g33['e33_strict10_e32_gpu_speedup']:.2f}"
+    e34 = _load_json_opt("benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json")
+    if e34:
+        g34 = e34["gate_metrics"]
+        m["EThreeFourVoneAll"] = f"{g34['v1_all28_macro']:.2f}"
+        m["EThreeFourVtwoAll"] = f"{g34['v2_all28_macro']:.2f}"
+        m["EThreeFourCollAll"] = f"{g34['e31_all28_macro']:.2f}"
+        m["EThreeFourEdgeAll"] = f"{g34['e34_edge_all28_macro']:.2f}"
+        m["EThreeFourEdgeDeltaVone"] = f"{g34['e34_edge_all28_delta_vs_v1']:+.2f}"
+        m["EThreeFourEdgeDeltaColl"] = f"{g34['e34_edge_all28_delta_vs_e31']:+.2f}"
+        m["EThreeFourEdgePvalVone"] = f"{g34['e34_edge_all28_sign_p_vs_v1']:.3f}"
+        m["EThreeFourRuleAll"] = f"{g34['e34_rule_all28_macro']:.2f}"
+        m["EThreeFourRuleDeltaVone"] = f"{g34['e34_rule_all28_delta_vs_v1']:+.2f}"
+        m["EThreeFourEdgeMs"] = f"{g34['e34_edge_median_overhead_ms']:.2f}"
+        m["EThreeFourEdgeExtDelta"] = f"{g34['e34_edge_ext12_delta_vs_v1']:+.2f}"
+        m["EThreeFourEdgeBlindDelta"] = f"{g34['e34_edge_blind_tnt_delta_vs_v1']:+.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
@@ -1862,6 +1914,7 @@ def main() -> None:
     table_e32_blind_tnt()
     table_nway_boundary()
     table_e33_covis_gated()
+    table_e34_pruning_28set()
     table_detector_runtime()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):

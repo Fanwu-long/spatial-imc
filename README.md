@@ -7,12 +7,12 @@
 ![Release](https://img.shields.io/badge/release-v6.0.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-46%2F46%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-47%2F47%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
 
-**Spatial-IMC v6.0** is an inference-time GT-free multi-scene 3D reconstruction pipeline evaluated across **28 multi-scene collections (3,339 images)** and **5 blind VisymScenes test sites**. It combines (1) **match-graph partitioning** ahead of GLOMAP 1.2.0, DA3, $\pi^3$, and VGGT-1B (improving all 4 solver families on pure hardware-GT MoCap + KinectFusion and strictly blind Tanks & Temples `e32-prereg` [laser-aligned SfM poses from TnT official `COLMAP_SfM.log`]: $\pi^3$ `39.81 → 94.16`, VGGT-1B `+39.52`, GLOMAP `+37.74`, DA3 `+67.97`), (2) a **drop-set clique-contamination guard** (`1.12 ms` CPU, `--prune-mode clique_guard`, IMC25 strict LODO `59.41 → 61.68`, retrospective Ext-12 `+4.41`, `p=0.002`; strictly blind TnT `-0.61`), and (3) **loop-triggered surgical disambiguation** (`61×`-accelerated CPU detector, `0.71 s` at `N=200`, `77.5×` faster than exhaustive Doppelgangers++ on Clean4), catching `6/6` bimodal folds across all 28 sets (incl. E29 `tum_fr2_pioneer_360` `m2` in `e29_model2_audit.json`) and eliminating observed (`n_bad=0`, IMC25 `59.41 → 62.28`) and blind TnT folds (`Church`, `Meeting Room` → `n_bad=0`, **`94.22`** vs. Naive DPP@0.5 **`94.57`**), while reporting clean $360^\circ$-orbit false triggers (`3/4` on blind TnT → `1,967/2,358 = 83.4%` edges scored, `1.21×` real blind GPU speedup `758.1 s vs. 914.5 s`, `0.00` drop; `4/10` on unpruned E29 `v1` sub-models), pre-registered BA co-visibility gating (`e33-prereg`, `rejected` 3/5: hybrid `(5, 30)` preserves `6/6` recall, yields `0/4` FP on strictly blind 4-scene ScanNet++, and lifts E32 speedup to `1.55×` by removing clean `Caterpillar`, whereas strict `(10, None)` collapses E32 fold recall to `0/2`), and $N$-way spectral unobservability.
+**Spatial-IMC v6.0** is an inference-time GT-free multi-scene 3D reconstruction pipeline evaluated across **28 multi-scene collections (3,339 images)** and **5 blind VisymScenes test sites**. It combines (1) **match-graph partitioning** ahead of GLOMAP 1.2.0, DA3, $\pi^3$, and VGGT-1B (improving all 4 solver families on pure hardware-GT MoCap + KinectFusion and strictly blind Tanks & Temples `e32-prereg` [laser-aligned SfM poses from TnT official `COLMAP_SfM.log`]: $\pi^3$ `39.81 → 94.16`, VGGT-1B `+39.52`, GLOMAP `+37.74`, DA3 `+67.97`), (2) a **drop-set clique-contamination guard** (`1.12 ms` CPU, `--prune-mode clique_guard`, IMC25 strict LODO `59.41 → 61.68`, retrospective Ext-12 `+4.41` vs. V2, `p=0.002`; strictly blind TnT `-0.61` vs. V2; pre-registered 28-set V1-anchored comparison `e34-prereg`, `rejected` 2/6: V1 Unpruned BA `69.25` vs. V2 `68.05` [`-1.21`, `p=0.015`], E31 Collection `70.92` [`+1.67`, `p=1.000`], E34 Edge-Level `69.10` [`-0.15`, `p=0.607`, `1.18 ms`], zero-ML Rule-Only CN/Jaccard `69.33` [`+0.08`, `p=1.000`]), and (3) **loop-triggered surgical disambiguation** (`61×`-accelerated CPU detector, `0.71 s` at `N=200`, `77.5×` faster than exhaustive Doppelgangers++ on Clean4), catching `6/6` bimodal folds across all 28 sets (incl. E29 `tum_fr2_pioneer_360` `m2` in `e29_model2_audit.json`) and eliminating observed (`n_bad=0`, IMC25 `59.41 → 62.28`) and blind TnT folds (`Church`, `Meeting Room` → `n_bad=0`, **`94.22`** vs. Naive DPP@0.5 **`94.57`**), while reporting clean $360^\circ$-orbit false triggers (`3/4` on blind TnT → `1,967/2,358 = 83.4%` edges scored, `1.21×` real blind GPU speedup `758.1 s vs. 914.5 s`, `0.00` drop; `4/10` on unpruned E29 `v1` sub-models), pre-registered BA co-visibility gating (`e33-prereg`, `rejected` 3/5: hybrid `(5, 30)` preserves `6/6` recall, yields `0/4` FP on strictly blind 4-scene ScanNet++, and lifts E32 speedup to `1.55×` by removing clean `Caterpillar`, whereas strict `(10, None)` collapses E32 fold recall to `0/2`), and $N$-way spectral unobservability.
 
 ![Real IMC25 unordered input thumbnails, before/after match-graph pruning, and pycolmap 3D camera frustums](docs/assets/hero_pipeline.png)
 
@@ -33,7 +33,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 169 test functions ([web,distributed] 166 collected, 20 skipped) + 46/46 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 169 test functions ([web,distributed] 166 collected, 20 skipped) + 47/47 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 
@@ -46,7 +46,7 @@ spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --foundation
 ## Documentation
 
 - [**Technical Paper (PDF)**](docs/report/spatial_imc_report.pdf): Partition-first multi-scene reconstruction, clique-guarded pruning, loop-triggered surgical disambiguation, and blind TnT / $N$-way observability boundary (Appendices A–C)
-- [**`docs/RESULTS.md`**](docs/RESULTS.md): Complete per-collection tables (E09–E33), pure hardware-GT E29, surgical DPP E30, clique-guard E31, blind TnT E32, co-visibility gating & blind ScanNet++ E33, 3DGS ablations, and determinism audit
+- [**`docs/RESULTS.md`**](docs/RESULTS.md): Complete per-collection tables (E09–E34), pure hardware-GT E29, surgical DPP E30, clique-guard E31, blind TnT E32, co-visibility gating & blind ScanNet++ E33, 28-set pruning vs. V1 E34, 3DGS ablations, and determinism audit
 - [**`docs/CLAIM_EVIDENCE_MATRIX.md`**](docs/CLAIM_EVIDENCE_MATRIX.md): JSON-pointer audit matrix verified by CI (`tests/test_claim_evidence_matrix.py`)
 - [**`REPRODUCIBILITY.md`**](REPRODUCIBILITY.md) · [**`docs/THROUGHPUT.md`**](docs/THROUGHPUT.md) · [**`docs/CASE_STUDY_church.md`**](docs/CASE_STUDY_church.md) · [**`docs/ENGINEERING_DESIGN.md`**](docs/ENGINEERING_DESIGN.md) · [**`CHANGELOG.md`**](CHANGELOG.md)
 

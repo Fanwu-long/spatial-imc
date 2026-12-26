@@ -1,0 +1,80 @@
+{
+  "id": "E34b_edge_vs_collection_clique_guard_results",
+  "date": "2026-12-26",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with frozen E34 pre-registration (experiments/E34_edge_vs_collection_clique_guard.json, commit 853fbe2, tag e34-prereg). Benchmarks 5 pruning policies head-to-head across all 28 multi-scene collections (3,339 images) using deterministic single-thread COLMAP BA (num_threads=1, seed=42) and unmodified official IMC25 scoring, with V1 Unpruned BA as primary reference.",
+  "single_change": "Zero post-freeze edits to LODO grids, zero-shot transfer rules, mixed-bridge diagnostic subset, or acceptance gates; binds benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json to 64-bit SHA-256 prefix and JSON-pointer Spec Gate checks.",
+  "invariants": [
+    "Frozen pre-registration experiments/E34_edge_vs_collection_clique_guard.json remains strictly unmodified since commit 853fbe2 / tag e34-prereg",
+    "2 of 6 pre-registered gates PASS: (1) strict 13-fold IMC25 LODO Edge-CG beats V1 (+1.03: 58.97 vs 57.94, modal t_cn=2, J_min=0.15 on 9/13 folds); (2) median CPU overhead = 1.176 ms (< 5.0 ms gate; Rule-Only median = 1.177 ms)",
+    "4 of 6 pre-registered gates FAIL -> ledger honestly marked rejected: (1) Ext-12 zero-shot delta vs V1 = -1.24 (75.69 vs 76.92, p=1.000); (2) Blind-TnT zero-shot delta vs V1 = -0.96 (86.65 vs 87.60, p=1.000); (3) All-28 delta vs V1 = -0.15 (69.10 vs 69.25, 6/9/13, p=0.6072, < +1.0); (4) All-28 delta vs E31 Collection-Level = -1.83 (69.10 vs 70.92, 5/12/11, p=0.1435, < +0.25)",
+    "Mechanistic finding 1 (structural ambiguity): even at permissive (t_cn=2, J_min=0.15), true wide-baseline/linear-trajectory intra-scene bottlenecks share low triangle support with cross-scene false bridges, causing Edge-CG to regress e29_hwgt_tum_vicon_3lab (-14.11, 50 edges dropped), imc2024_lizard_pond (-11.45), imc2023_heritage (-8.02), e29_hwgt_7scenes (-4.31, 6 edges dropped), and e32_tnt_sym_church_courthouse (-2.87, 9 edges dropped) despite real mixed-scene wins on e24_deepblending_mip360_indoor (+1.83 vs V1 / +3.70 vs E31) and e24_mip360_botanical_foliage (+1.32)",
+    "Mechanistic finding 2 (zero-ML parity & V1 baseline strength): pure zero-ML Rule-Only CN/Jaccard (modal cn2_j0.10 on 12/13 folds) reaches 69.33 (+0.08 vs V1, p=1.000), recovers the full +27.68 jump on pt_stpeters_stpauls (61.55->89.22, dropping 15 edges with zero ML), and edges out both V2 (68.05, -1.21 vs V1, p=0.0146 significant harm) and E34 Edge-CG (69.10); on fbk_vineyard, repetitive-row false cliques have CN>=2 & J>=0.15 so Edge-CG exempts 798 false matches (47.00 vs E31/V2 54.91). Across all 28 sets, NO pre-BA pruning method significantly beats V1 Unpruned BA (E31 +1.67 is 3/3/22, p=1.000, driven solely by 2 in-sample IMC25 sets)",
+    "All prior benchmarks/*.json remain strictly unmodified"
+  ],
+  "split": "All 28 multi-scene collections (3,339 images): IMC25 Train (13, strict 13-fold LODO) + Ext-12 (ETH3D 3 + E24 5 + HW-GT E29 4, zero-shot) + Blind-TnT E32 (3, zero-shot)",
+  "acceptance_gate": [
+    {"metric": "e34_edge_imc25_lodo_delta_vs_v1", "op": ">", "value": 0.0},
+    {"metric": "e34_edge_ext12_delta_vs_v1", "op": ">=", "value": 0.0},
+    {"metric": "e34_edge_blind_tnt_delta_vs_v1", "op": ">=", "value": 0.0},
+    {"metric": "e34_edge_all28_delta_vs_v1", "op": ">=", "value": 1.0},
+    {"metric": "e34_edge_all28_delta_vs_e31", "op": ">=", "value": 0.25},
+    {"metric": "e34_edge_median_overhead_ms", "op": "<", "value": 5.0}
+  ],
+  "metrics": {
+    "e34_edge_imc25_lodo_macro": 58.967,
+    "e34_edge_imc25_lodo_delta_vs_v1": 1.0311,
+    "e34_edge_ext12_macro": 75.6853,
+    "e34_edge_ext12_delta_vs_v1": -1.2381,
+    "e34_edge_blind_tnt_macro": 86.6452,
+    "e34_edge_blind_tnt_delta_vs_v1": -0.9564,
+    "e34_edge_all28_macro": 69.0975,
+    "e34_edge_all28_delta_vs_v1": -0.1544,
+    "e34_edge_all28_delta_vs_e31": -1.8273,
+    "e34_edge_all28_sign_p_vs_v1": 0.607239,
+    "e34_edge_all28_sign_p_vs_e31": 0.143463,
+    "e34_edge_mixed6_delta_vs_v1": 4.8525,
+    "e34_edge_mixed6_delta_vs_e31": -3.1461,
+    "e34_edge_median_overhead_ms": 1.176,
+    "e34_edge_max_overhead_ms": 11.066,
+    "e34_rule_all28_macro": 69.3288,
+    "e34_rule_all28_delta_vs_v1": 0.0769,
+    "e34_rule_median_overhead_ms": 1.177,
+    "v1_all28_macro": 69.2519,
+    "v2_all28_macro": 68.0454,
+    "e31_all28_macro": 70.9248
+  },
+  "metric_sources": {
+    "e34_edge_imc25_lodo_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_imc25_lodo_macro",
+    "e34_edge_imc25_lodo_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_imc25_lodo_delta_vs_v1",
+    "e34_edge_ext12_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_ext12_macro",
+    "e34_edge_ext12_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_ext12_delta_vs_v1",
+    "e34_edge_blind_tnt_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_blind_tnt_macro",
+    "e34_edge_blind_tnt_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_blind_tnt_delta_vs_v1",
+    "e34_edge_all28_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_all28_macro",
+    "e34_edge_all28_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_all28_delta_vs_v1",
+    "e34_edge_all28_delta_vs_e31": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_all28_delta_vs_e31",
+    "e34_edge_all28_sign_p_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_all28_sign_p_vs_v1",
+    "e34_edge_all28_sign_p_vs_e31": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_all28_sign_p_vs_e31",
+    "e34_edge_mixed6_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_mixed6_delta_vs_v1",
+    "e34_edge_mixed6_delta_vs_e31": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_mixed6_delta_vs_e31",
+    "e34_edge_median_overhead_ms": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_median_overhead_ms",
+    "e34_edge_max_overhead_ms": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_edge_max_overhead_ms",
+    "e34_rule_all28_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_rule_all28_macro",
+    "e34_rule_all28_delta_vs_v1": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_rule_all28_delta_vs_v1",
+    "e34_rule_median_overhead_ms": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e34_rule_median_overhead_ms",
+    "v1_all28_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/v1_all28_macro",
+    "v2_all28_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/v2_all28_macro",
+    "e31_all28_macro": "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json#/gate_metrics/e31_all28_macro"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json": "da21782ce556b0e4"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json",
+    "experiments/E34_edge_vs_collection_clique_guard.json",
+    "research/studies/e34_edge_vs_collection_clique_guard.py",
+    "scripts/run_e34_edge_vs_collection_clique_guard.py"
+  ]
+}

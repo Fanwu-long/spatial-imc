@@ -78,6 +78,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     e32 = json.loads(e32_path.read_text(encoding="utf-8")) if e32_path.is_file() else None
     e33_path = root / "benchmarks/routing_study/e33_covis_gated_stage1.json"
     e33 = json.loads(e33_path.read_text(encoding="utf-8")) if e33_path.is_file() else None
+    e34_path = root / "benchmarks/routing_study/e34_edge_vs_collection_clique_guard.json"
+    e34 = json.loads(e34_path.read_text(encoding="utf-8")) if e34_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
@@ -190,6 +192,12 @@ def check_claims(root: Path = REPO) -> list[str]:
         s33_sp = _fmt2(_ptr(e33, "/gate_metrics/e33_primary_e32_gpu_speedup"))
         for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E33 primary E32 GPU speedup", s33_sp))
+    if e34 is not None:
+        s34_edge = _fmt2(_ptr(e34, "/gate_metrics/e34_edge_all28_macro"))
+        s34_rule = _fmt2(_ptr(e34, "/gate_metrics/e34_rule_all28_macro"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E34 Edge-Level Clique-Guard All-28 macro", s34_edge))
+            required_by_doc[doc].append(("E34 Rule-Only CN/Jaccard All-28 macro", s34_rule))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
