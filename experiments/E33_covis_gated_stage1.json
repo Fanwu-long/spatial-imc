@@ -1,0 +1,68 @@
+{
+  "id": "E33_covis_gated_stage1",
+  "date": "2026-12-26",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Gating Stage-1 essential-matrix rotation evaluation in spatial_imc/diagnostics/_fold/ncut.py::detect_fold_for_model via BA co-visibility support — with primary frozen rule (min_ba_covis_pts=5, min_nocovis_inliers=30) chosen strictly from the 25-set mechanism audit (where pure c_cnt>=1 failed ETH3D relief 167.0->3.3 deg while (c_cnt>=5 OR n_inl>=30) preserved 4/4 recall) and benchmarked alongside strict co-visibility ablation (min_ba_covis_pts=10, min_nocovis_inliers=None) — eliminates clean 360-deg orbit false triggers on E32 TnT (3/4 -> 0/4), preserves 100% bimodal fold recall across the 25-set suite (4/4) and E32 TnT (2/2), restores E32 blind GPU speedup to >=2.0x, and yields 0 false triggers on 4 brand-new untouched ScanNet++ 360-deg indoor scenes (2 multi-scene collections, 168 images incl. 24 disjoint OOD distractors) downloaded strictly AFTER git tag e33-prereg.",
+  "single_change": "Add BA co-visibility gating (min_ba_covis_pts, min_nocovis_inliers) to detect_fold_for_model without altering the 13 existing loop/spectral constants or vectorized BLAS/einsum path.",
+  "frozen_parameters": {
+    "primary_rule": {
+      "name": "covis5_or_inl30",
+      "min_ba_covis_pts": 5,
+      "min_nocovis_inliers": 30,
+      "selection_basis": "25-set mechanism audit only (zero tuning on E32 or ScanNet++)"
+    },
+    "strict_covis_ablation": {
+      "name": "strict_covis10",
+      "min_ba_covis_pts": 10,
+      "min_nocovis_inliers": null
+    },
+    "legacy_baseline": {
+      "name": "ungated_raw_db",
+      "min_ba_covis_pts": 0,
+      "min_nocovis_inliers": null
+    },
+    "max_loop_len": 4,
+    "max_l4_cycles": 2500,
+    "seed": 42,
+    "ba_num_threads": 1,
+    "dpp_threshold": 0.5,
+    "min_submodel_views": 10
+  },
+  "frozen_retrospective_suites": {
+    "prior_25_sets": "IMC25 (13) + ETH3D (3) + E24 (5) + E29 pure hardware-GT (4; all v1 sub-models n_reg>=10)",
+    "e32_tnt": "3 E32 TnT collections (6 scenes: Church, Courthouse, Meeting Room, Barn, Caterpillar, Ignatius)"
+  },
+  "frozen_new_blind_collections": {
+    "source_repo": "https://huggingface.co/datasets/haotongl/scannetpp_zipnerf",
+    "selection_rule": "4 smallest alphabetical archives in haotongl/scannetpp_zipnerf (zero prior use in E09-E32, zero visual inspection prior to tag e33-prereg)",
+    "collections": {
+      "e33_scannetpp_a": ["07ff1c45bb", "0a5c013435"],
+      "e33_scannetpp_b": ["0d2ee665be", "116456116b"]
+    },
+    "views_per_scene": 36,
+    "view_selection_rule": "equispaced sharpest frames across sorted GT-posed frames (36 equal bins, highest Laplacian variance per bin), max_side=1600, EXIF stripped",
+    "singleton_ood_per_collection": 12,
+    "singleton_ood_source": "1 image each from 12 distinct non-ScanNet++ outdoor/ETH3D/Mip360 scenes (zero overlap)",
+    "shuffle_seed": 2027,
+    "pose_gt_source": "ScanNet++ laser-registered DSLR COLMAP poses (sparse_render_rgb/{cameras,images,points3D}.bin)"
+  },
+  "invariants": [
+    "Committed in standalone git commit and tagged e33-prereg BEFORE downloading any archive from haotongl/scannetpp_zipnerf",
+    "Zero E32 parameter tuning: primary rule (min_ba_covis_pts=5, min_nocovis_inliers=30) frozen strictly from 25-set mechanism check",
+    "Both primary rule (5, 30) and strict co-visibility ablation (10, None) reported side-by-side regardless of outcome",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST mark E33b rejected"
+  ],
+  "split": "Retrospective 25-set + E32 TnT (28 sets) + 2 strictly blind ScanNet++ multi-scene collections (4 untouched 360-deg indoor scenes, 168 images incl. 24 singleton OOD)",
+  "acceptance_gate": [
+    {"metric": "e33_primary_25set_fold_recall", "op": "==", "value": 1.0},
+    {"metric": "e33_primary_e32_fold_recall", "op": "==", "value": 1.0},
+    {"metric": "e33_primary_e32_clean_fp", "op": "==", "value": 0},
+    {"metric": "e33_primary_e32_gpu_speedup", "op": ">=", "value": 2.0},
+    {"metric": "e33_primary_scannetpp_clean_fp", "op": "==", "value": 0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E33_covis_gated_stage1.json"
+  ]
+}
