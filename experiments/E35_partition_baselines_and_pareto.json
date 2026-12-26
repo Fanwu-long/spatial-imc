@@ -1,0 +1,106 @@
+{
+  "id": "E35_partition_baselines_and_pareto",
+  "date": "2026-12-26",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Across all 15 external multi-scene collections (Ext-12: ETH3D 3 + E24 5 + Pure Hardware-GT E29 4; plus Blind-TnT E32 3; 1,394 images total), evaluating 3 non-strawman partitioning baselines head-to-head against Spatial-IMC's full match-graph partitioner for both Pi3 and GLOMAP 1.2.0 — (B1) pure DINOv2 global-feature Leiden community detection (zero ALIKED+LG overhead), (B2) naive connected components on the unpruned ALIKED+LG verified match graph (zero LODO pruning, zero Tarjan weak-bridge cutting), and (B3) weighted Leiden community detection on the unpruned verified match graph — demonstrates that local geometric verification (B2/B3/Ours) substantially outperforms global-only DINOv2 clustering (B1) on downstream Pi3 and GLOMAP IMC25 accuracy and OOD rejection, while quantifying cleanly whether Spatial-IMC's full pipeline adds measurable accuracy over simpler local-graph partitioners (B2/B3). Simultaneously, evaluating upstream open-source Yan et al. (CVPR 2017, cvg/sfm-disambiguation-colmap @ 24e4a0d) on 6 symmetric collections (IMC25 church/amy_gardens, ETH3D relief, Blind-TnT 3 sets) and documenting the reproducible build audit of colmap/gluemap @ bb5e0b3 closes the Table 1 direct-competitor gap, and an 8-method Accuracy vs. Wall-Clock Runtime (log-x) Pareto frontier maps the complete speed-accuracy trade-off.",
+  "single_change": "Benchmark B1 (DINOv2-Leiden), B2 (Unpruned Verified CC), B3 (Unpruned Verified Weighted Leiden), and Ours (Spatial-IMC) across 15 external collections for Pi3 and GLOMAP 1.2.0; run upstream Yan et al. (CVPR 2017) on 6 symmetric sets + document GLUEMAP build audit; measure exact end-to-end wall-clock timings for all 8 Pareto methods.",
+  "frozen_parameters": {
+    "external_15_collections": {
+      "eth3d_3": [
+        "eth3d_architecture_courtyard",
+        "eth3d_doppelganger_relief",
+        "eth3d_indoor_outdoor_4scene"
+      ],
+      "e24_5": [
+        "e24_tnt_vehicles_outdoor",
+        "e24_deepblending_mip360_indoor",
+        "e24_mip360_tabletop_interior",
+        "e24_mip360_botanical_foliage",
+        "e24_eth3d_unused_laser_gt"
+      ],
+      "hwgt_4": [
+        "e29_hwgt_tum_vicon_3lab",
+        "e29_hwgt_7scenes_stairs_chess_fire",
+        "e29_hwgt_cross_sensor_a",
+        "e29_hwgt_cross_sensor_b"
+      ],
+      "blind_tnt_3": [
+        "e32_tnt_caterpillar_ignatius",
+        "e32_tnt_sym_church_courthouse",
+        "e32_tnt_sym_meetingroom_barn"
+      ]
+    },
+    "b1_dinov2_leiden": {
+      "backbone": "vit_base_patch14_dinov2.lvd142m (Spatial-IMC VisualRetriever)",
+      "top_k": 15,
+      "min_cosine": 0.50,
+      "mutual_knn": false,
+      "leiden_partition": "RBConfigurationVertexPartition",
+      "resolution": 1.0,
+      "min_cluster_size": 3,
+      "max_cluster_size": 64,
+      "seed": 42
+    },
+    "b2_unpruned_verified_cc": {
+      "source_graph": "v1_unpruned_ba/database.db two_view_geometries (rows > 0)",
+      "min_cluster_size": 3,
+      "pruning": "none",
+      "weak_bridge_cutting": "none"
+    },
+    "b3_verified_weighted_leiden": {
+      "source_graph": "v1_unpruned_ba/database.db two_view_geometries (rows > 0)",
+      "edge_weight": "log1p(inliers)",
+      "leiden_partition": "RBConfigurationVertexPartition",
+      "resolution": 1.0,
+      "min_cluster_size": 3,
+      "seed": 42
+    },
+    "ours_spatial_imc": {
+      "source_graph": "v2_clean_ba/database.db + Spatial-IMC partition_match_graph_to_clusters (min_cluster_size=3, max_cluster_size=64)"
+    },
+    "competitor_yan2017": {
+      "repo_url": "https://github.com/cvg/sfm-disambiguation-colmap",
+      "commit": "24e4a0d",
+      "track_degree": 3,
+      "coverage_thres": 0.6,
+      "alpha": 0.0,
+      "minimal_views": 5,
+      "score_thresholds": [0.1, 0.5],
+      "ba_num_threads": 1,
+      "collections_6": [
+        "imc2023_theather_imc2024_church",
+        "amy_gardens",
+        "eth3d_doppelganger_relief",
+        "e32_tnt_sym_church_courthouse",
+        "e32_tnt_sym_meetingroom_barn",
+        "e32_tnt_caterpillar_ignatius"
+      ]
+    },
+    "competitor_gluemap": {
+      "repo_url": "https://github.com/colmap/gluemap",
+      "commit": "bb5e0b3"
+    },
+    "pareto_benchmark_suite": "Blind-TnT E32 (3 collections, 252 images; all 8 methods measured on identical hardware & collections)"
+  },
+  "invariants": [
+    "Committed in standalone git commit and tagged e35-prereg BEFORE executing any B1/B2/B3 downstream solver or Yan 2017 competitor run",
+    "All 4 partitioners (B1, B2, B3, Ours) evaluated with identical Pi3 checkpoint, GLOMAP 1.2.0 binary, and unmodified official IMC25 metric.py across all 15 external collections",
+    "Weighted purity, fragmented GT scene fraction, OOD rejection rate, end-to-end wall-clock runtime (incl. frontend matching), and downstream Pi3 & GLOMAP IMC25 reported side-by-side",
+    "Direct open-source competitors (Yan et al. CVPR 2017 real execution; colmap/gluemap reproducible build audit) reported verbatim without silent omission",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST mark E35b rejected"
+  ],
+  "split": "15 external collections (1,394 images) for B1/B2/B3/Ours + 6 symmetric/external collections for Yan et al. (CVPR 2017) + 8-method Blind-TnT Pareto frontier",
+  "acceptance_gate": [
+    {"metric": "e35_ours_minus_b1_pi3_ext15_macro", "op": ">", "value": 5.0},
+    {"metric": "e35_ours_minus_b1_glomap_ext15_macro", "op": ">", "value": 5.0},
+    {"metric": "e35_ours_minus_b2_pi3_ext15_macro", "op": ">=", "value": 0.0},
+    {"metric": "e35_ours_minus_b3_pi3_ext15_macro", "op": ">=", "value": 0.0},
+    {"metric": "e35_yan2017_collections_completed", "op": "==", "value": 6},
+    {"metric": "e35_pareto_methods_measured", "op": ">=", "value": 8}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E35_partition_baselines_and_pareto.json"
+  ]
+}
