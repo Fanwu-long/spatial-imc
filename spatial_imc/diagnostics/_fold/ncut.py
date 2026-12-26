@@ -208,8 +208,22 @@ def detect_fold_for_model(
     max_loop_len: int = 4,
     max_l4_cycles: int = 2500,
     seed: int = 42,
+    min_ba_covis_pts: int = 5,
+    min_nocovis_inliers: int | None = 30,
 ) -> dict[str, Any]:
-    """Run GT-free rotational fold detection directly on a COLMAP BA sub-model + SQLite DB."""
+    """Run GT-free rotational fold detection directly on a COLMAP BA sub-model + SQLite DB.
+
+    Geometric support gating (``min_ba_covis_pts``, ``min_nocovis_inliers``):
+      - When ``min_ba_covis_pts > 0`` and ``min_nocovis_inliers is None``: strictly requires
+        ``c_cnt[i, j] >= min_ba_covis_pts`` shared triangulated 3D points in the BA model
+        before estimating ``R_E`` and entering rotation loops / ``ang_mat``.
+      - When ``min_ba_covis_pts > 0`` and ``min_nocovis_inliers`` is an integer (default:
+        ``min_ba_covis_pts=5, min_nocovis_inliers=30`` from the 25-set mechanism check):
+        keeps an edge iff ``c_cnt[i, j] >= min_ba_covis_pts`` OR ``n_inl >= min_nocovis_inliers``,
+        gating weak 0-covisibility opposite-side aliases on clean 360-deg orbits while preserving
+        high-inlier cross-half true matches rejected by BA during a 180-deg fold (e.g. ETH3D relief).
+      - Set ``min_ba_covis_pts=0`` to reproduce the legacy ungated raw-DB behavior.
+    """
     import time
 
     import cv2
@@ -307,10 +321,17 @@ def detect_fold_for_model(
                     kp_norm_cache[iid] = cv2.undistortPoints(arr.reshape(-1, 1, 2), k_mat, dist_c).reshape(-1, 2)
             return kp_norm_cache[iid]
 
+        cov_thr = max(0, int(min_ba_covis_pts))
+        nocov_inl = int(min_nocovis_inliers) if min_nocovis_inliers is not None else None
+        n_skipped_covis_pre = 0
         for pid, nrows, ncols, blob in rows:
             i0, i1 = int(pid) // COLMAP_PAIR_ID_STRIDE, int(pid) % COLMAP_PAIR_ID_STRIDE
             n0, n1 = id2n.get(i0), id2n.get(i1)
             if n0 not in ba_rots or n1 not in ba_rots:
+                continue
+            cc_val = float(c_cnt[idx[n0], idx[n1]])
+            if cov_thr > 0 and cc_val < cov_thr and (nocov_inl is None or int(nrows) < nocov_inl):
+                n_skipped_covis_pre += 1
                 continue
             matches = np.frombuffer(blob, dtype=np.uint32).reshape(int(nrows), int(ncols))[:, :2]
             p0_all, p1_all = _get_kp_norm(i0, n0), _get_kp_norm(i1, n1)
@@ -340,17 +361,21 @@ def detect_fold_for_model(
     else:
         solved_edges = [_solve_edge(item) for item in edge_work]
 
+    n_skipped_covis_post = 0
     for solved in solved_edges:
         if solved is None:
             continue
         n0, n1, nrows, n_inl, r_10, ang = solved
         a, b = (n0, n1) if n0 < n1 else (n1, n0)
+        ia, ib = idx[a], idx[b]
+        if cov_thr > 0 and float(c_cnt[ia, ib]) < cov_thr and (nocov_inl is None or int(n_inl) < nocov_inl):
+            n_skipped_covis_post += 1
+            continue
         adj[a].add(b)
         adj[b].add(a)
         r_map[(n0, n1)] = r_10
         r_map[(n1, n0)] = r_10.T
         if n_inl >= 10:
-            ia, ib = idx[a], idx[b]
             ang_mat[ia, ib] = ang_mat[ib, ia] = ang
         edges.append(
             {
@@ -404,6 +429,9 @@ def detect_fold_for_model(
     return {
         "n_images": n,
         "n_edges_checked": len(edges),
+        "n_edges_filtered_covis": int(n_skipped_covis_pre + n_skipped_covis_post),
+        "min_ba_covis_pts": cov_thr,
+        "min_nocovis_inliers": nocov_inl,
         "n_folded_pred": len(b_nodes),
         "fold_detected": bool(sp["fold_detected"]),
         "max_loop_residual_deg": max_res,

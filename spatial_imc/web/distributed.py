@@ -41,7 +41,7 @@ class DistributedJobSpec:
     images_uri: str
     fold_guard: bool = False
     fold_repair: str = "crosscut"
-    prune_mode: str = "monotone"
+    prune_mode: str = "clique_guard"
     foundation_backend: str = "da3"
     status: str = "queued"  # queued | running | completed | failed | cancelled | dead_letter
     stage: str = "queued"
@@ -664,15 +664,20 @@ def run_gpu_worker_loop(
                 zf.extractall(root)
 
             out_dir = tmp_p / "out"
+            orch_method = (
+                "routed_hybrid"
+                if spec.method == "routed_hybrid"
+                else ("partition_ff" if spec.method in ("partition_ff", "partition_only") else "graph_da3")
+            )
             cfg = OrchestratorConfig(
-                method="routed_hybrid" if spec.method == "routed_hybrid" else "graph_da3",
+                method=orch_method,
                 foundation_backend=str(spec.foundation_backend or "da3"),
                 min_score=spec.min_score,
                 edge_threshold=0.45,
                 enable_sparse_ba=(spec.method == "routed_hybrid"),
                 enable_fold_guard=bool(spec.fold_guard),
                 fold_repair=str(spec.fold_repair or "crosscut"),
-                prune_mode=str(spec.prune_mode or "monotone"),
+                prune_mode=str(spec.prune_mode or "clique_guard"),
                 enable_sim3_overlap=True,
                 normal_mode="surface",
                 rescale_intrinsics_to_source=True,

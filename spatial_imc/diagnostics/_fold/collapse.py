@@ -1,6 +1,7 @@
 """GT-free dataset-level BA collapse criterion and end-to-end fold-guarded Clean BA runner."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from spatial_imc.diagnostics._fold.constants import (
@@ -11,6 +12,8 @@ from spatial_imc.diagnostics._fold.constants import (
 )
 from spatial_imc.diagnostics._fold.ncut import detect_fold_for_model
 from spatial_imc.diagnostics._fold.repair import repair_fold_blacklist_all
+
+_LOG = logging.getLogger(__name__)
 
 def evaluate_dataset_ba_collapse(
     *,
@@ -190,10 +193,19 @@ def run_fold_guarded_clean_ba(
             ba_collapse_stats=stats_before,
             dataset_ba_reg_ratio=stats_before.dataset_ba_reg_ratio,
             collapse_fallback_triggered=stats_before.collapse_triggered,
+            actual_repair_mode="none",
+            fallback_reason="",
+            repaired_db_path=None,
+            warnings=(),
         )
 
-    rep_dir = work_dir / ("fold_repaired_dpp_ba" if repair_mode == "dpp" else "fold_repaired_ba")
+    rep_dir_dpp = work_dir / "fold_repaired_dpp_ba"
+    rep_dir_cc = work_dir / "fold_repaired_ba"
     used_dpp = False
+    fallback_reason = ""
+    fg_warnings: list[str] = []
+    repaired_db: Path | None = None
+
     if repair_mode == "dpp":
         from spatial_imc.config import get_settings
         from spatial_imc.diagnostics._fold.dpp_disambiguator import (
@@ -212,23 +224,35 @@ def run_fold_guarded_clean_ba(
             try:
                 surg_pairs = collect_verified_pairs(clean_db_path, node_subset=v_fold_nodes)
                 probs, _ = dpp.score_pairs(scene_dir, surg_pairs)
-                rep_db = rep_dir / "database.db"
-                rep_models = rep_dir / "models"
+                rep_db = rep_dir_dpp / "database.db"
+                rep_models = rep_dir_dpp / "models"
                 n_removed = filter_db_by_pair_probs(clean_db_path, rep_db, probs, threshold=float(dpp_threshold))
                 run_deterministic_ba(rep_db, scene_dir, rep_models, num_threads=num_threads, seed=seed)
+                repaired_db = rep_db
                 used_dpp = True
             finally:
                 dpp.unload()
+        else:
+            fallback_reason = dpp.unavailable_reason() or "Doppelgangers++ weights or dependencies unavailable"
+            msg = (
+                f"Requested fold_repair='dpp' unavailable ({fallback_reason}); "
+                "falling back to K=all cross-cut edge blacklisting."
+            )
+            fg_warnings.append(msg)
+            _LOG.warning(msg)
 
     if not used_dpp:
         rep_models, n_removed, _ = repair_fold_blacklist_all(
             clean_db_path,
             scene_dir,
-            rep_dir,
+            rep_dir_cc,
             cuts,
             num_threads=num_threads,
             seed=seed,
         )
+        repaired_db = rep_dir_cc / "database.db"
+
+    actual_mode = "dpp" if used_dpp else "crosscut"
     stats_after = compute_ba_collapse_stats(rep_models, total_images, criterion=crit)
     return FoldGuardSummary(
         checked_models=tuple(checked),
@@ -240,4 +264,8 @@ def run_fold_guarded_clean_ba(
         ba_collapse_stats=stats_after,
         dataset_ba_reg_ratio=stats_after.dataset_ba_reg_ratio,
         collapse_fallback_triggered=stats_after.collapse_triggered,
+        actual_repair_mode=actual_mode,
+        fallback_reason=fallback_reason,
+        repaired_db_path=str(repaired_db) if repaired_db is not None else None,
+        warnings=tuple(fg_warnings),
     )

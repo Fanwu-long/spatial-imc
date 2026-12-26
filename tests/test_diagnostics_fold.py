@@ -9,14 +9,21 @@ Directly verifies:
 """
 from __future__ import annotations
 
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from spatial_imc.cli import build_parser
+from spatial_imc.diagnostics._fold.constants import COLMAP_PAIR_ID_STRIDE
 from spatial_imc.diagnostics.fold import (
     DEFAULT_COLLAPSE_CRITERION,
     DEFAULT_FOLD_CONSTANTS,
+    detect_fold_for_model,
     enumerate_rotation_loops,
     evaluate_dataset_ba_collapse,
     exact_sign_test_two_sided,
@@ -172,6 +179,206 @@ class TestDiagnosticsFold(unittest.TestCase):
         ns_on = parser.parse_args(["reconstruct", ".", "--fold-guard"])
         self.assertFalse(ns_off.fold_guard)
         self.assertTrue(ns_on.fold_guard)
+
+    def _run_synthetic_db_fold_scenario(
+        self,
+        *,
+        fold_deg: float,
+        cross_covis_pts: int,
+        cross_db_rows: int,
+        min_ba_covis_pts: int,
+        min_nocovis_inliers: int | None,
+    ) -> dict:
+        """Build a synthetic SQLite COLMAP DB + mocked pycolmap/cv2 to test ``detect_fold_for_model``."""
+        half_size = 10
+        n_tot = 2 * half_size
+        nodes = [f"cam_{i:02d}.jpg" for i in range(n_tot)]
+        # On a 360-deg orbit, consecutive views sit 18 deg apart; opposite views sit 180 deg apart
+        r_gt = [_rot_y(i * (360.0 / n_tot)) for i in range(n_tot)]
+        r_fold = _rot_y(fold_deg)
+        r_ba = [r_gt[i] if i < half_size else (r_fold @ r_gt[i]) for i in range(n_tot)]
+
+        # Build synthetic pycolmap.Reconstruction objects
+        class _FakeRot:
+            def __init__(self, m: np.ndarray) -> None:
+                self._m = m
+
+            def matrix(self) -> np.ndarray:
+                return self._m
+
+        class _FakePose:
+            def __init__(self, m: np.ndarray) -> None:
+                self.rotation = _FakeRot(m)
+
+        class _FakeImg:
+            def __init__(self, iid: int, name: str, rot: np.ndarray) -> None:
+                self.image_id = iid
+                self.name = name
+                self.camera_id = 1
+                self.has_pose = True
+                self._rot = rot
+
+            def cam_from_world(self) -> _FakePose:
+                return _FakePose(self._rot)
+
+        class _FakeCamModel:
+            name = "SIMPLE_PINHOLE"
+
+        class _FakeCam:
+            model = _FakeCamModel()
+            params = np.array([500.0, 250.0, 250.0], dtype=np.float64)
+
+        class _FakeTrackElem:
+            def __init__(self, iid: int) -> None:
+                self.image_id = iid
+
+        class _FakeTrack:
+            def __init__(self, iids: list[int]) -> None:
+                self.elements = [_FakeTrackElem(i) for i in iids]
+
+        class _FakeP3D:
+            def __init__(self, iids: list[int], err: float) -> None:
+                self.track = _FakeTrack(iids)
+                self.error = err
+
+        images_map = {i + 1: _FakeImg(i + 1, nodes[i], r_ba[i]) for i in range(n_tot)}
+        points_map: dict[int, _FakeP3D] = {}
+        pid_ctr = 1
+        # Strong intra-half co-visibility tracks (25 shared points per close pair)
+        for base in (0, half_size):
+            for i in range(base, base + half_size):
+                for j in range(i + 1, min(base + half_size, i + 4)):
+                    for _ in range(25):
+                        points_map[pid_ctr] = _FakeP3D([i + 1, j + 1], err=0.35)
+                        pid_ctr += 1
+        # Optional cross-half triangulated points (0 for clean 360-deg orbit opposite aliases; >0 for real fold)
+        if fold_deg < 1.0:
+            # Opposite-side raw-DB aliases spanning the 360-deg ring (like symmetric Caterpillar/Barn)
+            cross_pairs = [(k, half_size + k) for k in range(half_size)] + [
+                (k, half_size + ((k + 1) % half_size)) for k in range(half_size)
+            ]
+        else:
+            cross_pairs = [(k, half_size + k) for k in range(4)] + [(0, half_size + 1)]
+        if cross_covis_pts > 0:
+            for i, j in cross_pairs:
+                for _ in range(cross_covis_pts):
+                    points_map[pid_ctr] = _FakeP3D([i + 1, j + 1], err=1.6)
+                    pid_ctr += 1
+        elif fold_deg < 1.0:
+            # Clean 360-deg ring has two real adjacent boundary seams (9-10 and 19-0) with strong co-visibility
+            for i, j in ((half_size - 1, half_size), (n_tot - 1, 0)):
+                for _ in range(25):
+                    points_map[pid_ctr] = _FakeP3D([i + 1, j + 1], err=0.35)
+                    pid_ctr += 1
+
+        class _FakeRec:
+            def __init__(self, _path: str) -> None:
+                self.images = images_map
+                self.cameras = {1: _FakeCam()}
+                self.points3D = points_map
+
+        # Build pairwise expected relative rotation R_E encoded via keypoint tag
+        pair_r_e: dict[tuple[int, int], tuple[np.ndarray, int]] = {}
+        for base in (0, half_size):
+            for i in range(base, base + half_size):
+                for j in range(i + 1, min(base + half_size, i + 4)):
+                    pair_r_e[(i + 1, j + 1)] = (r_gt[j] @ r_gt[i].T, 40)
+        if fold_deg < 1.0:
+            # Clean 360-deg orbit: real boundary seams agree with BA, while opposite-side aliases give ~180 deg error
+            for i, j in ((half_size - 1, half_size), (n_tot - 1, 0)):
+                a, b = (i + 1, j + 1) if i < j else (j + 1, i + 1)
+                pair_r_e[(a, b)] = (r_gt[b - 1] @ r_gt[a - 1].T, 40)
+            for i, j in cross_pairs:
+                # Opposite-side alias in raw DB claims 180-deg wrong relative pose with 0 BA co-visibility
+                pair_r_e[(i + 1, j + 1)] = (_rot_y(180.0) @ (r_gt[j] @ r_gt[i].T), cross_db_rows)
+        else:
+            # True 180-deg fold: true cross-half epipolar geometry opposes BA by 180 deg, one false bridge agrees
+            for k in range(4):
+                i, j = k, half_size + k
+                pair_r_e[(i + 1, j + 1)] = (r_gt[j] @ r_gt[i].T, cross_db_rows)
+            pair_r_e[(1, half_size + 2)] = (r_fold @ (r_gt[half_size + 1] @ r_gt[0].T), cross_db_rows)
+
+        class _FakeCV2:
+            RANSAC = 8
+
+            @staticmethod
+            def undistortPoints(pts: np.ndarray, _k: np.ndarray, _d: np.ndarray) -> np.ndarray:
+                return pts
+
+            @staticmethod
+            def findEssentialMat(p0: np.ndarray, p1: np.ndarray, **_kw):
+                i0 = int(round(float(p0[0, 0])))
+                i1 = int(round(float(p1[0, 0])))
+                r_mat, _ = pair_r_e[(i0, i1)]
+                return r_mat, np.ones((len(p0), 1), dtype=np.uint8)
+
+            @staticmethod
+            def recoverPose(e_mat: np.ndarray, p0: np.ndarray, _p1: np.ndarray, **_kw):
+                return len(p0), e_mat, np.zeros((3, 1)), None
+
+        fake_pycolmap = type("FakePycolmap", (), {"Reconstruction": _FakeRec})
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            db_path = root / "database.db"
+            m_dir = root / "models" / "0"
+            m_dir.mkdir(parents=True)
+            with closing(sqlite3.connect(str(db_path))) as con:
+                con.execute("CREATE TABLE images (image_id INTEGER PRIMARY KEY, name TEXT)")
+                con.execute("CREATE TABLE keypoints (image_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                con.execute("CREATE TABLE two_view_geometries (pair_id INTEGER PRIMARY KEY, rows INTEGER, cols INTEGER, data BLOB)")
+                for i in range(n_tot):
+                    iid = i + 1
+                    con.execute("INSERT INTO images VALUES (?, ?)", (iid, nodes[i]))
+                    kp = np.full((60, 2), float(iid), dtype=np.float32)
+                    con.execute("INSERT INTO keypoints VALUES (?, ?, ?, ?)", (iid, 60, 2, kp.tobytes()))
+                for (i0, i1), (_, n_rows) in pair_r_e.items():
+                    pid = i0 * COLMAP_PAIR_ID_STRIDE + i1
+                    m_arr = np.column_stack([np.arange(n_rows, dtype=np.uint32), np.arange(n_rows, dtype=np.uint32)])
+                    con.execute("INSERT INTO two_view_geometries VALUES (?, ?, ?, ?)", (pid, n_rows, 2, m_arr.tobytes()))
+                con.commit()
+
+            with patch.dict("sys.modules", {"pycolmap": fake_pycolmap, "cv2": _FakeCV2}):
+                return detect_fold_for_model(
+                    db_path,
+                    m_dir,
+                    min_ba_covis_pts=min_ba_covis_pts,
+                    min_nocovis_inliers=min_nocovis_inliers,
+                )
+
+    def test_covis_gating_rejects_clean_360_orbit_zero_covis_aliases(self) -> None:
+        # Clean 360-deg orbit + 0-covis opposite-side false DB matches (20 matches each):
+        # Ungated (min_ba_covis_pts=0) false-triggers; both strict covis>=10 and default (5, 30) return False.
+        res_ungated = self._run_synthetic_db_fold_scenario(
+            fold_deg=0.0, cross_covis_pts=0, cross_db_rows=20, min_ba_covis_pts=0, min_nocovis_inliers=None
+        )
+        self.assertTrue(res_ungated["fold_detected"])
+
+        res_strict = self._run_synthetic_db_fold_scenario(
+            fold_deg=0.0, cross_covis_pts=0, cross_db_rows=20, min_ba_covis_pts=10, min_nocovis_inliers=None
+        )
+        self.assertFalse(res_strict["fold_detected"])
+        self.assertGreater(res_strict["n_edges_filtered_covis"], 0)
+
+        res_default = self._run_synthetic_db_fold_scenario(
+            fold_deg=0.0, cross_covis_pts=0, cross_db_rows=20, min_ba_covis_pts=5, min_nocovis_inliers=30
+        )
+        self.assertFalse(res_default["fold_detected"])
+        self.assertGreater(res_default["n_edges_filtered_covis"], 0)
+
+    def test_covis_gating_detects_real_180_fold_with_shared_erroneous_points(self) -> None:
+        # True 180-deg fold sharing 12 erroneous triangulated 3D points across halves:
+        # Both strict covis>=10 and default (5, 30) MUST detect the fold with exact bipartition.
+        for cov_thr, nocov in ((10, None), (5, 30)):
+            res = self._run_synthetic_db_fold_scenario(
+                fold_deg=180.0,
+                cross_covis_pts=12,
+                cross_db_rows=22,
+                min_ba_covis_pts=cov_thr,
+                min_nocovis_inliers=nocov,
+            )
+            self.assertTrue(res["fold_detected"], f"Failed to detect fold for ({cov_thr}, {nocov})")
+            self.assertEqual(res["n_folded_pred"], 10)
 
 
 if __name__ == "__main__":

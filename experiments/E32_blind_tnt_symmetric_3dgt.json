@@ -61,7 +61,7 @@
     "Committed in standalone git commit and published as GitHub Pre-Release e32-prereg BEFORE downloading any archive from hongliu6/tanks_and_temples",
     "Zero scene overlap with all 25 prior collections (IMC25 13, ETH3D 3, E24 5 incl. TnT Train/Truck, E29 4)",
     "Zero ground truth used during matching, pruning, clique-guard backoff, partitioning, fold detection, or reconstruction",
-    "Every naturally occurring blind fold and every clean sub-model is audited against 3D GT poses (n_bad, median_deg, frac_lt_5deg) and reported regardless of outcome",
+    "Every naturally occurring blind fold and every clean sub-model is audited against laser-aligned SfM poses (TnT official COLMAP_SfM.log; n_bad, median_deg, frac_lt_5deg) and reported regardless of outcome",
     "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST be recorded as rejected"
   ],
   "split": "3 strictly blind zero-overlap Tanks & Temples multi-scene collections (6 scenes, 252 images incl. 36 singleton OOD distractors)",

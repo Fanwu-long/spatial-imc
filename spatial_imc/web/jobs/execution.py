@@ -351,7 +351,7 @@ def run_async_reconstruction(
     *,
     enable_fold_guard: bool = False,
     fold_repair: str = "crosscut",
-    prune_mode: str = "monotone",
+    prune_mode: str = "clique_guard",
     foundation_backend: str = "da3",
 ) -> dict[str, Any]:
     """Execute end-to-end 3D SfM/Foundation reconstruction for uploaded photos and export PLY + 3DGS."""
@@ -363,7 +363,7 @@ def run_async_reconstruction(
     from spatial_imc.retrieval.dinov2_retriever import VisualRetriever
 
     image_names = sorted(p.name for p in img_dir.iterdir() if p.is_file())
-    if method in ("routed_hybrid", "graph_da3", "da3_foundation", "da3_small", "da3_base"):
+    if method in ("routed_hybrid", "partition_ff", "partition_only", "graph_da3", "da3_foundation", "da3_small", "da3_base"):
         from spatial_imc.foundation.orchestrator import (
             OrchestratorConfig,
             run_end_to_end_routed_hybrid,
@@ -371,11 +371,16 @@ def run_async_reconstruction(
 
         model_id = (
             "depth-anything/DA3-BASE"
-            if method in ("routed_hybrid", "graph_da3", "da3_base")
+            if method in ("routed_hybrid", "partition_ff", "partition_only", "graph_da3", "da3_base")
             else "depth-anything/DA3-SMALL"
         )
+        orch_method = (
+            "routed_hybrid"
+            if method == "routed_hybrid"
+            else ("partition_ff" if method in ("partition_ff", "partition_only") else "graph_da3")
+        )
         orch_cfg = OrchestratorConfig(
-            method="routed_hybrid" if method == "routed_hybrid" else "graph_da3",
+            method=orch_method,
             foundation_backend=str(foundation_backend),
             model_id=model_id,
             min_score=min_score,

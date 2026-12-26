@@ -24,6 +24,8 @@ DEFAULT_FOLD_CONSTANTS: dict[str, Any] = {
     "bad_edge_loop_frac": 0.35,
     "bad_edge_loop_ang_deg": 45.0,
     "min_partition_size": 5,
+    "min_ba_covis_pts": 5,
+    "min_nocovis_inliers": 30,
 }
 
 # Pre-registered E25 Fold-Bridge constants (GT-free Pi3 Sim(3) re-unification of
@@ -97,6 +99,10 @@ class FoldGuardSummary:
     ba_collapse_stats: BACollapseStats
     dataset_ba_reg_ratio: float
     collapse_fallback_triggered: bool
+    actual_repair_mode: str = "none"  # "dpp" | "crosscut" | "none"
+    fallback_reason: str = ""
+    repaired_db_path: str | None = None
+    warnings: tuple[str, ...] = ()
 
     @property
     def checked_model(self) -> str | None:

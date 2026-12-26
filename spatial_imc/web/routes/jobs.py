@@ -74,11 +74,13 @@ def build_jobs_router(
         min_score: Annotated[float, Form()] = 0.25,
         fold_guard: Annotated[bool, Form()] = False,
         fold_repair: Annotated[str, Form()] = "crosscut",
-        prune_mode: Annotated[str, Form()] = "monotone",
+        prune_mode: Annotated[str, Form()] = "clique_guard",
         foundation_backend: Annotated[str, Form()] = "da3",
     ):
         valid_recon = (
             "routed_hybrid",
+            "partition_ff",
+            "partition_only",
             "graph_da3",
             "colmap_sift",
             "aliked_lightglue",
@@ -181,13 +183,13 @@ def build_jobs_router(
                 _fb: str = str(foundation_backend),
                 _base: Any = base_runner,
             ) -> dict[str, Any]:
-                if _fg or _pm != "monotone" or _fr != "crosscut" or _fb != "da3":
+                if _fg or _pm != "clique_guard" or _fr != "crosscut" or _fb != "da3":
                     kw: dict[str, Any] = {}
                     if _fg:
                         kw["enable_fold_guard"] = True
                     if _fr != "crosscut":
                         kw["fold_repair"] = _fr
-                    if _pm != "monotone":
+                    if _pm != "clique_guard":
                         kw["prune_mode"] = _pm
                     if _fb != "da3":
                         kw["foundation_backend"] = _fb

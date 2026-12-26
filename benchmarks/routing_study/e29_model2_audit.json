@@ -1,0 +1,370 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T12:28:26.834832+00:00",
+  "dataset": "e29_hwgt_tum_vicon_3lab",
+  "variant": "v1_unpruned_ba",
+  "model_id": "2",
+  "majority_scene": "tum_fr2_pioneer_360",
+  "n_reg_v1": 14,
+  "n_points3d_v1": 562,
+  "n_reg_v2_clean_ba": 4,
+  "verdict": "genuine_bimodal_rotational_fold_detected_by_stage1_when_all_submodels_scanned",
+  "verdict_summary": "Model 2 of e29_hwgt_tum_vicon_3lab (tum_fr2_pioneer_360, n=14) is a genuine ~173.9-deg pure-SO(3) bimodal rotational fold (det=+1.0 on both halves; inter-half rotation 173.943 deg; 45/45 cross-half pairs in [157.69, 178.89] deg vs intra-half max 18.09 deg \u2014 a 139.60 deg empty chasm, NOT monotonic drift), though each half has moderate 7.30-7.96 deg internal warp (640x480 rolling-shutter RGB, above a strict <5 deg rigid threshold). Stage-1 detect_fold_for_model catches it zero-shot (fold_detected=True, n_edges_checked=64, max_loop=179.959 deg, ang_gap=15.047 deg, 5/5 exact folded-view precision and recall). It was omitted in E29 because research/studies/e29_hardware_gt.py ran detect_fold_for_model only on v2_clean_ba/models/0 (where aggressive V2 pruning shrank models/2 to n_reg=4) rather than all v1_unpruned_ba sub-models (n_reg>=10). Across all 11 E29 v1_unpruned_ba sub-models (n_reg>=10), Stage-1 achieves 1/1 recall and 4/10 false triggers (confirming the same unpruned raw-DB two-view alias failure mode on clean indoor 360-deg orbits observed on blind TnT).",
+  "per_image_errors": [
+    {
+      "image": "view_068.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 11.091,
+      "min_pairwise_deg": 2.078,
+      "max_pairwise_deg": 177.898,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 4.634
+    },
+    {
+      "image": "view_047.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 12.044,
+      "min_pairwise_deg": 2.078,
+      "max_pairwise_deg": 175.984,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 4.809
+    },
+    {
+      "image": "view_062.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 15.543,
+      "min_pairwise_deg": 0.938,
+      "max_pairwise_deg": 176.959,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 6.022
+    },
+    {
+      "image": "view_065.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 15.897,
+      "min_pairwise_deg": 0.938,
+      "max_pairwise_deg": 177.096,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 6.43
+    },
+    {
+      "image": "view_055.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 16.018,
+      "min_pairwise_deg": 2.379,
+      "max_pairwise_deg": 174.452,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 7.961
+    },
+    {
+      "image": "view_013.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 17.658,
+      "min_pairwise_deg": 0.254,
+      "max_pairwise_deg": 178.676,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 8.115
+    },
+    {
+      "image": "view_064.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 17.658,
+      "min_pairwise_deg": 0.518,
+      "max_pairwise_deg": 172.129,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 9.793
+    },
+    {
+      "image": "view_007.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 17.853,
+      "min_pairwise_deg": 0.518,
+      "max_pairwise_deg": 171.715,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 10.063
+    },
+    {
+      "image": "view_089.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 17.897,
+      "min_pairwise_deg": 0.254,
+      "max_pairwise_deg": 178.893,
+      "half": "good",
+      "rigid_residual_after_half_align_deg": 8.346
+    },
+    {
+      "image": "view_053.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 160.414,
+      "min_pairwise_deg": 0.689,
+      "max_pairwise_deg": 173.417,
+      "half": "bad",
+      "rigid_residual_after_half_align_deg": 7.297
+    },
+    {
+      "image": "view_094.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 161.073,
+      "min_pairwise_deg": 0.689,
+      "max_pairwise_deg": 174.062,
+      "half": "bad",
+      "rigid_residual_after_half_align_deg": 6.626
+    },
+    {
+      "image": "view_059.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 165.983,
+      "min_pairwise_deg": 5.42,
+      "max_pairwise_deg": 178.893,
+      "half": "bad",
+      "rigid_residual_after_half_align_deg": 1.361
+    },
+    {
+      "image": "view_040.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 172.66,
+      "min_pairwise_deg": 0.91,
+      "max_pairwise_deg": 177.745,
+      "half": "bad",
+      "rigid_residual_after_half_align_deg": 7.548
+    },
+    {
+      "image": "view_075.png",
+      "scene": "tum_fr2_pioneer_360",
+      "median_pairwise_deg": 172.769,
+      "min_pairwise_deg": 0.91,
+      "max_pairwise_deg": 177.898,
+      "half": "bad",
+      "rigid_residual_after_half_align_deg": 7.654
+    }
+  ],
+  "two_half_rigid_audit": {
+    "good_half": {
+      "n_views": 9,
+      "det_so3": 1.0,
+      "median_residual_deg": 7.961,
+      "p90_residual_deg": 9.847,
+      "max_residual_deg": 10.063,
+      "intra_pairs_count": 36,
+      "intra_pairs_median_deg": 9.986,
+      "intra_pairs_max_deg": 18.092
+    },
+    "bad_half": {
+      "n_views": 5,
+      "det_so3": 1.0,
+      "median_residual_deg": 7.297,
+      "p90_residual_deg": 7.612,
+      "max_residual_deg": 7.654,
+      "intra_pairs_count": 10,
+      "intra_pairs_median_deg": 8.87,
+      "intra_pairs_max_deg": 14.937
+    },
+    "inter_half_rotation_deg": 173.943,
+    "cross_half_pairs": {
+      "count": 45,
+      "min_deg": 157.691,
+      "median_deg": 172.769,
+      "p90_deg": 177.041,
+      "max_deg": 178.893
+    },
+    "empty_gap_between_intra_max_and_cross_min_deg": 139.598,
+    "passes_strict_5deg_rigid_criterion": false,
+    "passes_bimodal_chasm_criterion": true
+  },
+  "stage1_detector_on_model2": {
+    "fold_detected": true,
+    "n_images": 14,
+    "n_edges_checked": 64,
+    "max_loop_residual_deg": 179.959,
+    "n_loops_total": 822,
+    "n_loops_bad_gt90": 267,
+    "n_bad_edges": 23,
+    "cross_ang_med_deg": 29.686,
+    "intra_ang_med_deg": 14.639,
+    "ang_gap_deg": 15.047,
+    "reproj_err_ratio": 1.6115,
+    "n_folded_pred": 5,
+    "predicted_folded_images": [
+      "view_040.png",
+      "view_053.png",
+      "view_059.png",
+      "view_075.png",
+      "view_094.png"
+    ],
+    "gt_bad_images": [
+      "view_040.png",
+      "view_053.png",
+      "view_059.png",
+      "view_075.png",
+      "view_094.png"
+    ],
+    "view_tp": 5,
+    "view_fp": 0,
+    "view_fn": 0,
+    "view_precision": 1.0,
+    "view_recall": 1.0
+  },
+  "e29_all_submodels_stage1_audit": {
+    "n_submodels_audited_ge10": 11,
+    "n_gt_bimodal_folded": 1,
+    "stage1_true_positives": 1,
+    "n_clean_submodels": 10,
+    "stage1_false_positives": 4,
+    "submodels": [
+      {
+        "collection": "e29_hwgt_tum_vicon_3lab",
+        "model": "0",
+        "n_reg": 28,
+        "majority_scene": "tum_fr1_desk",
+        "gt_median_deg": 1.078,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 185,
+        "stage1_max_loop_residual_deg": 178.475,
+        "stage1_ang_gap_deg": 1.485,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_tum_vicon_3lab",
+        "model": "1",
+        "n_reg": 10,
+        "majority_scene": "tum_fr2_pioneer_360",
+        "gt_median_deg": 3.015,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 45,
+        "stage1_max_loop_residual_deg": 170.857,
+        "stage1_ang_gap_deg": 0.937,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_tum_vicon_3lab",
+        "model": "2",
+        "n_reg": 14,
+        "majority_scene": "tum_fr2_pioneer_360",
+        "gt_median_deg": 18.092,
+        "gt_n_bad": 5,
+        "gt_bimodal_folded": true,
+        "stage1_fold_detected": true,
+        "stage1_n_edges_checked": 64,
+        "stage1_max_loop_residual_deg": 179.959,
+        "stage1_ang_gap_deg": 15.047,
+        "stage1_n_folded_pred": 5
+      },
+      {
+        "collection": "e29_hwgt_7scenes_stairs_chess_fire",
+        "model": "0",
+        "n_reg": 28,
+        "majority_scene": "7s_fire",
+        "gt_median_deg": 1.327,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 316,
+        "stage1_max_loop_residual_deg": 179.987,
+        "stage1_ang_gap_deg": 1.805,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_7scenes_stairs_chess_fire",
+        "model": "1",
+        "n_reg": 28,
+        "majority_scene": "7s_stairs",
+        "gt_median_deg": 2.278,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 231,
+        "stage1_max_loop_residual_deg": 178.92,
+        "stage1_ang_gap_deg": 4.643,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_7scenes_stairs_chess_fire",
+        "model": "2",
+        "n_reg": 28,
+        "majority_scene": "7s_chess",
+        "gt_median_deg": 1.948,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 278,
+        "stage1_max_loop_residual_deg": 179.723,
+        "stage1_ang_gap_deg": 1.109,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_cross_sensor_a",
+        "model": "0",
+        "n_reg": 64,
+        "majority_scene": "tum_fr2_desk",
+        "gt_median_deg": 0.599,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": true,
+        "stage1_n_edges_checked": 389,
+        "stage1_max_loop_residual_deg": 179.567,
+        "stage1_ang_gap_deg": 29.42,
+        "stage1_n_folded_pred": 29
+      },
+      {
+        "collection": "e29_hwgt_cross_sensor_a",
+        "model": "1",
+        "n_reg": 21,
+        "majority_scene": "tum_fr3_long_office",
+        "gt_median_deg": 1.376,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": true,
+        "stage1_n_edges_checked": 96,
+        "stage1_max_loop_residual_deg": 178.473,
+        "stage1_ang_gap_deg": 31.374,
+        "stage1_n_folded_pred": 6
+      },
+      {
+        "collection": "e29_hwgt_cross_sensor_b",
+        "model": "0",
+        "n_reg": 29,
+        "majority_scene": "7s_pumpkin",
+        "gt_median_deg": 3.295,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": false,
+        "stage1_n_edges_checked": 273,
+        "stage1_max_loop_residual_deg": 179.08,
+        "stage1_ang_gap_deg": 2.381,
+        "stage1_n_folded_pred": 0
+      },
+      {
+        "collection": "e29_hwgt_cross_sensor_b",
+        "model": "1",
+        "n_reg": 17,
+        "majority_scene": "tum_fr1_room",
+        "gt_median_deg": 0.97,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": true,
+        "stage1_n_edges_checked": 63,
+        "stage1_max_loop_residual_deg": 176.138,
+        "stage1_ang_gap_deg": 18.013,
+        "stage1_n_folded_pred": 8
+      },
+      {
+        "collection": "e29_hwgt_cross_sensor_b",
+        "model": "2",
+        "n_reg": 22,
+        "majority_scene": "tum_fr3_teddy",
+        "gt_median_deg": 1.337,
+        "gt_n_bad": 0,
+        "gt_bimodal_folded": false,
+        "stage1_fold_detected": true,
+        "stage1_n_edges_checked": 120,
+        "stage1_max_loop_residual_deg": 179.723,
+        "stage1_ang_gap_deg": 22.312,
+        "stage1_n_folded_pred": 6
+      }
+    ]
+  }
+}

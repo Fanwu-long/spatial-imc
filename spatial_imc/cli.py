@@ -146,15 +146,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_worker.set_defaults(handler=_run_worker)
 
     p_recon = subparsers.add_parser(
-        "reconstruct", help="Run multi-scene 3D reconstruction (routed_hybrid | graph_da3 | naive_da3)"
+        "reconstruct",
+        help="Run multi-scene 3D reconstruction (routed_hybrid | partition_ff | graph_da3 | naive_da3)",
     )
     p_recon.add_argument("scene_dir", type=Path, help="Folder of input images")
     p_recon.add_argument("--out-dir", type=Path, default=Path("reconstruct_out"), help="Output directory")
     p_recon.add_argument(
         "--method",
-        choices=("routed_hybrid", "graph_da3", "naive_da3"),
+        choices=("routed_hybrid", "partition_ff", "partition_only", "graph_da3", "naive_da3"),
         default="routed_hybrid",
-        help="Reconstruction pipeline (default: routed_hybrid)",
+        help="Reconstruction pipeline (routed_hybrid | partition_ff | graph_da3 | naive_da3; default: routed_hybrid)",
     )
     p_recon.add_argument(
         "--foundation-backend",
@@ -190,8 +191,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_recon.add_argument(
         "--prune-mode",
         choices=("monotone", "ood_safe", "clique_guard", "off"),
-        default="monotone",
-        help="Match-graph edge pruning mode: monotone (IMC25 5-D pruner), ood_safe (z-score), clique_guard (drop-set clique-contamination backoff), or off",
+        default="clique_guard",
+        help="Match-graph edge pruning mode: clique_guard (default, drop-set clique-contamination backoff), monotone (IMC25 5-D pruner), ood_safe (z-score), or off",
     )
     p_recon.add_argument("--ascii-ply", action="store_true", help="Write ASCII PLY instead of compact Binary PLY + normals")
     p_recon.add_argument("--sampling", choices=("voxel", "random"), default="voxel", help="Point cloud downsampling mode")

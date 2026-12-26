@@ -12,7 +12,7 @@
 
 </div>
 
-**Spatial-IMC v6.0** is an inference-time GT-free multi-scene 3D reconstruction pipeline evaluated across **28 multi-scene collections (3,339 images)** and **5 blind VisymScenes test sites**. It combines (1) **match-graph partitioning** ahead of GLOMAP 1.2.0, DA3, $\pi^3$, and VGGT-1B (improving all 4 solver families on pure hardware-GT MoCap + KinectFusion and strictly blind Tanks & Temples `e32-prereg`: $\pi^3$ `39.81 → 94.16`, VGGT-1B `+39.52`, GLOMAP `+37.74`, DA3 `+67.97`), (2) a **drop-set clique-contamination guard** (`1.12 ms` CPU, `--prune-mode clique_guard`, IMC25 strict LODO `59.41 → 61.68`, retrospective Ext-12 `+4.41`, `p=0.002`; strictly blind TnT `-0.61`), and (3) **loop-triggered surgical disambiguation** (`61×`-accelerated CPU detector, `0.71 s` at `N=200`, `77.5×` faster than exhaustive Doppelgangers++), removing all 3 observed folds (`n_bad=0`, IMC25 `59.41 → 62.28`) and both blind TnT 3D-GT folds (`Church`, `Meeting Room` → `n_bad=0`, blind macro **`94.22`**), while reporting clean $360^\circ$-orbit false triggers (`3/4`, `0.00` surgical drop) and $N$-way spectral unobservability.
+**Spatial-IMC v6.0** is an inference-time GT-free multi-scene 3D reconstruction pipeline evaluated across **28 multi-scene collections (3,339 images)** and **5 blind VisymScenes test sites**. It combines (1) **match-graph partitioning** ahead of GLOMAP 1.2.0, DA3, $\pi^3$, and VGGT-1B (improving all 4 solver families on pure hardware-GT MoCap + KinectFusion and strictly blind Tanks & Temples `e32-prereg` [laser-aligned SfM poses from TnT official `COLMAP_SfM.log`]: $\pi^3$ `39.81 → 94.16`, VGGT-1B `+39.52`, GLOMAP `+37.74`, DA3 `+67.97`), (2) a **drop-set clique-contamination guard** (`1.12 ms` CPU, `--prune-mode clique_guard`, IMC25 strict LODO `59.41 → 61.68`, retrospective Ext-12 `+4.41`, `p=0.002`; strictly blind TnT `-0.61`), and (3) **loop-triggered surgical disambiguation** (`61×`-accelerated CPU detector, `0.71 s` at `N=200`, `77.5×` faster than exhaustive Doppelgangers++ on Clean4), catching `6/6` bimodal folds across all 28 sets (incl. E29 `tum_fr2_pioneer_360` `m2` in `e29_model2_audit.json`) and eliminating observed (`n_bad=0`, IMC25 `59.41 → 62.28`) and blind TnT folds (`Church`, `Meeting Room` → `n_bad=0`, **`94.22`** vs. Naive DPP@0.5 **`94.57`**), while reporting clean $360^\circ$-orbit false triggers (`3/4` on blind TnT → `1,967/2,358 = 83.4%` edges scored, `1.21×` real blind GPU speedup `758.1 s vs. 914.5 s`, `0.00` drop; `4/10` on unpruned E29 `v1` sub-models) and $N$-way spectral unobservability.
 
 ![Real IMC25 unordered input thumbnails, before/after match-graph pruning, and pycolmap 3D camera frustums](docs/assets/hero_pipeline.png)
 
@@ -20,7 +20,7 @@
 
 | Benchmark (Sets / Imgs) | Reference BA | Clean BA → Clique-Guard / Surgical DPP (`t=1`) | Feed-Forward / Router Contrast | Gate Verdict |
 |---|---:|---:|---:|---|
-| **Blind TnT E32** (`e32-prereg`, 3 / 252, zero overlap) | `V1 87.60` · `V0 72.67` | `V2 88.21` · `CG 87.60` (`-0.61`) → **Surg. DPP `94.22`** (`2/2` folds `n_bad=0`, `τ=0.8`: `92.59`) | **`Pi3 39.81 → 94.16` (`+54.36`)** · `DA3 +67.97` · `VGGT +39.52` · `GLOMAP +37.74` | **Rejected** (3/5 pass; CG `-0.61`, `3/4` clean-orbit FP) |
+| **Blind TnT E32** (`e32-prereg`, 3 / 252, laser-aligned SfM poses) | `V1 87.60` · `V0 72.67` | `V2 88.21` · `CG 87.60` (`-0.61`) → **Surg. DPP `94.22`** vs. **Naive@0.5 `94.57`** (`83.4%` edges, `1.21×` `758.1s/914.5s`, `τ=0.8`: `92.59`) | **`Pi3 39.81 → 94.16` (`+54.36`)** · `DA3 +67.97` · `VGGT +39.52` · `GLOMAP +37.74` | **Rejected** (3/5 pass; CG `-0.61`, `3/4` clean-orbit FP) |
 | **Pure Hardware-GT E29** (4 / 384, `0%` COLMAP GT) | **`V1 75.73`** · `V0 60.36` | `V2 69.03` → **Clique-Guard `75.73`** (`+6.70`, retrosp. E31) | **`Pi3 36.35 → 74.66` (`+38.31`)** · **`VGGT 23.43 → 72.07` (`+48.64`)** · `DA3 +43.20` · `GLOMAP +37.26` | E29 **Rejected** (OOD-z `0.00`); **E31 Accepted** (`5/5`) |
 | **External E24** (5 / 464, `73592b5`) | **`V1 79.06`** · `V0 59.77` | `V2/FG 76.33` → **Clique-Guard `78.68`** (`+2.35`, E31) | **`VGGT 17.24 → 87.52`** · **`Pi3 26.41 → 81.16` (E24) / `89.42` (E28)** · `GLOMAP 76.28` | **Rejected** (E24 6/7; E28 3/4) |
 | **ETH3D OOD** (E21/E23/E30/E31, 3 / 294) | **`V1 74.96`** · `V0 71.48` | `V2 70.18` → `CG 74.96` · `K=all 69.90` → **Surg. DPP `70.98`** (`relief +2.41`) | `V5 Router 70.46` (`< SIFT`) · `VGGT 21.74 → 63.57` · `Pi3 0.00 → 61.02` · `DA3 +30.33` | E23 **Rejected**; **E30/E31 Accepted** |
@@ -33,7 +33,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 155 test functions ([web,distributed] 152 collected, 19 skipped) + 43/43 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 168 test functions ([web,distributed] 165 collected, 20 skipped) + 43/43 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # Zero-data synthetic pipeline smoke test
 spatial-imc serve --host 127.0.0.1 --port 8080
 

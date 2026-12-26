@@ -1213,7 +1213,7 @@ def table_e31_clique_guard() -> None:
 
 
 def table_e32_blind_tnt() -> None:
-    """Strictly blind zero-overlap Tanks & Temples 6-scene 3D-GT benchmark (e32-prereg)."""
+    """Strictly blind zero-overlap Tanks & Temples 6-scene benchmark (laser-aligned SfM poses, e32-prereg)."""
     e32 = _load_json_opt("benchmarks/routing_study/e32_blind_tnt_symmetric.json")
     if not e32:
         return
@@ -1225,10 +1225,17 @@ def table_e32_blind_tnt() -> None:
         ("e32_tnt_sym_meetingroom_barn", r"\texttt{meetingrm+barn} (1 fold)"),
         ("e32_tnt_caterpillar_ignatius", r"\texttt{caterpillar+ignatius} (0 fold)"),
     ]
+    tot_surg_e = sum(int(per[c]["dpp_ablation"]["n_verified_edges_surgical"]) for c, _ in cols)
+    tot_all_e = sum(int(per[c]["dpp_ablation"]["n_verified_edges_total"]) for c, _ in cols)
+    tot_surg_s = sum(float(per[c]["dpp_ablation"]["surgical_gpu_s"]) for c, _ in cols)
+    tot_naive_s = sum(float(per[c]["dpp_ablation"]["naive_gpu_s"]) for c, _ in cols)
+    edge_pct = 100.0 * float(tot_surg_e) / float(max(1, tot_all_e))
+    speedup = float(tot_naive_s) / max(1e-6, float(tot_surg_s))
+
     lines = [
-        r"\begin{tabular}{lrrrrrrrrr}",
+        r"\begin{tabular}{lrrrrrrrrrr}",
         r"\toprule",
-        r"Blind TnT Collection ($N{=}84$) & V0 & V1/CG & V2 & Surg.@0.5 & Surg.@0.8 & GLOMAP & DA3 & $\pi^3$ & VGGT-1B \\",
+        r"Blind TnT Collection ($N{=}84$) & V0 & V1/CG & V2 & Surg.@0.5 & Naive@0.5 & Surg.@0.8 & GLOMAP & DA3 & $\pi^3$ & VGGT-1B \\",
         r"\midrule",
     ]
     for ck, lbl in cols:
@@ -1236,6 +1243,7 @@ def table_e32_blind_tnt() -> None:
         lines.append(
             f"{lbl} & {sc['V0_colmap_sift']['imc25']:.2f} & {sc['Clique_Guard_BA']['imc25']:.2f} & "
             f"{sc['V2_clean_ba']['imc25']:.2f} & \\textbf{{{sc['Loop_Triggered_Surgical_DPP_th05']['imc25']:.2f}}} & "
+            f"{sc['Naive_Exhaustive_DPP_th05']['imc25']:.2f} & "
             f"{sc['Loop_Triggered_Surgical_DPP_th08']['imc25']:.2f} & "
             f"{sc['GLOMAP_unpartitioned']['imc25']:.1f}$\\to${sc['GLOMAP_partitioned']['imc25']:.1f} & "
             f"{sc['DA3_unpartitioned']['imc25']:.1f}$\\to${sc['DA3_partitioned']['imc25']:.1f} & "
@@ -1246,6 +1254,7 @@ def table_e32_blind_tnt() -> None:
     lines.append(
         f"\\textbf{{Blind 3-Set Macro (252 imgs)}} & {mac['V0_colmap_sift']:.2f} & {mac['Clique_Guard_BA']:.2f} & "
         f"{mac['V2_clean_ba']:.2f} & \\textbf{{{mac['Loop_Triggered_Surgical_DPP_th05']:.2f}}} & "
+        f"\\textbf{{{mac['Naive_Exhaustive_DPP_th05']:.2f}}} & "
         f"{mac['Loop_Triggered_Surgical_DPP_th08']:.2f} & "
         f"{mac['GLOMAP_unpartitioned']:.1f}$\\to${mac['GLOMAP_partitioned']:.1f} & "
         f"{mac['DA3_unpartitioned']:.1f}$\\to${mac['DA3_partitioned']:.1f} & "
@@ -1254,12 +1263,20 @@ def table_e32_blind_tnt() -> None:
     )
     lines.append(
         f"\\textit{{Partition Gain $\\Delta$ (3/3 pass)}} & -- & {gm['blind_clique_guard_delta_vs_v2']:+.2f} & -- & "
-        f"\\textbf{{{mac['Loop_Triggered_Surgical_DPP_th05'] - mac['V2_clean_ba']:+.2f}}} & "
+        f"{mac['Loop_Triggered_Surgical_DPP_th05'] - mac['V2_clean_ba']:+.2f} & "
+        f"{mac['Naive_Exhaustive_DPP_th05'] - mac['V2_clean_ba']:+.2f} & "
         f"{mac['Loop_Triggered_Surgical_DPP_th08'] - mac['V2_clean_ba']:+.2f} & "
         f"\\textbf{{{gm['blind_glomap_part_minus_unpart']:+.1f}}} & "
         f"\\textbf{{{gm['blind_da3_part_minus_unpart']:+.1f}}} & "
         f"\\textbf{{{gm['blind_pi3_part_minus_unpart']:+.1f}}} & "
         f"\\textbf{{{gm['blind_vggt_part_minus_unpart']:+.1f}}} \\\\"
+    )
+    lines.append(r"\midrule")
+    lines.append(
+        f"\\multicolumn{{11}}{{l}}{{\\textit{{Blind Surgical DPP cost:}} "
+        f"{tot_surg_e:,}/{tot_all_e:,} verified edges scored ({edge_pct:.1f}\\%); "
+        f"{tot_surg_s:.1f}\\,s vs.\\ {tot_naive_s:.1f}\\,s Naive GPU ({speedup:.2f}$\\times$ speedup due to "
+        f"{gm['blind_stage1_false_triggers_on_clean_models']}/{gm['blind_stage1_clean_models_audited']} clean-orbit FPs).}} \\\\"
     )
     lines.extend([r"\bottomrule", r"\end{tabular}"])
     (TAB / "table_e32_blind_tnt.tex").write_text("\n".join(lines), encoding="utf-8")
@@ -1653,6 +1670,17 @@ def write_macros(e09: dict) -> None:
         m["BlindCleanModels"] = g32["blind_stage1_clean_models_audited"]
         m["BlindTrueTrig"] = g32["blind_stage1_true_triggers"]
         m["BlindGtFolds"] = g32["blind_stage1_gt_folded_models"]
+        per32 = e32["per_collection"]
+        tot_se = sum(int(r["dpp_ablation"]["n_verified_edges_surgical"]) for r in per32.values())
+        tot_ae = sum(int(r["dpp_ablation"]["n_verified_edges_total"]) for r in per32.values())
+        tot_ss = sum(float(r["dpp_ablation"]["surgical_gpu_s"]) for r in per32.values())
+        tot_ns = sum(float(r["dpp_ablation"]["naive_gpu_s"]) for r in per32.values())
+        m["BlindSurgEdges"] = f"{tot_se:,}".replace(",", "{,}")
+        m["BlindTotalEdges"] = f"{tot_ae:,}".replace(",", "{,}")
+        m["BlindSurgEdgePct"] = f"{100.0 * tot_se / max(1, tot_ae):.1f}"
+        m["BlindSurgGpuS"] = f"{tot_ss:.1f}"
+        m["BlindNaiveGpuS"] = f"{tot_ns:.1f}"
+        m["BlindSpeedup"] = f"{tot_ns / max(1e-6, tot_ss):.2f}"
         m["NumTotalSetsTwentyEight"] = int(m.get("NumTotalSetsAll", 25)) + int(e32["n_collections"])
         tot_imgs_28 = (
             e09["n_images"]
@@ -1662,6 +1690,17 @@ def write_macros(e09: dict) -> None:
             + int(e32["n_images"])
         )
         m["NumTotalImagesTwentyEight"] = f"{tot_imgs_28:,}".replace(",", "{,}")
+    e29_m2 = _load_json_opt("benchmarks/routing_study/e29_model2_audit.json")
+    if e29_m2:
+        t2 = e29_m2["two_half_rigid_audit"]
+        s1_m2 = e29_m2["stage1_detector_on_model2"]
+        all_m2 = e29_m2["e29_all_submodels_stage1_audit"]
+        m["HwgtModTwoInterDeg"] = f"{t2['inter_half_rotation_deg']:.1f}"
+        m["HwgtModTwoGoodMed"] = f"{t2['good_half']['median_residual_deg']:.2f}"
+        m["HwgtModTwoBadMed"] = f"{t2['bad_half']['median_residual_deg']:.2f}"
+        m["HwgtModTwoGapDeg"] = f"{s1_m2['ang_gap_deg']:.2f}"
+        m["HwgtAllSubFp"] = int(all_m2["stage1_false_positives"])
+        m["HwgtAllSubClean"] = int(all_m2["n_clean_submodels"])
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
