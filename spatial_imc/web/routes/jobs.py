@@ -88,8 +88,10 @@ def build_jobs_router(
         )
         if method not in valid_recon:
             raise HTTPException(status_code=400, detail=f"method must be one of {valid_recon}")
-        if prune_mode not in ("monotone", "ood_safe", "off"):
-            raise HTTPException(status_code=400, detail="prune_mode must be 'monotone', 'ood_safe', or 'off'")
+        if prune_mode not in ("monotone", "ood_safe", "clique_guard", "off"):
+            raise HTTPException(
+                status_code=400, detail="prune_mode must be 'monotone', 'ood_safe', 'clique_guard', or 'off'"
+            )
         if fold_repair not in ("crosscut", "dpp"):
             raise HTTPException(status_code=400, detail="fold_repair must be 'crosscut' or 'dpp'")
         if foundation_backend not in ("da3", "pi3", "vggt"):

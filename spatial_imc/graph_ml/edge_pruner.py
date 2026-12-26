@@ -178,6 +178,94 @@ def compute_graph_ood_stats(
     }
 
 
+# Frozen GT-free defaults for Drop-Set Clique-Contamination Guard (E31).
+# A proposed dropped edge (u, v) is classified as intra-clique when its
+# unpruned match-graph common-neighbor Jaccard >= 0.25 and shared neighbor
+# count >= 3.  When pruning removes >= 10% of verified edges AND at least
+# 45% (12/13 IMC25 LODO optimum; flat external plateau [0.40, 0.55]) of the
+# dropped set lies inside dense cliques, pruning automatically backs off.
+CLIQUE_GUARD_DEFAULTS: dict[str, float | int] = {
+    "clique_min_jaccard": 0.25,
+    "clique_min_common_neighbors": 3,
+    "min_drop_frac": 0.10,
+    "max_clique_contamination": 0.45,
+}
+
+
+def compute_drop_set_clique_contamination(
+    edges: list[EdgeObservation],
+    keep_mask: np.ndarray,
+    *,
+    clique_min_jaccard: float = 0.25,
+    clique_min_common_neighbors: int = 3,
+) -> dict[str, Any]:
+    """Audit whether a pruner's proposed drop set is severing dense intra-scene cliques.
+
+    Purely graph-theoretic and GT-free: computes common-neighbor Jaccard and
+    triangle support on the unpruned verified match graph, then measures the
+    fraction of proposed dropped edges that lie inside dense local cliques.
+    """
+    n_edges = len(edges)
+    if n_edges == 0:
+        return {
+            "n_edges": 0,
+            "n_dropped": 0,
+            "drop_frac": 0.0,
+            "n_dropped_in_clique": 0,
+            "clique_contamination": 0.0,
+            "median_dropped_jaccard": 0.0,
+            "median_dropped_common_neighbors": 0.0,
+        }
+    keep_arr = np.asarray(keep_mask, dtype=bool)
+    if len(keep_arr) != n_edges:
+        raise ValueError(f"edges ({n_edges}) and keep_mask ({len(keep_arr)}) length mismatch")
+
+    drop_indices = np.flatnonzero(~keep_arr)
+    n_dropped = int(len(drop_indices))
+    drop_frac = float(n_dropped) / float(n_edges)
+    if n_dropped == 0:
+        return {
+            "n_edges": n_edges,
+            "n_dropped": 0,
+            "drop_frac": 0.0,
+            "n_dropped_in_clique": 0,
+            "clique_contamination": 0.0,
+            "median_dropped_jaccard": 0.0,
+            "median_dropped_common_neighbors": 0.0,
+        }
+
+    adj: dict[str, set[str]] = {}
+    for e in edges:
+        if e.inliers > 0:
+            adj.setdefault(e.image0, set()).add(e.image1)
+            adj.setdefault(e.image1, set()).add(e.image0)
+
+    j_vals = np.empty(n_dropped, dtype=np.float64)
+    t_vals = np.empty(n_dropped, dtype=np.float64)
+    n_in_clique = 0
+    for k, idx in enumerate(drop_indices):
+        e = edges[int(idx)]
+        n0 = adj.get(e.image0, set())
+        n1 = adj.get(e.image1, set())
+        inter = len((n0 & n1) - {e.image0, e.image1})
+        union = len((n0 | n1) - {e.image0, e.image1})
+        jacc = float(inter) / float(union) if union > 0 else 0.0
+        j_vals[k] = jacc
+        t_vals[k] = float(inter)
+        if jacc >= float(clique_min_jaccard) and inter >= int(clique_min_common_neighbors):
+            n_in_clique += 1
+
+    return {
+        "n_edges": n_edges,
+        "n_dropped": n_dropped,
+        "drop_frac": round(drop_frac, 4),
+        "n_dropped_in_clique": int(n_in_clique),
+        "clique_contamination": round(float(n_in_clique) / float(n_dropped), 4),
+        "median_dropped_jaccard": round(float(np.median(j_vals)), 4),
+        "median_dropped_common_neighbors": round(float(np.median(t_vals)), 2),
+    }
+
+
 def _compute_topology_features(edges: list[EdgeObservation]) -> list[tuple[float, float, float]]:
     """Compute per-edge graph degree & common-neighbor Jaccard within each dataset."""
     by_ds: dict[str, list[tuple[int, EdgeObservation]]] = {}
@@ -400,6 +488,61 @@ class MatchGraphEdgePruner:
             "effective_threshold": eff_th,
             "edges_kept": int(mask.sum()),
             "edges_dropped": int(len(mask) - int(mask.sum())),
+        }
+
+    def keep_mask_clique_guarded(
+        self,
+        edges: list[EdgeObservation],
+        X: np.ndarray,
+        *,
+        base_threshold: float = 0.45,
+        min_node_degree: int = 3,
+        min_rescue_prob: float = 0.20,
+        min_drop_frac: float = 0.10,
+        max_clique_contamination: float = 0.45,
+        clique_min_jaccard: float = 0.25,
+        clique_min_common_neighbors: int = 3,
+    ) -> tuple[np.ndarray, dict[str, Any]]:
+        """Drop-Set Clique-Contamination Guard: skip pruning when dropped edges are dense intra-clique edges.
+
+        Computes the standard connectivity-safe keep mask, audits the proposed drop
+        set on the unpruned verified match graph, and automatically falls back to
+        unpruned BA (all True) when ``drop_frac >= min_drop_frac`` and
+        ``clique_contamination >= max_clique_contamination``.
+        """
+        base_mask = self.keep_mask_connectivity_safe(
+            edges,
+            X,
+            threshold=float(base_threshold),
+            min_node_degree=min_node_degree,
+            min_rescue_prob=min_rescue_prob,
+        )
+        stats = compute_drop_set_clique_contamination(
+            edges,
+            base_mask,
+            clique_min_jaccard=clique_min_jaccard,
+            clique_min_common_neighbors=clique_min_common_neighbors,
+        )
+        if (
+            float(stats["drop_frac"]) >= float(min_drop_frac)
+            and float(stats["clique_contamination"]) >= float(max_clique_contamination)
+        ):
+            guard_mode = "skip_clique_contaminated"
+            eff_th = 0.0
+            final_mask = np.ones(len(edges), dtype=bool)
+        else:
+            guard_mode = "prune_accepted"
+            eff_th = float(base_threshold)
+            final_mask = base_mask
+
+        return final_mask, {
+            **stats,
+            "guard_mode": guard_mode,
+            "effective_threshold": eff_th,
+            "edges_kept": int(final_mask.sum()),
+            "edges_dropped": int(len(final_mask) - int(final_mask.sum())),
+            "min_drop_frac": float(min_drop_frac),
+            "max_clique_contamination": float(max_clique_contamination),
         }
 
     def keep_mask_connectivity_safe(

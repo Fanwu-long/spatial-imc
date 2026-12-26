@@ -1,0 +1,41 @@
+{
+  "id": "E31_clique_contamination_ood_pruner",
+  "date": "2026-12-26",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "Auditing a learned edge pruner's proposed drop set via its graph-theoretic clique-contamination ratio f_clq (fraction of proposed dropped edges lying inside dense unpruned local cliques with Jaccard >= 0.25 and common_neighbors >= 3) and backing off to unpruned BA when drop_frac >= 0.10 and f_clq >= tau_clq (with tau_clq selected by strict 13-fold IMC25 LODO) recovers over-pruning losses on all three external suites (ETH3D, E24, pure hardware-GT) without degrading IMC25 Clean BA.",
+  "single_change": "Replace global degree/inlier z-score OOD switching (which failed on indoor RGB-D hardware GT in E29) with Drop-Set Clique-Contamination Guard (spatial_imc.graph_ml.edge_pruner.compute_drop_set_clique_contamination / keep_mask_clique_guarded; CLI --prune-mode clique_guard).",
+  "provenance_disclosure": "The f_clq mechanism and its clique definition (Jaccard >= 0.25, common_neighbors >= 3, min_drop_frac = 0.10) were identified from a read-only Phase 0 diagnostic across the 25 cached collections; accordingly, E31 evaluates strict 13-fold IMC25 LODO and retrospective 12-set external transfer, while strictly blind zero-shot generalization is reserved for the untouched Tanks & Temples multi-scene benchmark in E32.",
+  "frozen_parameters": {
+    "clique_min_jaccard": 0.25,
+    "clique_min_common_neighbors": 3,
+    "min_drop_frac": 0.10,
+    "lodo_candidate_grid": [0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80],
+    "default_max_clique_contamination": 0.45,
+    "base_pruner_weights": "models/edge_pruner_lodo.json",
+    "base_edge_threshold": 0.45,
+    "colmap_num_threads": 1,
+    "gt_free": true
+  },
+  "invariants": [
+    "Committed as frozen library implementation + unit tests + E31 ledger prior to executing research/studies/e31_clique_ood_pruner.py",
+    "Zero ground truth is used in computing drop_frac or clique_contamination f_clq",
+    "Threshold selection on IMC25 uses strict 13-fold leave-one-dataset-out (LODO) cross-validation",
+    "Explicitly discloses that the 12 existing external sets (ETH3D 3 + E24 5 + HW-GT 4) were inspected in Phase 0 diagnostics and therefore require blind E32 validation",
+    "All existing benchmarks/*.json remain strictly unmodified; E09_SHA16 unchanged"
+  ],
+  "split": "All 25 cached multi-scene collections (IMC25 13 strict LODO + ETH3D 3 + E24 5 + pure hardware-GT 4 = 3,087 images)",
+  "acceptance_gate": [
+    {"metric": "imc25_13_lodo_macro", "op": ">=", "value": 59.41},
+    {"metric": "hwgt_4_delta_vs_v2", "op": ">=", "value": 4.0},
+    {"metric": "ext12_delta_vs_v2", "op": ">=", "value": 2.5},
+    {"metric": "ext12_n_hurt_vs_v2", "op": "==", "value": 0},
+    {"metric": "median_guard_overhead_ms", "op": "<", "value": 20.0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E31_clique_contamination_ood_pruner.json",
+    "spatial_imc/graph_ml/edge_pruner.py",
+    "tests/test_clique_guard_pruner.py"
+  ]
+}

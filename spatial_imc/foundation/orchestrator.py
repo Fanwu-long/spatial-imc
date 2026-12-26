@@ -76,7 +76,7 @@ class OrchestratorConfig:
     enable_fold_guard: bool = False
     fold_repair: str = "crosscut"  # crosscut | dpp (Loop-Triggered Surgical Doppelgangers++)
     dpp_threshold: float = 0.5
-    prune_mode: str = "monotone"  # monotone | ood_safe | off
+    prune_mode: str = "monotone"  # monotone | ood_safe | clique_guard | off
     use_connectivity_safe_pruner: bool = True
     pruner_min_node_degree: int = 3
     pruner_min_rescue_prob: float = 0.20
@@ -220,7 +220,7 @@ def _run_default_sparse_frontend(
             cleaned_before_ba = False
             pruner_path = cfg.pruner_weights_path or DEFAULT_PRUNER_PATH
             if (
-                cfg.prune_mode in ("monotone", "ood_safe")
+                cfg.prune_mode in ("monotone", "ood_safe", "clique_guard")
                 and cfg.use_connectivity_safe_pruner
                 and edge_obs
                 and pruner_path.is_file()
@@ -241,6 +241,19 @@ def _run_default_sparse_frontend(
                         warnings.append(
                             f"OOD-safe pruner activated mode={ood_meta['ood_mode']} "
                             f"(z={ood_meta['ood_shift_z']:.2f}, eff_th={ood_meta['effective_threshold']:.2f})."
+                        )
+                elif cfg.prune_mode == "clique_guard":
+                    keep_mask, cg_meta = pruner.keep_mask_clique_guarded(
+                        edge_obs,
+                        X,
+                        base_threshold=cfg.edge_threshold,
+                        min_node_degree=cfg.pruner_min_node_degree,
+                        min_rescue_prob=cfg.pruner_min_rescue_prob,
+                    )
+                    if cg_meta.get("guard_mode") == "skip_clique_contaminated":
+                        warnings.append(
+                            "Clique-contamination guard skipped pruning "
+                            f"(drop_frac={cg_meta['drop_frac']:.2f}, f_clq={cg_meta['clique_contamination']:.2f})."
                         )
                 else:
                     keep_mask = pruner.keep_mask_connectivity_safe(
