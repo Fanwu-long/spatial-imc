@@ -1,0 +1,17 @@
+\begin{tabular}{lrrr}
+\toprule
+Method (Pure Hardware-GT, 4 sets / 12 scenes / 384 imgs) & Unpart. & Partitioned & $\Delta$ \\
+\midrule
+V0 COLMAP SIFT ($t=1$) & 60.36 & -- & -- \\
+V1 Unpruned ALIKED+LG BA & \textbf{75.73} & -- & -- \\
+V2 Monotone-Pruned Clean BA & 69.03 & -- & -6.70 vs.\ V1 \\
+OOD-Safe Pruner BA (z-score gate; failed) & 69.03 & -- & +0.00 vs.\ V2 \\
+\midrule
+GLOMAP 1.2.0 (contiguous DB) & 35.06 & 72.32 & +37.26 \\
+DA3-BASE (feed-forward) & 26.30 & 69.50 & +43.20 \\
+$\pi^3$ (feed-forward, chunked) & 36.35 & \textbf{74.66} & \textbf{+38.31} \\
+VGGT-1B (feed-forward, chunked) & 23.43 & 72.07 & \textbf{+48.64} \\
+\midrule
+\textit{VGGT-1B External 12-set (ETH3D 3 + E24 5 + HW-GT 4)} & 20.43 & \textbf{76.38} & \textbf{+55.96} \\
+\bottomrule
+\end{tabular}

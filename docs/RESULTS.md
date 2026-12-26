@@ -1,15 +1,20 @@
-# Spatial-IMC Detailed Benchmark Results (`v4.8.0`)
+# Spatial-IMC Detailed Benchmark Results (`v5.0.0`)
 
-Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`35/35` ledgers, `E01..E28c`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E28` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Release `e28-prereg`, with paired content-verifying result ledgers `E24b`–`E28c`).
+Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`39/39` ledgers, `E01..E30b`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E30` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Releases `e28-prereg`, `e29-prereg`, and `e30-prereg`, with paired content-verifying result ledgers `E24b`–`E30b`).
 
 ![Delta IMC25 relative to Clean BA across 13 IMC25 collections](report/figures/fig_main_results.png)
 
 ---
 
-## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24`)
+## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24` / `E29` / `E30`)
 
 | Mechanism / Contrast | Score Shift | Δ Mean | Statistical Test (Exact Sign / 95% CI) | Win / Loss |
 |---|---:|---:|---:|---:|
+| **E29 Pure Hardware-GT: Partition unlocks VGGT-1B (12 external sets)** | `20.43 → 76.38` | **`+55.96`** | ETH3D `+41.83` · E24 `+70.28` · HW-GT `+48.64` | **`12/0`** |
+| **E29 Pure Hardware-GT: Partition unlocks $\pi^3$ / DA3 / GLOMAP (4 sets, 0% COLMAP GT)** | `Pi3 36.35 → 74.66` | **`+38.31`** | `DA3 +43.20` · `GLOMAP +37.26` · `48/48` OOD rej. (Gate 3 OOD-z `0.00`, `rejected`) | **`4/0`** |
+| **E30 Loop-Triggered Surgical DPP @ `τ=0.5` (3 observed folds, `accepted` 4/4)** | `church 53.02 → 86.18` | **`+13.26`** | `amy +4.21` · `relief +2.41` · `n_bad=0` (`τ=0.8`: `+6.40`, `church` `n_bad=19`) | **`3/0`** |
+| **E30 IMC25 13-set Macro with Loop-Triggered Surgical DPP @ `τ=0.5`** | `59.41 → 62.28` | **`+2.87`** | `0/22` clean false triggers · `Clean4 77.5×` GPU speedup · `0.00` drop (`τ=0.8`: `60.70`) | **`2/0`** (`11` tied) |
+| **E30 Blind VisymScenes (5 unseen symmetric sites, 250 imgs)** | `siteSTR0023` flagged | `4 → 0` neg | `0.87 s` CPU trigger; `16/17` (`94.1%`) GT pos kept; `N`-way sites (`10/26/28`) scope boundary | `1/1` bimodal |
 | **E23 Pre-Reg. Fold Guard + BA-Stats Collapse (13 IMC25)** | `59.41 → 61.16` | **`+1.75`** | exact sign `p=0.25` (`FG` only: `60.40`, `p=0.50`) | **`3/0`** (`10` tied) |
 | **E23 Same Pipeline Zero-Shot on 3 Unseen ETH3D (`rejected`)** | `70.18 → 69.90` | `-0.28` | exact sign `p=1.00` (`0/3` collapse FP; `relief -0.83`) | `0/1` (`2` tied) |
 | **E23 Combined All-16 Collections (2,239 imgs)** | `61.43 → 62.80` | `+1.37` | exact sign `p=0.625` (pre-reg. `n_hurt==0` failed) | `3/1` (`12` tied) |

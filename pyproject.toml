@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spatial-imc"
-version = "4.8.0"
-description = "Multi-scene 3D reconstruction with unified topology-routed Depth Anything 3, CGRSB spectral bisection, connectivity-safe LODO edge pruning, Binary PLY/3DGS export, and FastAPI service."
+version = "5.0.0"
+description = "Partition-first multi-scene 3D reconstruction (DA3, Pi3, VGGT-1B, GLOMAP, COLMAP) and loop-triggered surgical disambiguation."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

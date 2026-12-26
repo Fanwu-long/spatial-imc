@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use Spatial-IMC or its diagnostics for rotational pose folds (a recurring failure mode in multi-scene IMC-style pipelines), please cite this repository."
-title: "Rotational Pose Folds and Largest-Sub-Model Selection in Unordered Multi-Scene SfM: GT-Free Detection, Repair, and External Validation"
+message: "If you use Spatial-IMC for partition-first multi-scene 3D reconstruction or loop-triggered surgical disambiguation, please cite this repository."
+title: "Partition-First Multi-Scene 3D Reconstruction and Loop-Triggered Surgical Disambiguation: Pure Hardware-GT and Blind External Validation"
 type: software
 authors:
   - family-names: "Long"
     given-names: "Fanwu"
-version: "4.8.0"
-date-released: "2026-12-24"
+version: "5.0.0"
+date-released: "2026-12-25"
 license: MIT
 repository-code: "https://github.com/Fanwu-long/spatial-imc"
 url: "https://fanwu-long.github.io/spatial-imc/"
@@ -15,8 +15,11 @@ keywords:
   - structure-from-motion
   - bundle-adjustment
   - rotational-fold-detection
+  - visual-disambiguation
   - colmap
   - glomap
   - depth-anything-3
   - pi3
+  - vggt
+  - doppelgangers-plusplus
   - imc2025

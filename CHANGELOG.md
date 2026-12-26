@@ -3,6 +3,24 @@
 All notable changes to `spatial-imc` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] — 2026-12-25
+
+### Pillar 1: Pre-Registered Pure Hardware-GT External Benchmark & VGGT-1B 12-Set Completion (`E29` / `e29-prereg`)
+- **Zero COLMAP pseudo-GT external benchmark (`E29` / `E29b`, 4 mutually disjoint collections, 12 scenes, 384 images, 48/48 singleton OOD distractors rejected)**: Evaluated strictly against optical MoCap (7 TUM RGB-D scenes) and KinectFusion RGB-D tracking (5 Microsoft 7-Scenes scenes) at physical metric thresholds (`0.025–0.25m`, plus `0.05–0.50m` sensitivity check). Partitioning unlocks all four modern paradigms on pure hardware GT: **GLOMAP 1.2.0** `35.06 → 72.32 (+37.26)`, **DA3** `26.30 → 69.50 (+43.20)`, **$\pi^3$** `36.35 → 74.66 (+38.31)`, and **VGGT-1B** `23.43 → 72.07 (+48.64)`.
+- **VGGT-1B 12-collection external completion (1,142 images)**: Across ETH3D (3 sets: `21.74 → 63.57`, `+41.83`), E24 (5 sets: `17.24 → 87.52`, `+70.28`, beating V1 BA `79.06` by `+8.46`), and E29 pure hardware GT (4 sets: `23.43 → 72.07`, `+48.64`), partitioning lifts VGGT-1B from **`20.43 → 76.38 (+55.96, 12/12 wins)`**.
+- **Truthful negative-gate audit (`E29b decision: rejected`)**: Three of four pre-registered gates passed by `2–3×` margin, while Gate 3 (`OOD_safe_ba - V2_clean_ba > 0.0`) failed at `0.00` because the z-score OOD heuristic remained in `standard` mode on indoor RGB-D captures where V2 over-pruned V1 by `-6.70` (`75.73 → 69.03`).
+
+### Pillar 2: Pre-Registered Loop-Triggered Surgical Disambiguation & Blind VisymScenes (`E30` / `e30-prereg`, `accepted` 4/4 gates)
+- **25-collection multi-scene trigger audit (3,087 images)**: Stage 1 flags `3/25` folded collections (`church`, `amy_gardens`, `eth3d_doppelganger_relief`) with **`0/22` false triggers** on clean collections, reducing GPU-scored verified edges from `~20,500` to `860` (`4.2%`).
+- **Clean4 head-to-head (`ETs`, `haiper`, `courtyard`, `tnt_vehicles`)**: Loop-Triggered Surgical DPP runs **`77.5×` faster** than exhaustive Naive Doppelgangers++ (`5.39 s` CPU vs `417.6 s` GPU) with **`0.00` over-pruning drop** (Naive DPP hurts `ETs` by `-5.62` at `0.5` / `-7.60` at `0.8`, while helping cross-scene merges on `courtyard` `+34.01` at `183.1 s` GPU).
+- **Observed-3 fold repair (`th=0.5` & paper-default `th=0.8` reported side-by-side)**: Surgical DPP @ `th=0.5` eliminates all 3 folds (`n_bad = 0` on 3/3) with mean **`+13.26`** vs `K=all +4.03` (`church`: `53.02 → 86.18`, `+33.16`; `amy_gardens`: `15.67 → 19.89`, `+4.21`; unseen ETH3D `relief`: `64.11 → 66.52`, `+2.41`, overturning `K=all -0.83`), lifting **IMC25 13-set macro from `59.41 → 62.28 (+2.87)`** (surpassing the 2-backend ex-post oracle `60.53`). At paper-default `th=0.8`, `church` drops to `65.38` (`n_bad=19`).
+- **Blind VisymScenes test sites (5 unseen sites, 250 imgs)**: Stage 1 flags `siteSTR0023` zero-shot in `0.87 s` CPU and Stage 2 surgical DPP removes `4/4` GT doppelganger negative edges while retaining `16/17` (`94.1%`) GT positive edges; extreme $N$-way symmetry sites (`siteSTR0010/26/28`) with $2.5\times$–$13\times$ more negative than positive edges delineate the bimodal cut scope boundary.
+
+### Engineering: 61× Fold-Detector Acceleration & Full-Stack Productization
+- **61× BLAS + vectorized fold detector (`spatial_imc/diagnostics/_fold/{loops,ncut}.py`)**: Replaced $O(P\cdot N^2)$ Python co-visibility loop with 3 BLAS incidence matmuls, vectorized $L\le 4$ rotation traces via `np.einsum`/`np.bincount`, and parallelized OpenCV essential-matrix solving across CPU threads — slashing synthetic `N=200` runtime from **`43.66 s → 0.715 s`** (`N=50/100`: `0.23 / 0.42 s`; real IMC25 `church`: `0.60 s`, `stpeters+`: `1.49 s`) with bit-exact mathematical parity.
+- **Full-stack backend & surgical repair wiring**: Productized `--foundation-backend {da3,pi3,vggt}`, `--prune-mode {monotone,ood_safe,off}`, and `--fold-repair {crosscut,dpp}` (lazy-loaded `DoppelgangersPPDisambiguator` with direct BF16 GPU logits) across `OrchestratorConfig`, `spatial-imc reconstruct` CLI, FastAPI `POST /api/reconstruct`, and Redis `DistributedJobSpec`.
+- **Verification & Governance**: **151 test functions** (`tests/test_v5_productization.py`), **39/39 Spec Gate PASS** (`E01..E30b`), 23-rule `ruff` 0 warnings, and rewritten 2-pillar CVPR-style technical report PDF (`v5.0.0`).
+
 ## [4.8.0] — 2026-12-24
 
 ### Scholarly Calibration, Verified Citations & Pre-Registered Audits (E27 & E28)

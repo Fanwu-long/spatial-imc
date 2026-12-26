@@ -236,7 +236,7 @@ def fig_fold_method() -> None:
     ax.text(p4x + 19.7, 16.8, r"$T$", ha="center", va="center", fontsize=11.0, weight="bold", color=RED)
 
     p5x = xs[4]
-    panel(p5x, w_col, "5", "Repair", "Split-BA / Blacklist", "collapse fallback")
+    panel(p5x, w_col, "5", "Surgical Repair", "Cross-Cut / DPP", "0/22 clean triggers")
     for xv, yv in ((p5x + 4.0, 26.0), (p5x + 7.8, 27.4), (p5x + 8.4, 22.0), (p5x + 4.4, 21.6)):
         ax.scatter([xv], [yv], s=42, c=BLUE, edgecolors="#FFFFFF", lw=0.6, zorder=4)
     ax.plot([p5x + 4.0, p5x + 7.8, p5x + 8.4, p5x + 4.4, p5x + 4.0], [26.0, 27.4, 22.0, 21.6, 26.0], color=BLUE, lw=1.1, alpha=0.75, zorder=3)
@@ -1074,6 +1074,100 @@ def table_detector_runtime() -> None:
     print("saved table_detector_runtime.tex")
 
 
+def table_e29_hwgt() -> None:
+    """Pure hardware-GT multi-scene benchmark (4 sets, 12 scenes, 0% COLMAP GT) + 12-set external VGGT summary."""
+    e29 = _load_json_opt("benchmarks/routing_study/e29_hardware_gt.json")
+    if not e29:
+        return
+    hm = e29["hwgt_macros"]
+    gm = e29["gate_metrics"]
+    vg = e29["vggt_external_summary"]
+    lines = [
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        r"Method (Pure Hardware-GT, 4 sets / 12 scenes / 384 imgs) & Unpart. & Partitioned & $\Delta$ \\",
+        r"\midrule",
+        f"V0 COLMAP SIFT ($t=1$) & {hm['V0_colmap_sift']:.2f} & -- & -- \\\\",
+        f"V1 Unpruned ALIKED+LG BA & \\textbf{{{hm['V1_unpruned_ba']:.2f}}} & -- & -- \\\\",
+        f"V2 Monotone-Pruned Clean BA & {hm['V2_clean_ba']:.2f} & -- & {hm['V2_clean_ba'] - hm['V1_unpruned_ba']:+.2f} vs.\\ V1 \\\\",
+        f"OOD-Safe Pruner BA (z-score gate; failed) & {hm['OOD_safe_ba']:.2f} & -- & {gm['hwgt_ood_safe_ba_minus_v2_clean_ba']:+.2f} vs.\\ V2 \\\\",
+        r"\midrule",
+        f"GLOMAP 1.2.0 (contiguous DB) & {hm['GLOMAP_unpartitioned']:.2f} & {hm['GLOMAP_partitioned']:.2f} & {gm['hwgt_glomap_part_minus_unpart_macro']:+.2f} \\\\",
+        f"DA3-BASE (feed-forward) & {hm['DA3_unpartitioned']:.2f} & {hm['DA3_partitioned']:.2f} & {gm['hwgt_da3_part_minus_unpart_macro']:+.2f} \\\\",
+        f"$\\pi^3$ (feed-forward, chunked) & {hm['Pi3_unpartitioned']:.2f} & \\textbf{{{hm['Pi3_partitioned']:.2f}}} & \\textbf{{{gm['hwgt_pi3_part_minus_unpart_macro']:+.2f}}} \\\\",
+        f"VGGT-1B (feed-forward, chunked) & {hm['VGGT_unpartitioned']:.2f} & {hm['VGGT_partitioned']:.2f} & \\textbf{{{gm['hwgt_vggt_part_minus_unpart_macro']:+.2f}}} \\\\",
+        r"\midrule",
+        f"\\textit{{VGGT-1B External 12-set (ETH3D 3 + E24 5 + HW-GT 4)}} & {vg['external_12_unpart_macro']:.2f} & \\textbf{{{vg['external_12_part_macro']:.2f}}} & \\textbf{{{vg['external_12_delta']:+.2f}}} \\\\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
+    (TAB / "table_e29_hwgt.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e29_hwgt.tex")
+
+
+def table_e30_surgical_dpp() -> None:
+    """Loop-Triggered Surgical Disambiguation: Clean4 head-to-head + Observed3 fold repair (th=0.5 & 0.8)."""
+    e30 = _load_json_opt("benchmarks/routing_study/e30_loop_triggered_dpp.json")
+    if not e30:
+        return
+    obs = e30["observed3_fold_repair"]
+    c4 = e30["clean4_head_to_head"]["collections"]
+    gm = e30["gate_metrics"]
+    lines = [
+        r"\begin{tabular}{llrrrrrr}",
+        r"\toprule",
+        r"Group & Collection & V2 BA & $K{=}\text{all}$ & DPP@0.5 & DPP@0.8 & $n_{\text{bad}}$ (0.5/0.8) & GPU (s) \\",
+        r"\midrule",
+    ]
+    obs_names = [
+        ("imc2023_theather_imc2024_church", r"\texttt{church}$^\dagger$"),
+        ("amy_gardens", r"\texttt{amy\_gardens}$^\dagger$"),
+        ("eth3d_doppelganger_relief", r"\texttt{relief}$^\dagger$"),
+    ]
+    for key, lbl in obs_names:
+        r = obs[key]
+        v2 = r["v2_clean_ba"]["imc25"]
+        ka = r["kall_crosscut"]["imc25"]
+        s5 = r["surgical_dpp_th05"]["imc25"]
+        s8 = r["surgical_dpp_th08"]["imc25"]
+        b5 = r["surgical_dpp_th05"]["gt_pose_audit_after"]["n_bad"]
+        b8 = r["surgical_dpp_th08"]["gt_pose_audit_after"]["n_bad"]
+        gs = r["stage2_surgical_gpu_s"]
+        lines.append(
+            f"Fold (Surg.) & {lbl} & {v2:.2f} & {ka:.2f} & \\textbf{{{s5:.2f}}} & {s8:.2f} & {b5} / {b8} & {gs:.1f} \\\\"
+        )
+    lines.append(
+        f"\\textit{{Mean $\\Delta$ vs.\\ V2}} & \\textit{{3 observed folds}} & -- & {gm['observed3_fold_mean_delta_kall']:+.2f} & "
+        f"\\textbf{{{gm['observed3_fold_mean_delta_th05']:+.2f}}} & {gm['observed3_fold_mean_delta_th08']:+.2f} & "
+        f"max {gm['observed3_fold_max_nbad_after_th05']} / {gm['observed3_fold_max_nbad_after_th08']} & -- \\\\"
+    )
+    lines.append(r"\midrule")
+    c4_names = [
+        ("ETs", r"\texttt{ETs}"),
+        ("imc2023_haiper", r"\texttt{haiper}"),
+        ("eth3d_architecture_courtyard", r"\texttt{courtyard}"),
+        ("e24_tnt_vehicles_outdoor", r"\texttt{tnt\_vehicles}"),
+    ]
+    for key, lbl in c4_names:
+        r = c4[key]
+        v2 = r["v2_clean_ba"]["imc25"]
+        n5 = r["naive_dpp_th05"]["imc25"]
+        n8 = r["naive_dpp_th08"]["imc25"]
+        gs = r["naive_dpp_gpu_s"]
+        sp = r["speedup_vs_naive"]
+        lines.append(
+            f"Clean (Naive) & {lbl} & {v2:.2f} & {v2:.2f} & {n5:.2f} & {n8:.2f} & 0 trig ({sp:.0f}$\\times$) & {gs:.1f} \\\\"
+        )
+    lines.append(
+        f"\\textit{{IMC25 13-set}} & \\textit{{Loop-Trig.\\ Surg.\\ DPP}} & {gm['imc25_13_v2_clean_ba_macro']:.2f} & "
+        f"60.40 & \\textbf{{{gm['imc25_13_loop_triggered_dpp_th05_macro']:.2f}}} & "
+        f"{gm['imc25_13_loop_triggered_dpp_th08_macro']:.2f} & 0/22 clean FP & {gm['clean4_gpu_speedup_loop_vs_naive']:.1f}$\\times$ \\\\"
+    )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e30_surgical_dpp.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e30_surgical_dpp.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1315,6 +1409,66 @@ def write_macros(e09: dict) -> None:
         m["EtwEightOodEtwFour"] = f"{e28r['gate_metrics']['ood_safe_pruner_e24_macro']:.2f}"
         m["EtwEightOodAll"] = f"{e28r['summary_all_21']['macros']['OOD_safe_pruner_BA']:.2f}"
         m["EtwEightPiRefAll"] = f"{e28r['summary_all_21']['macros']['Pi3_BA_refine_partitioned']:.2f}"
+    prof = _load_json_opt("benchmarks/routing_study/fold_runtime_profile.json")
+    if prof:
+        syn = prof["synthetic_scaling"]
+        m["DetTimeNFifty"] = f"{syn['N=50']['median_seconds']:.2f}"
+        m["DetTimeNHundred"] = f"{syn['N=100']['median_seconds']:.2f}"
+        m["DetTimeNTwoHundred"] = f"{syn['N=200']['median_seconds']:.2f}"
+        m["DetMemNTwoHundred"] = f"{syn['N=200']['peak_py_mem_mb']:.1f}"
+    e29 = _load_json_opt("benchmarks/routing_study/e29_hardware_gt.json")
+    if e29:
+        hm = e29["hwgt_macros"]
+        gm29 = e29["gate_metrics"]
+        vg = e29["vggt_external_summary"]
+        m["HwgtSets"] = e29["n_hwgt_collections"]
+        m["HwgtScenes"] = e29["n_hwgt_scenes"]
+        m["HwgtImages"] = e29["n_hwgt_images"]
+        m["HwgtSift"] = f"{hm['V0_colmap_sift']:.2f}"
+        m["HwgtUnpr"] = f"{hm['V1_unpruned_ba']:.2f}"
+        m["HwgtClean"] = f"{hm['V2_clean_ba']:.2f}"
+        m["HwgtOod"] = f"{hm['OOD_safe_ba']:.2f}"
+        m["HwgtGlomapUnp"] = f"{hm['GLOMAP_unpartitioned']:.2f}"
+        m["HwgtGlomapPart"] = f"{hm['GLOMAP_partitioned']:.2f}"
+        m["HwgtGlomapDelta"] = f"{gm29['hwgt_glomap_part_minus_unpart_macro']:+.2f}"
+        m["HwgtDaUnp"] = f"{hm['DA3_unpartitioned']:.2f}"
+        m["HwgtDaPart"] = f"{hm['DA3_partitioned']:.2f}"
+        m["HwgtDaDelta"] = f"{gm29['hwgt_da3_part_minus_unpart_macro']:+.2f}"
+        m["HwgtPiUnp"] = f"{hm['Pi3_unpartitioned']:.2f}"
+        m["HwgtPiPart"] = f"{hm['Pi3_partitioned']:.2f}"
+        m["HwgtPiDelta"] = f"{gm29['hwgt_pi3_part_minus_unpart_macro']:+.2f}"
+        m["HwgtVggtUnp"] = f"{hm['VGGT_unpartitioned']:.2f}"
+        m["HwgtVggtPart"] = f"{hm['VGGT_partitioned']:.2f}"
+        m["HwgtVggtDelta"] = f"{gm29['hwgt_vggt_part_minus_unpart_macro']:+.2f}"
+        m["ExtTwelveVggtUnp"] = f"{vg['external_12_unpart_macro']:.2f}"
+        m["ExtTwelveVggtPart"] = f"{vg['external_12_part_macro']:.2f}"
+        m["ExtTwelveVggtDelta"] = f"{vg['external_12_delta']:+.2f}"
+        m["NumTotalSetsAll"] = int(m.get("NumTotalSets", 21)) + int(e29["n_hwgt_collections"])
+        tot_imgs_25 = (
+            e09["n_images"]
+            + (e21["dataset_source"]["total_images"] if e21 else 0)
+            + (e24["summary"]["total_images"] if e24 else 0)
+            + int(e29["n_hwgt_images"])
+        )
+        m["NumTotalImagesAll"] = f"{tot_imgs_25:,}".replace(",", "{,}")
+    e30 = _load_json_opt("benchmarks/routing_study/e30_loop_triggered_dpp.json")
+    if e30:
+        gm30 = e30["gate_metrics"]
+        obs3 = e30["observed3_fold_repair"]
+        m["SurgSpeedup"] = f"{gm30['clean4_gpu_speedup_loop_vs_naive']:.1f}"
+        m["SurgObsDeltaFive"] = f"{gm30['observed3_fold_mean_delta_th05']:+.2f}"
+        m["SurgObsDeltaEight"] = f"{gm30['observed3_fold_mean_delta_th08']:+.2f}"
+        m["SurgObsDeltaKall"] = f"{gm30['observed3_fold_mean_delta_kall']:+.2f}"
+        m["SurgImcFive"] = f"{gm30['imc25_13_loop_triggered_dpp_th05_macro']:.2f}"
+        m["SurgImcEight"] = f"{gm30['imc25_13_loop_triggered_dpp_th08_macro']:.2f}"
+        m["SurgImcDeltaFive"] = f"{gm30['imc25_13_delta_th05_vs_v2']:+.2f}"
+        m["SurgChurchFive"] = f"{obs3['imc2023_theather_imc2024_church']['surgical_dpp_th05']['imc25']:.2f}"
+        m["SurgChurchDeltaFive"] = f"{obs3['imc2023_theather_imc2024_church']['surgical_dpp_th05']['delta_vs_v2']:+.2f}"
+        m["SurgChurchEight"] = f"{obs3['imc2023_theather_imc2024_church']['surgical_dpp_th08']['imc25']:.2f}"
+        m["SurgReliefFive"] = f"{obs3['eth3d_doppelganger_relief']['surgical_dpp_th05']['imc25']:.2f}"
+        m["SurgReliefDeltaFive"] = f"{obs3['eth3d_doppelganger_relief']['surgical_dpp_th05']['delta_vs_v2']:+.2f}"
+        m["SurgAmyFive"] = f"{obs3['amy_gardens']['surgical_dpp_th05']['imc25']:.2f}"
+        m["SurgAmyDeltaFive"] = f"{obs3['amy_gardens']['surgical_dpp_th05']['delta_vs_v2']:+.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
@@ -1423,6 +1577,8 @@ def main() -> None:
     table_e24_per_collection()
     table_e27_submodel_selection()
     table_e28_router_v2()
+    table_e29_hwgt()
+    table_e30_surgical_dpp()
     table_detector_runtime()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):

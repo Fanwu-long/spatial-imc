@@ -68,6 +68,10 @@ def check_claims(root: Path = REPO) -> list[str]:
     e25 = json.loads(e25_path.read_text(encoding="utf-8")) if e25_path.is_file() else None
     e26_path = root / "benchmarks/routing_study/e26_selective_blacklist.json"
     e26 = json.loads(e26_path.read_text(encoding="utf-8")) if e26_path.is_file() else None
+    e29_path = root / "benchmarks/routing_study/e29_hardware_gt.json"
+    e29 = json.loads(e29_path.read_text(encoding="utf-8")) if e29_path.is_file() else None
+    e30_path = root / "benchmarks/routing_study/e30_loop_triggered_dpp.json"
+    e30 = json.loads(e30_path.read_text(encoding="utf-8")) if e30_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
@@ -156,6 +160,16 @@ def check_claims(root: Path = REPO) -> list[str]:
         sel_rel = _fmt2(_ptr(e26, "/per_collection_eth3d/eth3d_doppelganger_relief/v2_selective_imc25"))
         for doc in ("docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E26 selective relief IMC25", sel_rel))
+    if e29 is not None:
+        vg12_p = _fmt2(_ptr(e29, "/vggt_external_summary/external_12_part_macro"))
+        hw_pi = _fmt2(_ptr(e29, "/hwgt_macros/Pi3_partitioned"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E29 VGGT-1B 12-set external macro", vg12_p))
+            required_by_doc[doc].append(("E29 HW-GT Pi3 partitioned macro", hw_pi))
+    if e30 is not None:
+        s30_imc = _fmt2(_ptr(e30, "/gate_metrics/imc25_13_loop_triggered_dpp_th05_macro"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E30 IMC25 Loop-Triggered Surgical DPP @0.5", s30_imc))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
