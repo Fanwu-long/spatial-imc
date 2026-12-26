@@ -24,32 +24,33 @@
     <!-- Hero -->
     <section class="hero card">
       <div class="hero-copy">
-        <span class="eyebrow">PRODUCTION 3D VISION &amp; STRUCTURE-FROM-MOTION ENGINEERING CLUSTER</span>
-        <h2>Scalable Multi-Scene 3D Reconstruction with Learned Graph Pruning</h2>
+        <span class="eyebrow">MULTI-SCENE 3D RECONSTRUCTION &amp; DIAGNOSTICS</span>
+        <h2>Partition-First Multi-Scene SfM and Loop-Triggered Fold Repair</h2>
         <p>
-          End-to-end 3D SfM system benchmarked across <strong>13 real-world multi-scene datasets (1,945 images, 30 landmarks &amp; scenes)</strong>:
-          combining <code>DINOv2</code> visual retrieval, <code>ALIKED + LightGlue</code> neural matching, a
-          <strong>Leave-One-Dataset-Out (LODO) Match-Graph Edge Pruner</strong> preventing cross-scene over-merging,
-          interactive 3D orbit visualization, async multi-photo reconstruction, and standard <code>.ply</code> export.
+          Evaluated across <strong>25 multi-scene collections (3,087 images)</strong> and 5 blind VisymScenes sites:
+          combining <code>DINOv2</code> retrieval, <code>ALIKED + LightGlue</code> matching,
+          <strong>match-graph partitioning</strong> (for GLOMAP, DA3, &pi;<sup>3</sup>, and VGGT-1B),
+          <strong>CPU loop-and-spectral fold detection</strong> with surgical disambiguation,
+          interactive 3D orbit inspection, async multi-photo jobs, and <code>.ply</code> export.
         </p>
       </div>
       <div class="hero-kpis">
-        <div class="kpi"><span class="kpi-label">Benchmark Scale</span><strong class="kpi-val" id="kpi-scale">13 Sets / 1,945 Imgs</strong></div>
+        <div class="kpi"><span class="kpi-label">Benchmark Scale</span><strong class="kpi-val" id="kpi-scale">25 Sets / 3,087 Imgs</strong></div>
         <div class="kpi"><span class="kpi-label">LODO Edge ROC-AUC</span><strong class="kpi-val" id="kpi-auc">—</strong></div>
         <div class="kpi"><span class="kpi-label">Macro IMC25 Lift</span><strong class="kpi-val" id="kpi-macro">—</strong></div>
         <div class="kpi"><span class="kpi-label">Active Accelerator</span><strong class="kpi-val" id="kpi-gpu">—</strong></div>
       </div>
     </section>
 
-    <!-- 4-Generation 2026 3D Foundation Evolution Board -->
+    <!-- Multi-Solver Benchmark Board -->
     <section class="card">
       <div class="section-head">
         <div>
-          <h3>1. 4-Generation Benchmark: 2016 Classical → 2023 Learned Sparse → 2026 Depth Anything 3 (ICLR'26)</h3>
-          <p class="muted">Official IMC25 (Score / Clusterness) &amp; 2025–2026 Foundation 3D Metrics (RRA@5° / RRA@15° / Dense 3D Points) from <code>/api/foundation/summary</code></p>
+          <h3>1. Multi-Solver Benchmark: Classical SfM vs. Learned Matching vs. Feed-Forward Models</h3>
+          <p class="muted">Official IMC25 (Score / Clusterness) &amp; Foundation 3D Metrics (RRA@5° / RRA@15° / Dense 3D Points) from <code>/api/foundation/summary</code></p>
         </div>
       </div>
-      <div id="foundation-board" class="empty-state">Loading 4-generation Depth Anything 3 (ICLR 2026) benchmark…</div>
+      <div id="foundation-board" class="empty-state">Loading foundation benchmark summary…</div>
     </section>
 
     <!-- 13-Dataset Cluster Benchmark Board -->

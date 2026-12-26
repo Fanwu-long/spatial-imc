@@ -225,7 +225,7 @@ def fig_fold_method() -> None:
     ax.add_patch(FancyBboxPatch((p3x + 12.6, 17.0), 2.2, 3.2, boxstyle="round,pad=0.05,rounding_size=0.4", fc=RED, ec="none", zorder=3))
 
     p4x = xs[3]
-    panel(p4x, w_col, "4", "N-Cut Gate", r"Min cut $\phi(S,T)$", "3-rule gate (Tab. 1)")
+    panel(p4x, w_col, "4", "N-Cut Gate", r"Min cut $\phi(S,T)$", "3-rule gate (Tab. 2)")
     ax.plot([p4x + 2.8, p4x + 24.8], [23.2, 23.2], color=BORDER, lw=1.4, zorder=2)
     for xv in (p4x + 4.4, p4x + 6.9, p4x + 9.4, p4x + 11.7):
         ax.scatter([xv], [23.2], s=44, c=BLUE, zorder=4)
@@ -236,7 +236,7 @@ def fig_fold_method() -> None:
     ax.text(p4x + 19.7, 16.8, r"$T$", ha="center", va="center", fontsize=11.0, weight="bold", color=RED)
 
     p5x = xs[4]
-    panel(p5x, w_col, "5", "Surgical Repair", "Cross-Cut / DPP", "0/22 clean triggers")
+    panel(p5x, w_col, "5", "Repair", "Cross-Cut / DPP", "0/22 clean triggers")
     for xv, yv in ((p5x + 4.0, 26.0), (p5x + 7.8, 27.4), (p5x + 8.4, 22.0), (p5x + 4.4, 21.6)):
         ax.scatter([xv], [yv], s=42, c=BLUE, edgecolors="#FFFFFF", lw=0.6, zorder=4)
     ax.plot([p5x + 4.0, p5x + 7.8, p5x + 8.4, p5x + 4.4, p5x + 4.0], [26.0, 27.4, 22.0, 21.6, 26.0], color=BLUE, lw=1.1, alpha=0.75, zorder=3)
@@ -267,14 +267,15 @@ def fig_main(e09: dict) -> None:
     """Horizontal Cleveland dot plot: Delta IMC25 relative to Clean BA (V2) across 13 IMC25 collections.
 
     Encodings:
-      - White background, single accent #2563EB (Fold-Guarded + Collapse E23), rest grayscale.
+      - White background, single accent #2563EB (Loop-Triggered Surgical DPP, tau=0.5), rest grayscale.
       - Hollow marker: OOM / resource failure (MemoryError or skipped N>128).
       - Solid gray marker: non-OOM 0.00 score.
       - 300 dpi PDF (+ PNG) with zero label overlap.
     """
     per = e09["per_dataset"]
-    e23 = _load_json_opt("benchmarks/routing_study/e23_collapse_and_fold_guard.json")
-    # Sort rows by Clean BA score descending (top = easiest, bottom = collapsed stairs)
+    e30 = _load_json_opt("benchmarks/routing_study/e30_loop_triggered_dpp.json")
+    obs30 = (e30 or {}).get("observed3_fold_repair", {})
+    # Sort rows by Clean BA score ascending (bottom = collapsed stairs, top = highest Clean BA)
     dss = sorted(per, key=lambda d: float(per[d]["variants"]["V2_clean_ba"]["imc25"] or 0.0))
     y = np.arange(len(dss), dtype=float)
 
@@ -293,7 +294,7 @@ def fig_main(e09: dict) -> None:
         ax.axhline(yi, color=LINE_LIGHT, lw=0.65, zorder=1)
 
     offsets = {
-        "E23_fg_coll": +0.19,
+        "Surgical_DPP": +0.19,
         "V1_unpruned_ba": +0.06,
         "V4_always_fm": -0.07,
         "V3_naive_da3": -0.20,
@@ -307,14 +308,17 @@ def fig_main(e09: dict) -> None:
         v3 = float(v["V3_naive_da3"]["imc25"] or 0.0)
         v3_err = str(v["V3_naive_da3"].get("error") or "")
         v3_oom = bool(v3_err)
-        e23_v = float(e23["per_dataset_imc25"][d]["v5_fold_guarded_collapse_imc25"]) if e23 else float(v["V5_router"]["imc25"] or 0.0)
+        if d in obs30 and "surgical_dpp_th05" in obs30[d]:
+            surg_v = float(obs30[d]["surgical_dpp_th05"]["imc25"])
+        else:
+            surg_v = v2
 
-        # Horizontal span lollipop for accent E23 when non-zero
-        d_e23 = e23_v - v2
-        if abs(d_e23) > 1e-3:
-            ax.plot([0.0, d_e23], [idx + offsets["E23_fg_coll"]] * 2, color=ACC, lw=1.6, zorder=4)
+        # Horizontal span lollipop for Loop-Triggered Surgical DPP when non-zero
+        d_surg = surg_v - v2
+        if abs(d_surg) > 1e-3:
+            ax.plot([0.0, d_surg], [idx + offsets["Surgical_DPP"]] * 2, color=ACC, lw=1.6, zorder=4)
         ax.scatter(
-            [d_e23], [idx + offsets["E23_fg_coll"]],
+            [d_surg], [idx + offsets["Surgical_DPP"]],
             s=48, marker="o", facecolor=ACC, edgecolor="#FFFFFF", linewidth=0.7, zorder=6,
         )
 
@@ -361,8 +365,8 @@ def fig_main(e09: dict) -> None:
     ]
     ax.set_yticks(y)
     ax.set_yticklabels(y_labels, fontsize=8.4, color=INK)
-    ax.set_xlim(-98, 25)
-    ax.set_xticks([-90, -75, -60, -45, -30, -15, 0, 10, 20])
+    ax.set_xlim(-98, 40)
+    ax.set_xticks([-90, -75, -60, -45, -30, -15, 0, 15, 30])
     ax.set_xlabel(r"$\Delta$ Official IMC25 Score Relative to Clean BA (V2 = 0)", fontsize=9.2, weight="bold", color=INK)
     ax.grid(axis="x", color=LINE_LIGHT, lw=0.7, zorder=0)
     ax.grid(axis="y", visible=False)
@@ -373,7 +377,7 @@ def fig_main(e09: dict) -> None:
 
     # Clean legend (4 methods + hollow OOM + solid gray 0-score encoding)
     handles = [
-        ax.scatter([], [], s=48, marker="o", facecolor=ACC, edgecolor="#FFFFFF", lw=0.7, label="Fold-Guarded + Collapse (E23)"),
+        ax.scatter([], [], s=48, marker="o", facecolor=ACC, edgecolor="#FFFFFF", lw=0.7, label=r"Loop-Triggered Surgical DPP ($\tau=0.5$)"),
         ax.scatter([], [], s=40, marker="s", facecolor=CHARCOAL, edgecolor="#FFFFFF", lw=0.7, label="V1 Unpruned BA"),
         ax.scatter([], [], s=40, marker="D", facecolor=SLATE, edgecolor="#FFFFFF", lw=0.6, label="V4 Partition + DA3"),
         ax.scatter([], [], s=42, marker="^", facecolor="#6B7280", edgecolor="#FFFFFF", lw=0.5, label="V3 Naive DA3 (ran)"),

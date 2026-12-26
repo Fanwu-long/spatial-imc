@@ -43,21 +43,21 @@
 \thispagestyle{empty}
 
 \begin{abstract}
-Unordered multi-scene photo collections break both classical Structure-from-Motion (SfM) and modern feed-forward 3D foundation models through two coupled failure modes: cross-scene interference that collapses unpartitioned solvers, and within-scene \emph{bimodal rotational pose folds} compounded by sub-model assignment bias.
-We present \textbf{Spatial-IMC}, a two-pillar ground-truth-free pipeline combining (i)~\emph{match-graph partitioning} ahead of modern multi-view solvers and (ii)~\emph{loop-triggered surgical disambiguation}, where a vectorized short-cycle ($L\!\le\!4$) rotation-loop and error-weighted normalized-cut detector ($0.23$--$0.72$\,s CPU at $N{=}50$--$200$) triggers zero-shot Doppelgangers++ strictly on edges incident to flagged folded sub-models.
-Across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) spanning IMC25, ETH3D, an external five-collection benchmark, and four strictly non-COLMAP hardware-GT collections (MoCap + KinectFusion), partitioning unlocks all four paradigms: on pure hardware GT, it lifts GLOMAP~1.2.0 (\HwgtGlomapDelta{}), DA3 (\HwgtDaDelta{}), $\pi^3$ (\HwgtPiDelta{}), and VGGT-1B (\HwgtVggtDelta{}; \ExtTwelveVggtUnp{}$\to$\ExtTwelveVggtPart{}, \ExtTwelveVggtDelta{} across 12 external collections), while exposing domain-shift over-pruning of the IMC25 5-D pruner.
-For fold repair, our detector yields 0/22 false triggers on clean collections (\SurgSpeedup{}$\times$ faster than exhaustive Doppelgangers++ with 0.00 over-pruning drop), eliminates all three observed folds ($n_{\mathrm{bad}}{=}0$ at $\tau{=}0.5$, mean \SurgObsDeltaFive{} vs.\ \SurgObsDeltaKall{} for hard blacklisting; IMC25 \MacroCleanBA{}$\to$\SurgImcFive{}; paper-default $\tau{=}0.8$: \SurgObsDeltaEight{}), and catches one blind VisymScenes fold zero-shot while delineating pervasive $N$-way symmetry as a scope boundary.
+Unordered multi-scene photo collections degrade both classical Structure-from-Motion (SfM) and feed-forward 3D foundation models due to two view-graph topology errors: cross-scene interference that collapses unpartitioned solvers, and within-scene \emph{bimodal rotational pose folds} amplified by sub-model assignment heuristics.
+We present \textbf{Spatial-IMC}, an inference-time ground-truth-free pipeline combining (i)~\emph{match-graph partitioning} ahead of multi-view solvers and (ii)~\emph{loop-triggered surgical disambiguation}, where a vectorized short-cycle ($L\!\le\!4$) rotation-loop and error-weighted normalized-cut detector (\DetTimeNFifty{}--\DetTimeNTwoHundred{}\,s CPU at $N{=}50$--$200$) runs zero-shot Doppelgangers++ only on verified edges incident to flagged folded sub-models.
+Across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) spanning IMC25, ETH3D, an external five-collection benchmark, and four non-COLMAP hardware-GT collections (MoCap and KinectFusion), partitioning improves all four solver families: on pure hardware GT, it raises GLOMAP~1.2.0 (\HwgtGlomapDelta{}), DA3 (\HwgtDaDelta{}), $\pi^3$ (\HwgtPiDelta{}), and VGGT-1B (\HwgtVggtDelta{}; \ExtTwelveVggtUnp{}$\to$\ExtTwelveVggtPart{}, \ExtTwelveVggtDelta{} across 12 external collections), while revealing OOD over-pruning by the IMC25-trained 5-D pruner.
+For fold repair, our detector incurs 0/22 false triggers on clean collections (\SurgSpeedup{}$\times$ faster than exhaustive Doppelgangers++ with 0.00 over-pruning drop), removes all three observed folds ($n_{\mathrm{bad}}{=}0$ at $\tau{=}0.5$, mean \SurgObsDeltaFive{} vs.\ \SurgObsDeltaKall{} for hard blacklisting; IMC25 \MacroCleanBA{}$\to$\SurgImcFive{}; paper-default $\tau{=}0.8$: \SurgObsDeltaEight{}), and catches one blind VisymScenes fold zero-shot while identifying pervasive $N$-way symmetry as a scope boundary.
 \end{abstract}
 
 \section{Introduction}
-Unordered multi-scene photo dumps---mixing distinct scenes, repetitive architecture, and out-of-distribution (OOD) distractors---expose two structural bottlenecks in modern 3D vision.
-First, feed-forward 3D foundation models~\cite{da3,pi3,vggt} and global SfM~\cite{glomap} assume single-scene inputs; when fed mixed collections directly, cross-scene interference collapses pose accuracy and triggers memory failures, whereas classical incremental bundle adjustment (BA)~\cite{colmap,aliked,lightglue} suffers from learned-pruner domain shift across capture regimes.
-Second, within single scenes containing symmetric facades or repetitive geometry~\cite{jiang2012}, incremental BA welds two internally rigid camera halves at roughly $180^\circ$ (\emph{bimodal rotational pose folds}), while mainstream sub-model selection heuristics assign overlapping cameras to the folded component. Exhaustive learned disambiguation~\cite{doppelgangerspp} removes symmetric false matches but incurs steep GPU cost and can over-prune clean non-folded collections.
+Unordered multi-scene photo collections, which mix distinct scenes, repetitive architecture, and out-of-distribution (OOD) distractors, expose two view-graph topology failures in current 3D reconstruction pipelines.
+First, feed-forward 3D foundation models~\cite{da3,pi3,vggt} and global SfM~\cite{glomap} assume single-scene inputs; when fed mixed collections directly, cross-scene interference collapses pose accuracy and triggers memory failures, whereas incremental bundle adjustment (BA)~\cite{colmap,aliked,lightglue} suffers from learned-pruner domain shift across capture regimes.
+Second, within single scenes containing symmetric facades or repetitive geometry~\cite{jiang2012}, incremental BA welds two internally rigid camera halves at roughly $180^\circ$ (\emph{bimodal rotational pose folds}), while standard sub-model selection heuristics assign overlapping cameras to the folded component. Exhaustive learned disambiguation~\cite{doppelgangerspp} removes symmetric false matches but incurs high GPU cost and can over-prune clean non-folded collections.
 
-We address both bottlenecks with a two-pillar, inference-time ground-truth-free framework evaluated across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) plus five blind symmetric test sites:
+We address both failure modes with an inference-time ground-truth-free pipeline evaluated across \NumTotalSetsAll{} multi-scene collections (\NumTotalImagesAll{} images) plus five blind symmetric test sites:
 \begin{enumerate}
-\item \textbf{Partition-first multi-scene reconstruction:} match-graph partitioning consistently unlocks all four modern reconstruction paradigms (DA3, $\pi^3$, VGGT-1B, and GLOMAP~1.2.0) even on strictly non-COLMAP pure hardware-GT captures (optical MoCap + RGB-D KinectFusion), while auditing pruner OOD transfer honestly.
-\item \textbf{Loop-triggered surgical disambiguation:} a vectorized CPU rotation-loop and error-weighted normalized-cut detector ($61\times$ accelerated to \DetTimeNTwoHundred{}\,s at $N{=}200$) triggers zero-shot Doppelgangers++ strictly on verified edges incident to flagged folded sub-models ($4.2\%$ of edges across 25 collections), achieving \SurgSpeedup{}$\times$ speedup over exhaustive disambiguation with zero false triggers on clean collections and eliminating all observed folds ($n_{\mathrm{bad}}{=}0$).
+\item \textbf{Partition-first multi-scene reconstruction:} match-graph partitioning consistently improves all four solver families (DA3, $\pi^3$, VGGT-1B, and GLOMAP~1.2.0) even on non-COLMAP hardware-GT captures (optical MoCap and RGB-D KinectFusion), while quantifying the OOD transfer failure of the IMC25 5-D edge pruner.
+\item \textbf{Loop-triggered surgical disambiguation:} a vectorized CPU rotation-loop and error-weighted normalized-cut detector ($61\times$ faster, \DetTimeNTwoHundred{}\,s at $N{=}200$) triggers zero-shot Doppelgangers++ only on verified edges incident to flagged folded sub-models ($4.2\%$ of edges across 25 collections), yielding \SurgSpeedup{}$\times$ speedup over exhaustive disambiguation, 0/22 false triggers on clean collections, and full elimination of all three observed folds ($n_{\mathrm{bad}}{=}0$).
 \end{enumerate}
 
 \paragraph{Scope and failure conditions.}
@@ -86,7 +86,7 @@ Heinly et al.\ (ECCV 2014)~\cite{heinly2014} & No & No & Post-SfM conflict split
 Yan et al.\ (CVPR 2017)~\cite{yan2017} & No & No & Geodesic-context filter & Yes (\texttt{SfM\_Disambig.}) \\
 Doppelgangers++ (CVPR 2025)~\cite{doppelgangerspp} & Train & No & 3D-aware pairwise filter & Yes \\
 GLUEMAP (CVPR 2026)~\cite{gluemap} & No & No & Pre-filter + star-graph BA & Yes (\texttt{colmap/gluemap}) \\
-\textbf{Spatial-IMC (ours)} & \textbf{No$^\dagger$} & \textbf{Yes} & \textbf{Post-BA fold + cross-cut} & \textbf{Yes (MIT)} \\
+\textbf{Spatial-IMC (ours)} & \textbf{No$^\dagger$} & \textbf{Yes} & \textbf{Post-BA fold + surgical DPP} & \textbf{Yes (MIT)} \\
 \bottomrule
 \end{tabular}}
 \caption{SfM visual disambiguation and hybrid pipelines across GT use, multi-scene clustering, repair action, and open-source code. $^\dagger$Zero GT at inference; 13 constants calibrated on IMC25 train.}
@@ -281,7 +281,7 @@ Loop-triggered surgical DPP \& blind & E30 / E30b & \texttt{e30\_loop\_triggered
 \label{tab:app_imc25}
 \vspace{3pt}
 \resizebox{0.96\textwidth}{!}{\input{tables/table_fold_audit.tex}}
-\caption{Per-collection IMC25 GT-free fold audit vs.\ diagnostic GT pose audit (\texttt{pose\_audit.json}, never used in detection) and post-repair \texttt{n\_bad} counts (\texttt{fold\_repair.json}).}
+\caption{Per-collection IMC25 GT-free fold audit vs.\ diagnostic GT pose audit (\texttt{pose\_audit.json}, never used in detection) and pre-DPP Split/Blacklist post-repair \texttt{n\_bad} counts (\texttt{fold\_repair.json}; surgical DPP reaches $n_{\mathrm{bad}}{=}0$ on both \texttt{church} and \texttt{amy\_gardens} in Table~\ref{tab:e30_surgical_dpp}).}
 \label{tab:app_fold_audit}
 \end{table*}
 
