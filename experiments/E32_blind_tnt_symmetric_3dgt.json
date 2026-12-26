@@ -1,0 +1,79 @@
+{
+  "id": "E32_blind_tnt_symmetric_3dgt",
+  "date": "2026-12-26",
+  "status": "frozen",
+  "decision": "pending",
+  "hypothesis": "On three strictly blind, zero-overlap multi-scene collections built from six untouched Tanks & Temples scenes (Church, Courthouse, Meeting Room, Barn, Caterpillar, Ignatius; 252 EXIF-stripped images incl. 36 disjoint non-TnT singleton OOD distractors, downloaded ONLY after this pre-registration tag): (1) our E31 Drop-Set Clique-Contamination Guard (--prune-mode clique_guard, tau_clq=0.45 frozen zero-shot) matches or outperforms V2 Clean BA without domain-shift over-pruning; (2) match-graph partitioning consistently lifts GLOMAP 1.2.0, DA3-BASE, Pi3, and VGGT-1B by > +15.0 IMC25; and (3) Stage-1 CPU loop-and-spectral fold detection yields 0 false triggers on clean non-folded sub-models while triggering surgical Doppelgangers++ on any naturally folded blind sub-model.",
+  "single_change": "Strictly blind zero-shot evaluation of the frozen Spatial-IMC v5.0 + E31 Clique-Guard pipeline across 3 brand-new multi-scene collections from hongliu6/tanks_and_temples (6 scenes never used in E09-E31).",
+  "frozen_collections": {
+    "source_repo": "https://huggingface.co/datasets/hongliu6/tanks_and_temples",
+    "collections": {
+      "e32_tnt_sym_church_courthouse": ["Church", "Courthouse"],
+      "e32_tnt_sym_meetingroom_barn": ["Meeting Room", "Barn"],
+      "e32_tnt_caterpillar_ignatius": ["Caterpillar", "Ignatius"]
+    },
+    "views_per_scene": 36,
+    "view_selection_rule": "equispaced sharpest frames across sorted GT-posed frames (split into 36 equal bins, pick highest Laplacian variance per bin), max_side=1600, EXIF stripped",
+    "singleton_ood_per_collection": 12,
+    "singleton_ood_source": "1 image each from 12 distinct non-TnT scenes (ETH3D/Mip360/DeepBlending, zero TnT overlap)",
+    "shuffle_seed": 2026,
+    "thresholds_rule": "custom relative thresholds (0.5%, 1%, 2%, 5%, 10%, 20% of median GT camera baseline per scene), matching E24 protocol"
+  },
+  "frozen_parameters": {
+    "pruner_weights": "models/edge_pruner_lodo.json",
+    "edge_threshold": 0.45,
+    "clique_guard": {
+      "clique_min_jaccard": 0.25,
+      "clique_min_common_neighbors": 3,
+      "min_drop_frac": 0.10,
+      "max_clique_contamination": 0.45
+    },
+    "stage1_fold_detector": {
+      "use_frozen_13_constants": true,
+      "max_cycle_len": 4,
+      "max_l4_cycles": 2500,
+      "seed": 42
+    },
+    "stage2_surgical_dpp": {
+      "checkpoint": "checkpoint-dg+visym.pth",
+      "thresholds_reported": [0.5, 0.8]
+    },
+    "ba_num_threads": 1,
+    "ba_seed": 42,
+    "solvers_evaluated": [
+      "V0_colmap_sift",
+      "V1_unpruned_ba",
+      "V2_clean_ba",
+      "Clique_Guard_BA",
+      "Loop_Triggered_Surgical_DPP_th05",
+      "Loop_Triggered_Surgical_DPP_th08",
+      "GLOMAP_unpartitioned",
+      "GLOMAP_partitioned",
+      "DA3_unpartitioned",
+      "DA3_partitioned",
+      "Pi3_unpartitioned",
+      "Pi3_partitioned",
+      "VGGT_unpartitioned",
+      "VGGT_partitioned"
+    ]
+  },
+  "invariants": [
+    "Committed in standalone git commit and published as GitHub Pre-Release e32-prereg BEFORE downloading any archive from hongliu6/tanks_and_temples",
+    "Zero scene overlap with all 25 prior collections (IMC25 13, ETH3D 3, E24 5 incl. TnT Train/Truck, E29 4)",
+    "Zero ground truth used during matching, pruning, clique-guard backoff, partitioning, fold detection, or reconstruction",
+    "Every naturally occurring blind fold and every clean sub-model is audited against 3D GT poses (n_bad, median_deg, frac_lt_5deg) and reported regardless of outcome",
+    "All existing benchmarks/*.json remain strictly unmodified; any failed acceptance gate MUST be recorded as rejected"
+  ],
+  "split": "3 strictly blind zero-overlap Tanks & Temples multi-scene collections (6 scenes, 252 images incl. 36 singleton OOD distractors)",
+  "acceptance_gate": [
+    {"metric": "blind_clique_guard_delta_vs_v2", "op": ">=", "value": 0.0},
+    {"metric": "blind_pi3_part_minus_unpart", "op": ">", "value": 15.0},
+    {"metric": "blind_vggt_part_minus_unpart", "op": ">", "value": 15.0},
+    {"metric": "blind_glomap_part_minus_unpart", "op": ">", "value": 15.0},
+    {"metric": "blind_stage1_false_triggers_on_clean_models", "op": "==", "value": 0}
+  ],
+  "metrics": {},
+  "artifacts": [
+    "experiments/E32_blind_tnt_symmetric_3dgt.json"
+  ]
+}
