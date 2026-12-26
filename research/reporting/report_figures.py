@@ -1319,6 +1319,40 @@ def table_nway_boundary() -> None:
     print("saved table_nway_boundary.tex")
 
 
+def table_e33_covis_gated() -> None:
+    """E33 BA co-visibility-gated Stage-1 ablation across 25-set, E32 TnT, and Blind ScanNet++."""
+    e33 = _load_json_opt("benchmarks/routing_study/e33_covis_gated_stage1.json")
+    if not e33:
+        return
+    s25 = e33["retrospective_25_sets"]["summary"]
+    s32 = e33["retrospective_e32_tnt"]["summary"]
+    ssc = e33["blind_scannetpp_4scenes"]["summary"]
+    rules = [
+        ("ungated_raw_db", r"Ungated raw DB $(0,\text{--})$"),
+        ("covis5_or_inl30", r"\textbf{Primary gated $(5,30)$}"),
+        ("strict_covis10", r"Strict co-vis $(10,\text{--})$"),
+    ]
+    lines = [
+        r"\begin{tabular}{lcccccc}",
+        r"\toprule",
+        r"Stage-1 Rule $(c_{\min}, \mathrm{inl}_{\min})$ & 25-Set Rec. & E29 $v_1$ FP & E32 Rec. & E32 Clean FP & E32 Speedup (Edges) & Blind ScanNet++ FP \\",
+        r"\midrule",
+    ]
+    for key, lbl in rules:
+        r25, r32, rsc = s25[key], s32[key], ssc[key]
+        lines.append(
+            f"{lbl} & {r25['fold_tp']}/{r25['n_gt_folds']} ({100*r25['fold_recall']:.0f}\\%) & "
+            f"{r25['clean_e29_v1_fp']}/{r25['clean_e29_v1_total']} & "
+            f"{r32['fold_tp']}/{r32['fold_total']} ({100*r32['fold_recall']:.0f}\\%) & "
+            f"{r32['clean_fp']}/{r32['clean_total']} & "
+            f"{r32['gpu_speedup']:.2f}$\\times$ ({r32['surgical_edge_pct']:.1f}\\%) & "
+            f"{rsc['clean_fp']}/{rsc['clean_total']} \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    (TAB / "table_e33_covis_gated.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("saved table_e33_covis_gated.tex")
+
+
 def write_macros(e09: dict) -> None:
     """LaTeX \\newcommand macros so prose numbers are generated from JSON, never typed."""
     mac = e09["macro_imc25"]
@@ -1701,6 +1735,19 @@ def write_macros(e09: dict) -> None:
         m["HwgtModTwoGapDeg"] = f"{s1_m2['ang_gap_deg']:.2f}"
         m["HwgtAllSubFp"] = int(all_m2["stage1_false_positives"])
         m["HwgtAllSubClean"] = int(all_m2["n_clean_submodels"])
+    e33 = _load_json_opt("benchmarks/routing_study/e33_covis_gated_stage1.json")
+    if e33:
+        g33 = e33["gate_metrics"]
+        p32 = e33["retrospective_e32_tnt"]["summary"]["covis5_or_inl30"]
+        m["EThreeThreePrimCleanFpBlind"] = int(g33["e33_primary_e32_clean_fp"])
+        m["EThreeThreePrimEdgePctBlind"] = f"{g33['e33_primary_e32_surgical_edge_pct']:.1f}"
+        m["EThreeThreePrimSpeedupBlind"] = f"{g33['e33_primary_e32_gpu_speedup']:.2f}"
+        m["EThreeThreePrimSurgGpuS"] = f"{p32['surgical_gpu_s']:.1f}"
+        m["EThreeThreePrimSurgEdges"] = f"{p32['n_edges_surgical']:,}".replace(",", "{,}")
+        m["EThreeThreePrimScanFp"] = int(g33["e33_primary_scannetpp_clean_fp"])
+        m["EThreeThreePrimScanTot"] = int(g33["e33_primary_scannetpp_clean_total"])
+        m["EThreeThreePrimHwgtFp"] = int(g33["e33_primary_e29_v1_clean_fp"])
+        m["EThreeThreeStrictSpeedupBlind"] = f"{g33['e33_strict10_e32_gpu_speedup']:.2f}"
     (TAB / "macros.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()), encoding="utf-8")
     print(f"saved macros.tex ({len(m)} macros)")
 
@@ -1814,6 +1861,7 @@ def main() -> None:
     table_e31_clique_guard()
     table_e32_blind_tnt()
     table_nway_boundary()
+    table_e33_covis_gated()
     table_detector_runtime()
     write_macros(e09)
     for ds in ("imc2023_haiper", "imc2023_theather_imc2024_church"):

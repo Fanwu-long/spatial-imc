@@ -1,0 +1,62 @@
+{
+  "id": "E33b_covis_gated_stage1_results",
+  "date": "2026-12-26",
+  "status": "completed",
+  "decision": "rejected",
+  "hypothesis": "Content-verifying result ledger paired with frozen E33 pre-registration (experiments/E33_covis_gated_stage1.json, commit ae71b68, tag e33-prereg). Evaluates BA co-visibility-gated Stage-1 fold detection (primary rule covis5_or_inl30: min_ba_covis_pts=5, min_nocovis_inliers=30; strict ablation strict_covis10: min_ba_covis_pts=10, min_nocovis_inliers=None; legacy ungated_raw_db: 0, None) across the retrospective 25-set suite, E32 TnT (6 scenes), and 2 strictly blind ScanNet++ multi-scene collections (4 untouched 360-deg indoor scenes, 168 images incl. 24 disjoint OOD distractors) downloaded strictly AFTER tag e33-prereg.",
+  "single_change": "Zero post-freeze edits to thresholds, scene selection, or acceptance gates; binds benchmarks/routing_study/e33_covis_gated_stage1.json to 64-bit SHA-256 prefix and JSON-pointer Spec Gate checks.",
+  "invariants": [
+    "Frozen pre-registration experiments/E33_covis_gated_stage1.json remains strictly unmodified since commit ae71b68 / tag e33-prereg",
+    "3 of 5 pre-registered gates PASS: (1) primary 25-set fold recall = 1.00 (4/4, incl. E29 m2 and ETH3D relief), (2) primary E32 TnT fold recall = 1.00 (2/2: Church and Meeting Room), (3) strictly blind 4-scene ScanNet++ clean false triggers = 0/4 (0a5c013435 gt_med=0.382 deg, 07ff1c45bb 0.939 deg, 0d2ee665be 0.631 deg, 116456116b 0.385 deg; all 3 rules 0/4 FP)",
+    "2 of 5 pre-registered gates FAIL -> ledger honestly marked rejected: (1) primary E32 clean FP = 2/4 (down from 3/4 ungated: cleanly eliminates 0.166-deg-clean 360-deg orbit tnt_caterpillar -> 0.0 s GPU on caterpillar+ignatius, leaving tnt_courthouse(m1) [real 90-deg architectural fold with 8 views at 75.7-94.2 deg] and tnt_barn(m0) [2 aliased views repaired to 100.00 by DPP]); (2) primary E32 blind GPU speedup = 1.55x (1,544/2,358 = 65.5% edges, 589.1s vs 914.5s Naive; improved from 1.21x / 83.4% / 758.1s but below the >=2.0x gate)",
+    "Mechanistic falsification of strict co-visibility gating: strict_covis10 (min_ba_covis_pts=10, min_nocovis_inliers=None) collapses bimodal fold recall to 0/2 (0.00) on E32 TnT (missing BOTH Church and Meeting Room) and 3/4 (0.75) on the 25-set suite (missing ETH3D relief) because COLMAP BA itself rejects true fold-exposing cross-half edges (c_cnt==0) once two halves fold apart by ~180 deg",
+    "On E29 unpruned v1 sub-models (n_reg>=10), covis5_or_inl30 reduces clean-orbit FP from 4/10 to 3/10 (eliminating tum_fr1_room) while preserving 1/1 recall on tum_fr2_pioneer_360 (m2); all prior benchmarks/*.json remain strictly unmodified"
+  ],
+  "split": "Retrospective 25-set + E32 TnT (28 sets) + 2 strictly blind post-e33-prereg ScanNet++ multi-scene collections (4 untouched 360-deg indoor scenes, 168 images incl. 24 singleton OOD)",
+  "acceptance_gate": [
+    {"metric": "e33_primary_25set_fold_recall", "op": "==", "value": 1.0},
+    {"metric": "e33_primary_e32_fold_recall", "op": "==", "value": 1.0},
+    {"metric": "e33_primary_e32_clean_fp", "op": "==", "value": 0},
+    {"metric": "e33_primary_e32_gpu_speedup", "op": ">=", "value": 2.0},
+    {"metric": "e33_primary_scannetpp_clean_fp", "op": "==", "value": 0}
+  ],
+  "metrics": {
+    "e33_primary_25set_fold_recall": 1.0,
+    "e33_primary_e32_fold_recall": 1.0,
+    "e33_primary_e32_clean_fp": 2,
+    "e33_primary_e32_gpu_speedup": 1.55,
+    "e33_primary_scannetpp_clean_fp": 0,
+    "e33_primary_scannetpp_clean_total": 4,
+    "e33_primary_e32_surgical_edge_pct": 65.5,
+    "e33_primary_e29_v1_clean_fp": 3,
+    "e33_strict10_25set_fold_recall": 0.75,
+    "e33_strict10_e32_fold_recall": 0.0,
+    "e33_strict10_e32_clean_fp": 1,
+    "e33_strict10_e32_gpu_speedup": 5.46,
+    "e33_strict10_scannetpp_clean_fp": 0
+  },
+  "metric_sources": {
+    "e33_primary_25set_fold_recall": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_25set_fold_recall",
+    "e33_primary_e32_fold_recall": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_e32_fold_recall",
+    "e33_primary_e32_clean_fp": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_e32_clean_fp",
+    "e33_primary_e32_gpu_speedup": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_e32_gpu_speedup",
+    "e33_primary_scannetpp_clean_fp": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_scannetpp_clean_fp",
+    "e33_primary_scannetpp_clean_total": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_scannetpp_clean_total",
+    "e33_primary_e32_surgical_edge_pct": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_e32_surgical_edge_pct",
+    "e33_primary_e29_v1_clean_fp": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_primary_e29_v1_clean_fp",
+    "e33_strict10_25set_fold_recall": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_strict10_25set_fold_recall",
+    "e33_strict10_e32_fold_recall": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_strict10_e32_fold_recall",
+    "e33_strict10_e32_clean_fp": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_strict10_e32_clean_fp",
+    "e33_strict10_e32_gpu_speedup": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_strict10_e32_gpu_speedup",
+    "e33_strict10_scannetpp_clean_fp": "benchmarks/routing_study/e33_covis_gated_stage1.json#/gate_metrics/e33_strict10_scannetpp_clean_fp"
+  },
+  "artifact_sha256": {
+    "benchmarks/routing_study/e33_covis_gated_stage1.json": "6a50be28da3fceb2"
+  },
+  "artifacts": [
+    "benchmarks/routing_study/e33_covis_gated_stage1.json",
+    "experiments/E33_covis_gated_stage1.json",
+    "research/studies/e33_covis_gated_stage1.py",
+    "scripts/run_e33_covis_gated_stage1.py"
+  ]
+}

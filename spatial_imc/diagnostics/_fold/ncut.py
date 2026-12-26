@@ -341,12 +341,15 @@ def detect_fold_for_model(
 
     def _solve_edge(item: tuple[str, str, int, np.ndarray, np.ndarray]) -> tuple[str, str, int, int, np.ndarray, float] | None:
         n0, n1, nrows, p0, p1 = item
-        e_est, mask = cv2.findEssentialMat(
-            p0, p1, focal=1.0, pp=(0.0, 0.0), method=cv2.RANSAC, prob=0.999, threshold=0.004
-        )
-        if e_est is None or e_est.shape != (3, 3):
+        try:
+            e_est, mask = cv2.findEssentialMat(
+                p0, p1, focal=1.0, pp=(0.0, 0.0), method=cv2.RANSAC, prob=0.999, threshold=0.004
+            )
+            if e_est is None or e_est.shape != (3, 3):
+                return None
+            n_inl, r_10, _t_10, _ = cv2.recoverPose(e_est, p0, p1, focal=1.0, pp=(0.0, 0.0), mask=mask)
+        except cv2.error:
             return None
-        n_inl, r_10, _t_10, _ = cv2.recoverPose(e_est, p0, p1, focal=1.0, pp=(0.0, 0.0), mask=mask)
         r_ba = ba_rots[n1] @ ba_rots[n0].T
         ang = rot_angle_deg(r_ba, r_10)
         return (n0, n1, nrows, int(n_inl), r_10, ang)

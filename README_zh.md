@@ -7,12 +7,12 @@
 ![Release](https://img.shields.io/badge/release-v6.0.0-2563EB)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-374151)
 [![CI](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml/badge.svg)](https://github.com/Fanwu-long/spatial-imc/actions/workflows/ci.yml)
-![Spec Gate](https://img.shields.io/badge/spec--gate-43%2F43%20valid-111827)
+![Spec Gate](https://img.shields.io/badge/spec--gate-45%2F45%20valid-111827)
 ![License](https://img.shields.io/badge/license-MIT-6B7280)
 
 </div>
 
-**Spatial-IMC v6.0** 是面向无序多场景 3D 重建的推理期无 GT 管线，在 **28 个多场景集合（3,339 张图）** 与 **5 个盲测 VisymScenes 站点**上系统评估三类视图拓扑失效：(1) **匹配图分区前置**，在纯硬件 GT（光学动捕 + KinectFusion，0% COLMAP 伪 GT）及严格盲测 Tanks & Temples（`e32-prereg`，激光配准 SfM 位姿 `COLMAP_SfM.log`）上持续提升 GLOMAP 1.2.0、DA3、$\pi^3$ 与 VGGT-1B（盲测 $\pi^3$ `39.81 → 94.16`、VGGT-1B `+39.52`、GLOMAP `+37.74`、DA3 `+67.97`）；(2) **丢弃边团污染守卫**（`1.12 ms` CPU，`--prune-mode clique_guard`），IMC25 严格 13 折 LODO `59.41 → 61.68`、回顾性 12 套外部集 `+4.41`（`p=0.002`），同时如实报告严格盲测 TnT `-0.61`；(3) **环触发手术式消歧**（`61×` 向量化 CPU 检测器，`N=200` 耗时 `0.71 s`，Clean4 较全量 Doppelgangers++ 快 `77.5×`），全 28 集子模型共检出 `6/6` 双模态折叠（含 E29 `tum_fr2_pioneer_360` `m2`，见 `e29_model2_audit.json`），消除已知折叠（`n_bad=0`，IMC25 `59.41 → 62.28`）与盲测 TnT 两例折叠（`Church`、`Meeting Room` → `n_bad=0`，**`94.22`** vs. 全量 Naive DPP@0.5 **`94.57`**），并如实刻画干净 $360^\circ$ 环拍误触发（盲测 TnT `3/4` 误触发 → 实打 `1,967/2,358 = 83.4%` 边，真实盲测 GPU 加速 `1.21×`，`758.1 s vs. 914.5 s`，零精度损伤；E29 未剪枝 `v1` 子模型 `4/10` 误触发）与坍缩 $N$ 重对称谱不可观测边界。
+**Spatial-IMC v6.0** 是面向无序多场景 3D 重建的推理期无 GT 管线，在 **28 个多场景集合（3,339 张图）** 与 **5 个盲测 VisymScenes 站点**上系统评估三类视图拓扑失效：(1) **匹配图分区前置**，在纯硬件 GT（光学动捕 + KinectFusion，0% COLMAP 伪 GT）及严格盲测 Tanks & Temples（`e32-prereg`，激光配准 SfM 位姿 `COLMAP_SfM.log`）上持续提升 GLOMAP 1.2.0、DA3、$\pi^3$ 与 VGGT-1B（盲测 $\pi^3$ `39.81 → 94.16`、VGGT-1B `+39.52`、GLOMAP `+37.74`、DA3 `+67.97`）；(2) **丢弃边团污染守卫**（`1.12 ms` CPU，`--prune-mode clique_guard`），IMC25 严格 13 折 LODO `59.41 → 61.68`、回顾性 12 套外部集 `+4.41`（`p=0.002`），同时如实报告严格盲测 TnT `-0.61`；(3) **环触发手术式消歧**（`61×` 向量化 CPU 检测器，`N=200` 耗时 `0.71 s`，Clean4 较全量 Doppelgangers++ 快 `77.5×`），全 28 集子模型共检出 `6/6` 双模态折叠（含 E29 `tum_fr2_pioneer_360` `m2`，见 `e29_model2_audit.json`），消除已知折叠（`n_bad=0`，IMC25 `59.41 → 62.28`）与盲测 TnT 两例折叠（`Church`、`Meeting Room` → `n_bad=0`，**`94.22`** vs. 全量 Naive DPP@0.5 **`94.57`**），并如实刻画干净 $360^\circ$ 环拍误触发（盲测 TnT `3/4` 误触发 → 实打 `1,967/2,358 = 83.4%` 边，真实盲测 GPU 加速 `1.21×`，`758.1 s vs. 914.5 s`，零精度损伤；E29 未剪枝 `v1` 子模型 `4/10` 误触发）、预注册 BA 共视门控消融（`e33-prereg`，`rejected` 3/5：混合门控 `(5, 30)` 保持 `6/6` 召回、在全新严格盲测 4 场景 ScanNet++ 上 `0/4` 误报、消除干净 `Caterpillar` 并将 E32 加速提至 `1.55×`，而严格 `(10, None)` 导致 E32 召回塌缩至 `0/2`）与坍缩 $N$ 重对称谱不可观测边界。
 
 ![真实 IMC25 输入缩略图、剪枝前后匹配图与 pycolmap 3D 相机视锥及稀疏点云](docs/assets/hero_pipeline.png)
 
@@ -33,7 +33,7 @@
 ```bash
 git clone https://github.com/Fanwu-long/spatial-imc && cd spatial-imc
 pip install -e ".[web]"
-python scripts/run_ci.py       # 168 个测试函数（[web,distributed] 165 收集、20 跳过）+ 43/43 Spec Gate + audit_claims + ruff
+python scripts/run_ci.py       # 168 个测试函数（[web,distributed] 165 收集、20 跳过）+ 45/45 Spec Gate + audit_claims + ruff
 python scripts/run_smoke.py    # 零数据合成冒烟测试
 spatial-imc serve --host 127.0.0.1 --port 8080
 
@@ -46,7 +46,7 @@ spatial-imc reconstruct /path/to/your_photos --method routed_hybrid --foundation
 ## 文档导航
 
 - [**技术论文 (PDF)**](docs/report/spatial_imc_report.pdf)：匹配图分区前置、团污染剪枝守卫、环触发手术式消歧与盲测 TnT / $N$ 重对称观测边界（附录 A–C）
-- [**`docs/RESULTS.md`**](docs/RESULTS.md)：E09–E32 完整逐集合明细、纯硬件 GT E29、手术消歧 E30、团守卫 E31、盲测 TnT E32、3DGS 消融与确定性审计
+- [**`docs/RESULTS.md`**](docs/RESULTS.md)：E09–E33 完整逐集合明细、纯硬件 GT E29、手术消歧 E30、团守卫 E31、盲测 TnT E32、共视门控与盲测 ScanNet++ E33、3DGS 消融与确定性审计
 - [**`docs/CLAIM_EVIDENCE_MATRIX.md`**](docs/CLAIM_EVIDENCE_MATRIX.md)：CI 自动核验的 JSON pointer 证据矩阵
 - [**`REPRODUCIBILITY.md`**](REPRODUCIBILITY.md) · [**`docs/THROUGHPUT.md`**](docs/THROUGHPUT.md) · [**`docs/CASE_STUDY_church.md`**](docs/CASE_STUDY_church.md) · [**`docs/ENGINEERING_DESIGN.md`**](docs/ENGINEERING_DESIGN.md) · [**`CHANGELOG.md`**](CHANGELOG.md)
 

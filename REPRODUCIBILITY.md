@@ -39,7 +39,7 @@ Every headline number, table, figure, and comparison video in this repository is
 
 ```bash
 pip install -e ".[web]"
-python scripts/run_ci.py      # 168 test functions; [web,distributed] collects 165, 20 skipped; [all] 168/168 + 43/43 Spec Gate + audit_claims + README link check + ruff
+python scripts/run_ci.py      # 168 test functions; [web,distributed] collects 165, 20 skipped; [all] 168/168 + 45/45 Spec Gate + audit_claims + README link check + ruff
 python scripts/run_smoke.py   # Synthetic end-to-end: crop-aware K inversion, unprojection, PLY, Sim(3), queue
 ```
 

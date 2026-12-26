@@ -1,15 +1,16 @@
 # Spatial-IMC Detailed Benchmark Results (`v6.0.0`)
 
-Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`43/43` ledgers, `E01..E32b`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E32` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Releases `e28-prereg`, `e29-prereg`, `e30-prereg`, and `e32-prereg`, with paired content-verifying result ledgers `E24b`–`E32b`).
+Every headline number in this document is audited against its JSON pointer in [`CLAIM_EVIDENCE_MATRIX.md`](CLAIM_EVIDENCE_MATRIX.md) (`tests/test_claim_evidence_matrix.py` + `scripts/audit_claims.py`). Spec Gate (`45/45` ledgers, `E01..E33b`) verifies 64-bit SHA-256 artifact prefixes and JSON-pointer provenance (`E23`–`E33` were committed in immutable pre-registration commits prior to execution, including GitHub Pre-Releases/tags `e28-prereg`, `e29-prereg`, `e30-prereg`, `e32-prereg`, and `e33-prereg`, with paired content-verifying result ledgers `E24b`–`E33b`).
 
 ![Delta IMC25 relative to Clean BA across 13 IMC25 collections](report/figures/fig_main_results.png)
 
 ---
 
-## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24` / `E29` / `E30` / `E31` / `E32`)
+## 1. Summary of Measured Contrasts (`E13` / `E21` / `E23` / `E24` / `E29` / `E30` / `E31` / `E32` / `E33`)
 
 | Mechanism / Contrast | Score Shift | Δ Mean | Statistical Test (Exact Sign / 95% CI) | Win / Loss |
 |---|---:|---:|---:|---:|
+| **E33 Pre-Reg. BA Co-Visibility-Gated Stage 1 (`e33-prereg`, `rejected` 3/5) + Blind 4-Scene ScanNet++ (168 imgs)** | `E32 1.21× → 1.55×` (`65.5%` edges, `589.1s/914.5s`) | `6/6` rec. | **`0/4` blind ScanNet++ FP**; E32 FP `3/4 → 2/4` (`Caterpillar` removed); E29 `v1` FP `4/10 → 3/10`; **strict `(10, None)` collapses E32 recall to `0/2`** (`25-set 3/4`) | `3/5` gates PASS |
 | **E32 Strictly Blind TnT (`e32-prereg`, 3 sets / 6 scenes / 252 imgs, laser-aligned SfM poses from TnT official `COLMAP_SfM.log`, `rejected` 3/5)** | `V2 88.21 → Surg.@0.5 94.22` (`Naive@0.5 94.57`) | **`+6.01`** | `2/2` blind folds `n_bad=0` (`Church`, `Meeting Room`); `3/4` clean-orbit FP → **`1,967/2,358 (83.4%)` edges, `1.21×` GPU (`758.1 s vs. 914.5 s`)**, `0.00` drop | **`2/0`** (`1` tie) |
 | **E32 Strictly Blind TnT: Partitioning across all 4 solvers (`3/3` gates PASS)** | `Pi3 39.81 → 94.16` | **`+54.36`** | `DA3 +67.97` · `VGGT +39.52` · `GLOMAP +37.74` (`31/36` OOD rej.) | **`3/0`** |
 | **E31 Drop-Set Clique-Contamination Guard (`accepted` 5/5, `1.12 ms` CPU)** | `IMC25 LODO 59.41 → 61.68` | **`+2.27`** | Retrosp. Ext-12 **`+4.41`** (`72.36 → 76.77`, `p=0.002`, HW-GT `+6.70`); Blind TnT `-0.61` | **`15/1`** (All-25, `p=0.0005`) |

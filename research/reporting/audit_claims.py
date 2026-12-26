@@ -76,6 +76,8 @@ def check_claims(root: Path = REPO) -> list[str]:
     e31 = json.loads(e31_path.read_text(encoding="utf-8")) if e31_path.is_file() else None
     e32_path = root / "benchmarks/routing_study/e32_blind_tnt_symmetric.json"
     e32 = json.loads(e32_path.read_text(encoding="utf-8")) if e32_path.is_file() else None
+    e33_path = root / "benchmarks/routing_study/e33_covis_gated_stage1.json"
+    e33 = json.loads(e33_path.read_text(encoding="utf-8")) if e33_path.is_file() else None
 
     # 1. Expected headline strings derived directly from JSON pointers
     # Slim <=2-screen READMEs carry the 3-row core macro table; full detailed tables live in docs/RESULTS.md.
@@ -184,6 +186,10 @@ def check_claims(root: Path = REPO) -> list[str]:
         for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
             required_by_doc[doc].append(("E32 Blind TnT Surgical DPP @0.5 macro", s32_surg))
             required_by_doc[doc].append(("E32 Blind TnT Pi3 partitioned macro", s32_pi))
+    if e33 is not None:
+        s33_sp = _fmt2(_ptr(e33, "/gate_metrics/e33_primary_e32_gpu_speedup"))
+        for doc in ("README.md", "README_zh.md", "docs/RESULTS.md", "docs/index.html"):
+            required_by_doc[doc].append(("E33 primary E32 GPU speedup", s33_sp))
 
     for rel, checks in required_by_doc.items():
         p = root / rel
