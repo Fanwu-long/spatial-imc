@@ -401,13 +401,20 @@ class VGGTBackend(FeedForwardBackend):
             sys.path.insert(0, str(self.vggt_src_path))
         from vggt.models.vggt import VGGT
 
+        state = None
         if self.vggt_ckpt_path and Path(self.vggt_ckpt_path).is_file():
             model = VGGT().eval()
-            state = torch.load(str(self.vggt_ckpt_path), map_location="cpu", weights_only=True)
-            model.load_state_dict(state)
+            try:
+                state = torch.load(str(self.vggt_ckpt_path), map_location="cpu", weights_only=True, mmap=True)
+                model.load_state_dict(state, assign=True)
+            except TypeError:
+                state = torch.load(str(self.vggt_ckpt_path), map_location="cpu", weights_only=True)
+                model.load_state_dict(state)
         else:
             model = VGGT.from_pretrained(self.model_id).eval()
         self._model = model.to(device)
+        if state is not None:
+            del state
         self._device = device
         return self._model
 

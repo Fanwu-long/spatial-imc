@@ -182,6 +182,7 @@ def run_colmap_sift_scene(
     max_image_size: int = 1280,
     max_features: int = 4096,
     num_threads: int = 8,
+    match_threads: int | None = None,
     seed: int = 42,
     pairs: list[tuple[str, str]] | None = None,
 ) -> tuple[Path, float]:
@@ -197,10 +198,11 @@ def run_colmap_sift_scene(
 
     t0 = time.perf_counter()
     pycolmap.set_random_seed(seed)
+    feat_threads = int(match_threads if match_threads is not None else num_threads)
 
     ext = pycolmap.FeatureExtractionOptions()
     ext.use_gpu = False
-    ext.num_threads = num_threads
+    ext.num_threads = feat_threads
     ext.max_image_size = max_image_size
     ext.sift.max_num_features = max_features
     pycolmap.extract_features(
@@ -215,7 +217,7 @@ def run_colmap_sift_scene(
 
     m_opt = pycolmap.FeatureMatchingOptions()
     m_opt.use_gpu = False
-    m_opt.num_threads = num_threads
+    m_opt.num_threads = feat_threads
     m_opt.guided_matching = False
     ver = pycolmap.TwoViewGeometryOptions()
     ver.ransac.random_seed = seed
